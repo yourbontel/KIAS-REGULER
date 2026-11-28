@@ -180,10 +180,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
             <div>
               <div className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
-                Madrasah Shorof Al-Barkah
+                Madrasah Al-Barkah
               </div>
               <div className="text-[11px] text-slate-500">
-                Platform Latihan Tashrif &amp; Evaluasi Siswa
+                Portal Ujian &amp; Evaluasi Nahwu · Shorof
               </div>
             </div>
           </div>
@@ -202,10 +202,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
               Portal Masuk Terpadu
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Masuk ke Kelas Shorof
+              Masuk ke Portal Kelas
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1.5">
-              Pilih peran Anda untuk melanjutkan ke latihan tashrif atau pengelolaan kelas.
+              Pilih peran Anda untuk memilih mata pelajaran Shorof atau Nahwu serta mengelola kelas.
             </p>
           </div>
 
@@ -785,7 +785,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
-        Madrasah Shorof Al-Barkah · Sistem Latihan Tashrif Kelas Reguler 1 &amp; Reguler 2
+        Madrasah Al-Barkah · Sistem Latihan Tashrif Kelas Reguler 1 &amp; Reguler 2
       </footer>
 
       {/* Popup Konfirmasi Akhir Verifikasi Nama */}

@@ -376,6 +376,7 @@ export const ExamSessionPage: React.FC = () => {
       id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       studentId: activeStudent.id,
       timestamp: formattedTime,
+      subject: 'shorof',
       babId: targetBab.id,
       babLabel: activeSectionNumber
         ? `${targetBab.kode} · ${sectionLabel(activeSectionNumber)}`

@@ -30,6 +30,7 @@ import { SuccessToast } from './SuccessToast';
 interface StudentRosterViewProps {
   students: Student[];
   attempts: QuizAttempt[];
+  subject?: 'shorof' | 'nahwu';
   onAddStudent: (newStudent: Omit<Student, 'id'>) => void;
   onUpdateStudentGroup: (
     studentId: string,
@@ -44,6 +45,7 @@ interface StudentRosterViewProps {
 export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
   students,
   attempts,
+  subject = 'shorof',
   onAddStudent,
   onUpdateStudentGroup,
   studentPasswords = {},
@@ -375,6 +377,14 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl bg-slate-100/90 border border-slate-200 px-4 py-2.5 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong>Data Siswa &amp; Akun Terpadu:</strong> Daftar siswa, kelas, kelompok, dan password akun berlaku bersama untuk Bagian <strong>Shorof</strong> dan <strong>Nahwu</strong>.
+        </span>
+        <span className="text-[11px] font-semibold text-slate-500">
+          Statistik nilai di tabel ini menampilkan riwayat {subject === 'nahwu' ? 'Nahwu' : 'Shorof'}
+        </span>
+      </div>
       {/* Control Toolbar: Separation of Reguler 1 vs Reguler 2 and Ikhwan vs Akhwat */}
       <div className="bg-white border border-slate-200 rounded-xl p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

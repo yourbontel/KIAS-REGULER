@@ -37,6 +37,7 @@ export interface QuizAttempt {
   id: string;
   studentId: string;
   timestamp: string;
+  subject?: 'shorof' | 'nahwu';
   babId: string;
   babLabel: string;
   /** Diisi bila ujian dikerjakan per Bagian (mis. Reguler 1 Bab 1) */
@@ -66,6 +67,7 @@ export interface ManualScoreRecord {
 
 export interface QuestionIssue {
   questionId: string;
+  subject?: 'shorof' | 'nahwu';
   babId: string;
   babKode: string;
   promptId: string;

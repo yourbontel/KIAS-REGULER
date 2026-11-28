@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { LogOut, KeyRound, ShieldCheck, GraduationCap, X } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { ArrowLeft, BookOpen, LogOut, KeyRound, ShieldCheck, GraduationCap, X } from 'lucide-react';
 import {
   DEMO_STUDENTS,
   INITIAL_STUDENTS,
@@ -20,6 +20,14 @@ import { StudentProgressView } from './components/StudentProgressView';
 import { RankingView } from './components/RankingView';
 import { ExamAccessControlView } from './components/ExamAccessControlView';
 import { AccountModal } from './components/AccountModal';
+import { SubjectSelectView } from './components/SubjectSelectView';
+import { NahwuPlaceholderView } from './components/NahwuPlaceholderView';
+import {
+  getAttemptSubject,
+  loadSavedSubject,
+  saveSubjectChoice,
+  type SubjectId,
+} from './utils/subjects';
 import {
   AUTH_STORAGE_KEYS,
   AuthSession,
@@ -102,6 +110,9 @@ export default function App() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [requestedBabId, setRequestedBabId] = useState<string | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState<SubjectId | null>(() =>
+    getInitialSession() ? loadSavedSubject() : null
+  );
 
   // Persistent Student Roster (88 initial students + Demo Siswa; NIS removed)
   const [students, setStudents] = useState<Student[]>(() => {
@@ -316,6 +327,28 @@ export default function App() {
       ? students.find((s) => s.id === session.studentId)
       : undefined;
 
+  const shorofAttempts = useMemo(
+    () => attempts.filter((a) => getAttemptSubject(a) === 'shorof'),
+    [attempts]
+  );
+  const nahwuAttempts = useMemo(
+    () => attempts.filter((a) => getAttemptSubject(a) === 'nahwu'),
+    [attempts]
+  );
+  const activeSubjectAttempts =
+    selectedSubject === 'nahwu' ? nahwuAttempts : shorofAttempts;
+
+  const handleSelectSubject = (subject: SubjectId) => {
+    saveSubjectChoice(subject);
+    setSelectedSubject(subject);
+    setActiveSection(isSuperadmin ? 'recap' : 'practice');
+  };
+
+  const handleBackToSubjectSelect = () => {
+    saveSubjectChoice(null);
+    setSelectedSubject(null);
+  };
+
   useEffect(() => {
     if (!isSuperadmin || activeSection !== 'access') return;
     if (seedStudentsSynced.current) return;
@@ -377,6 +410,8 @@ export default function App() {
       displayName: superadminConfig.displayName,
       loggedInAt: new Date().toISOString(),
     });
+    saveSubjectChoice(null);
+    setSelectedSubject(null);
     setActiveSection('recap');
     return null;
   };
@@ -401,6 +436,8 @@ export default function App() {
       studentId: student.id,
       loggedInAt: new Date().toISOString(),
     });
+    saveSubjectChoice(null);
+    setSelectedSubject(null);
     setActiveSection('practice');
     return null;
   };
@@ -418,6 +455,8 @@ export default function App() {
       studentId: student.id,
       loggedInAt: new Date().toISOString(),
     });
+    saveSubjectChoice(null);
+    setSelectedSubject(null);
     setActiveSection('practice');
     return null;
   };
@@ -472,6 +511,9 @@ export default function App() {
     setSession(null);
     setAdminToken(null);
     setShowAccountModal(false);
+    setShowLogoutConfirm(false);
+    saveSubjectChoice(null);
+    setSelectedSubject(null);
     setActiveSection('practice');
   };
 
@@ -502,6 +544,7 @@ export default function App() {
       minute: '2-digit',
     });
     const entry: QuizAttempt = {
+      subject: newAttempt.subject ?? (selectedSubject || 'shorof'),
       ...newAttempt,
       id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       timestamp: formattedTime,
@@ -724,6 +767,76 @@ export default function App() {
     (s) => s.kelas === 'Reguler 2' && s.gender === 'Akhwat'
   ).length;
 
+  const accountAndLogoutModals = (
+    <>
+      <AccountModal
+        isOpen={showAccountModal}
+        onClose={() => setShowAccountModal(false)}
+        accountTitle={
+          isSuperadmin
+            ? superadminConfig.displayName
+            : loggedInStudent?.name || 'Akun Siswa'
+        }
+        accountSubtitle={
+          isSuperadmin
+            ? `Username: ${superadminConfig.username}`
+            : loggedInStudent
+            ? `${loggedInStudent.kelas} · Kelompok ${loggedInStudent.gender}`
+            : ''
+        }
+        onChangePassword={handleChangeOwnPassword}
+      />
+
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+            className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 bg-rose-50/70 px-5 py-4">
+              <h2 id="logout-confirm-title" className="text-sm font-bold text-slate-900">
+                Keluar dari akun?
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                aria-label="Tutup konfirmasi keluar"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-4 p-5">
+              <p className="text-sm text-slate-600">Apakah Anda yakin ingin keluar dari akun ini?</p>
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowLogoutConfirm(false)}
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  Tidak, Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
+                >
+                  Ya, Keluar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   // Require login if no active session (or if student record is missing)
   if (!session || (session.role === 'student' && !loggedInStudent)) {
     return (
@@ -751,8 +864,41 @@ export default function App() {
     );
   }
 
+  // Require subject choice (Shorof / Nahwu) right after login
+  if (!selectedSubject) {
+    const visibleShorofCount = isSuperadmin
+      ? shorofAttempts.length
+      : shorofAttempts.filter((a) => a.studentId === loggedInStudent?.id).length;
+    const visibleNahwuCount = isSuperadmin
+      ? nahwuAttempts.length
+      : nahwuAttempts.filter((a) => a.studentId === loggedInStudent?.id).length;
+
+    return (
+      <>
+        {dbSyncError && (
+          <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-xs text-amber-900">
+            Sinkronisasi database terganggu: {dbSyncError}
+          </div>
+        )}
+        <SubjectSelectView
+          isSuperadmin={isSuperadmin}
+          loggedInStudent={loggedInStudent ?? null}
+          totalStudents={students.length}
+          shorofAttemptCount={visibleShorofCount}
+          nahwuAttemptCount={visibleNahwuCount}
+          onSelectSubject={handleSelectSubject}
+          onOpenAccountModal={() => setShowAccountModal(true)}
+          onRequestLogout={() => setShowLogoutConfirm(true)}
+        />
+        {accountAndLogoutModals}
+      </>
+    );
+  }
+
+  const isShorof = selectedSubject === 'shorof';
+
   const navItems: { id: ActiveSection; label: string; mobileLabel: string }[] = isSuperadmin
-      ? [
+    ? [
         { id: 'recap', label: 'Rekap Nilai Per Bab', mobileLabel: 'Rekap Nilai' },
         { id: 'uts_uas', label: 'UTS & UAS Sem. 1', mobileLabel: 'UTS/UAS Sem.1' },
         { id: 'access', label: 'Akses Buka Soal', mobileLabel: 'Akses Soal' },
@@ -766,23 +912,40 @@ export default function App() {
       ];
 
   const currentSection: ActiveSection = activeSection;
+  const activeNavLabel =
+    navItems.find((item) => item.id === currentSection)?.label || '';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
       {/* TOP BAR CONTRACT: Strictly 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
         <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 py-4">
-          {/* Zone 1: Single text element wordmark */}
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveSection(isSuperadmin ? 'recap' : 'practice');
-            }}
-            className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
-          >
-            Madrasah Shorof Al-Barkah
-          </a>
+          {/* Zone 1: Single wordmark + active subject indicator */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveSection(isSuperadmin ? 'recap' : 'practice');
+              }}
+              className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            >
+              Madrasah {isShorof ? 'Shorof' : 'Nahwu'} Al-Barkah
+            </a>
+            <button
+              type="button"
+              onClick={handleBackToSubjectSelect}
+              title="Ganti mata pelajaran (Shorof / Nahwu)"
+              className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
+                isShorof
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+              }`}
+            >
+              <BookOpen className="w-3 h-3" />
+              Ganti Mapel
+            </button>
+          </div>
 
           {/* Zone 2: Navigation links */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
@@ -840,6 +1003,14 @@ export default function App() {
 
       {/* Mobile Navigation Strip (visible only below md) */}
       <div className="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-2 overflow-x-auto">
+        <button
+          type="button"
+          onClick={handleBackToSubjectSelect}
+          className="px-2.5 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+        >
+          <ArrowLeft className="w-3 h-3" />
+          Mapel
+        </button>
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -865,26 +1036,74 @@ export default function App() {
         )}
         {/* Page Header & 4-Cohort Quick Switcher Strip */}
         <section className="mb-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/80">
+            <button
+              type="button"
+              onClick={handleBackToSubjectSelect}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Kembali ke Pilihan Mata Pelajaran
+            </button>
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200">
+              <button
+                type="button"
+                onClick={() => handleSelectSubject('shorof')}
+                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                  isShorof
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                Bagian Shorof
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectSubject('nahwu')}
+                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                  !isShorof
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                Bagian Nahwu
+              </button>
+            </div>
+          </div>
+
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-6">
             <div>
               <div className="text-xs font-medium text-slate-500 mb-1">
-                Program Bahasa Arab Al-Barkah · Tashrif Istilahi &amp; Lughawi
+                {isShorof
+                  ? 'Program Bahasa Arab Al-Barkah · Bagian Ilmu Shorof (Tashrif Istilahi & Lughawi)'
+                  : 'Program Bahasa Arab Al-Barkah · Bagian Ilmu Nahwu'}
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                {currentSection === 'practice' &&
+                {!isShorof && currentSection !== 'roster' && `Bagian Nahwu · ${activeNavLabel}`}
+                {!isShorof &&
+                  currentSection === 'roster' &&
+                  'Daftar Siswa Terpadu: Reguler 1 & 2 (Ikhwan & Akhwat)'}
+                {isShorof &&
+                  currentSection === 'practice' &&
                   'Ujian Shorof Per Bab (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi)'}
-                {currentSection === 'roster' &&
-                  'Daftar Siswa Terpisah: Reguler 1 & 2 (Ikhwan & Akhwat)'}
-                {currentSection === 'recap' &&
-                  'Rekapitulasi Nilai Ujian Per Bab Siswa'}
-                {currentSection === 'uts_uas' &&
-                  'Input Nilai UTS & UAS Semester 1 · Reguler 1 (50% Web · 10% UTS · 40% UAS)'}
-                {currentSection === 'access' &&
-                  'Kontrol Akses Buka & Tutup Soal Ujian'}
-                {currentSection === 'my_progress' &&
-                  'Rekap Nilai Ujian Per Bab Saya'}
-                {currentSection === 'ranking' &&
-                  'Papan Peringkat & Prestasi Siswa'}
+                {isShorof &&
+                  currentSection === 'roster' &&
+                  'Daftar Siswa Terpadu: Reguler 1 & 2 (Ikhwan & Akhwat)'}
+                {isShorof &&
+                  currentSection === 'recap' &&
+                  'Rekapitulasi Nilai Ujian Per Bab · Shorof'}
+                {isShorof &&
+                  currentSection === 'uts_uas' &&
+                  'Input Nilai UTS & UAS Semester 1 · Shorof Reguler 1 (50% Web · 10% UTS · 40% UAS)'}
+                {isShorof &&
+                  currentSection === 'access' &&
+                  'Kontrol Akses Buka & Tutup Soal Ujian · Shorof'}
+                {isShorof &&
+                  currentSection === 'my_progress' &&
+                  'Rekap Nilai Ujian Per Bab Saya · Shorof'}
+                {isShorof &&
+                  currentSection === 'ranking' &&
+                  'Papan Peringkat & Prestasi Siswa · Shorof'}
               </h1>
             </div>
 
@@ -901,8 +1120,8 @@ export default function App() {
             )}
           </div>
 
-          {/* 4-Cohort Selector Bar: Shown for Superadmin only */}
-          {isSuperadmin && (
+          {/* 4-Cohort Selector Bar: Shown for Superadmin when in Shorof or shared Roster */}
+          {isSuperadmin && (isShorof || currentSection === 'roster') && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 {
@@ -984,94 +1203,118 @@ export default function App() {
         </section>
 
         {/* Active Section Body */}
-        {!isSuperadmin && currentSection === 'practice' && (
-          <BabExamView
-            students={students}
-            selectedStudentId={selectedStudentId}
-            onSelectStudent={setSelectedStudentId}
-            filterClass={filterClass}
-            onChangeClass={setFilterClass}
-            filterGender={filterGender}
-            onChangeGender={setFilterGender}
-            attempts={attempts}
-            examAccess={examAccess}
-            onSaveAttempt={handleSaveAttempt}
-            onLoadAttemptReview={handleLoadAttemptReview}
-            lockedStudent={loggedInStudent}
-            requestedBabId={requestedBabId}
-            onClearRequestedBab={() => setRequestedBabId(null)}
-          />
-        )}
-
-        {isSuperadmin && currentSection === 'access' && (
-          <ExamAccessControlView
-            examAccess={examAccess}
-            onUpdateExamAccess={handleUpdateExamAccess}
-            saving={examAccessSaving}
-          />
-        )}
-
-        {isSuperadmin && currentSection === 'roster' && (
+        {!isShorof && isSuperadmin && currentSection === 'roster' ? (
           <StudentRosterView
             students={students}
-            attempts={attempts}
+            attempts={activeSubjectAttempts}
+            subject="nahwu"
             onAddStudent={handleAddStudent}
             onUpdateStudentGroup={handleUpdateStudentGroup}
             studentPasswords={studentPasswords}
             onResetStudentPassword={handleResetStudentPassword}
             onResetStudentAttempts={handleResetStudentAttempts}
           />
-        )}
-
-        {isSuperadmin && currentSection === 'recap' && (
-          <ClassRecapView
-            students={students}
-            attempts={attempts}
-            setoranMap={setoranMap}
-            manualScoresMap={manualScoresMap}
-            onOpenManualScores={() => setActiveSection('uts_uas')}
-            onDeleteAttempt={handleDeleteAttempt}
-            onResetStudentAttempts={handleResetStudentAttempts}
-            onClearHistory={handleClearHistory}
-          />
-        )}
-
-        {isSuperadmin && currentSection === 'uts_uas' && (
-          <ManualScoresView
-            students={students}
-            attempts={attempts}
-            manualScoresMap={manualScoresMap}
-            selectedGender={filterClass === 'Reguler 1' ? filterGender : undefined}
-            onSaveManualScores={handleSaveManualScores}
-          />
-        )}
-
-        {!isSuperadmin && loggedInStudent && currentSection === 'my_progress' && (
-          <StudentProgressView
-            student={loggedInStudent}
-            attempts={attempts}
-            setoran={setoranMap[loggedInStudent.id]}
-            manualScore={manualScoresMap[loggedInStudent.id]}
-            examAccess={examAccess}
-            onLoadAttemptReview={handleLoadAttemptReview}
-            onStartBabExam={(babId) => {
-              setRequestedBabId(babId);
-              setActiveSection('practice');
-            }}
-          />
-        )}
-
-        {currentSection === 'ranking' && (
-          <RankingView
-            students={students}
-            attempts={attempts}
-            setoranMap={setoranMap}
-            manualScoresMap={manualScoresMap}
-            loggedInStudent={loggedInStudent}
+        ) : !isShorof ? (
+          <NahwuPlaceholderView
+            sectionLabel={activeNavLabel}
             isSuperadmin={isSuperadmin}
-            selectedClass={filterClass}
-            onChangeClass={setFilterClass}
+            onSwitchToShorof={() => handleSelectSubject('shorof')}
+            onBackToSubjectSelect={handleBackToSubjectSelect}
+            onOpenSharedRoster={isSuperadmin ? () => setActiveSection('roster') : undefined}
           />
+        ) : (
+          <>
+            {!isSuperadmin && currentSection === 'practice' && (
+              <BabExamView
+                students={students}
+                selectedStudentId={selectedStudentId}
+                onSelectStudent={setSelectedStudentId}
+                filterClass={filterClass}
+                onChangeClass={setFilterClass}
+                filterGender={filterGender}
+                onChangeGender={setFilterGender}
+                attempts={shorofAttempts}
+                examAccess={examAccess}
+                onSaveAttempt={handleSaveAttempt}
+                onLoadAttemptReview={handleLoadAttemptReview}
+                lockedStudent={loggedInStudent}
+                requestedBabId={requestedBabId}
+                onClearRequestedBab={() => setRequestedBabId(null)}
+              />
+            )}
+
+            {isSuperadmin && currentSection === 'access' && (
+              <ExamAccessControlView
+                examAccess={examAccess}
+                onUpdateExamAccess={handleUpdateExamAccess}
+                saving={examAccessSaving}
+              />
+            )}
+
+            {isSuperadmin && currentSection === 'roster' && (
+              <StudentRosterView
+                students={students}
+                attempts={shorofAttempts}
+                subject="shorof"
+                onAddStudent={handleAddStudent}
+                onUpdateStudentGroup={handleUpdateStudentGroup}
+                studentPasswords={studentPasswords}
+                onResetStudentPassword={handleResetStudentPassword}
+                onResetStudentAttempts={handleResetStudentAttempts}
+              />
+            )}
+
+            {isSuperadmin && currentSection === 'recap' && (
+              <ClassRecapView
+                students={students}
+                attempts={shorofAttempts}
+                setoranMap={setoranMap}
+                manualScoresMap={manualScoresMap}
+                onOpenManualScores={() => setActiveSection('uts_uas')}
+                onDeleteAttempt={handleDeleteAttempt}
+                onResetStudentAttempts={handleResetStudentAttempts}
+                onClearHistory={handleClearHistory}
+              />
+            )}
+
+            {isSuperadmin && currentSection === 'uts_uas' && (
+              <ManualScoresView
+                students={students}
+                attempts={shorofAttempts}
+                manualScoresMap={manualScoresMap}
+                selectedGender={filterClass === 'Reguler 1' ? filterGender : undefined}
+                onSaveManualScores={handleSaveManualScores}
+              />
+            )}
+
+            {!isSuperadmin && loggedInStudent && currentSection === 'my_progress' && (
+              <StudentProgressView
+                student={loggedInStudent}
+                attempts={shorofAttempts}
+                setoran={setoranMap[loggedInStudent.id]}
+                manualScore={manualScoresMap[loggedInStudent.id]}
+                examAccess={examAccess}
+                onLoadAttemptReview={handleLoadAttemptReview}
+                onStartBabExam={(babId) => {
+                  setRequestedBabId(babId);
+                  setActiveSection('practice');
+                }}
+              />
+            )}
+
+            {currentSection === 'ranking' && (
+              <RankingView
+                students={students}
+                attempts={shorofAttempts}
+                setoranMap={setoranMap}
+                manualScoresMap={manualScoresMap}
+                loggedInStudent={loggedInStudent}
+                isSuperadmin={isSuperadmin}
+                selectedClass={filterClass}
+                onChangeClass={setFilterClass}
+              />
+            )}
+          </>
         )}
       </main>
 
@@ -1079,7 +1322,7 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 mt-16">
         <div className="max-w-[1360px] mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div>
-            Madrasah Shorof Al-Barkah · Sistem Ujian Shorof Per Bab Reguler 1 &amp; Reguler 2
+            Madrasah Al-Barkah · Bagian {isShorof ? 'Ilmu Shorof' : 'Ilmu Nahwu'} Kelas Reguler 1 &amp; Reguler 2
           </div>
           <div className="flex items-center gap-4">
             {isSuperadmin ? (
@@ -1155,71 +1398,7 @@ export default function App() {
         </div>
       </footer>
 
-      <AccountModal
-        isOpen={showAccountModal}
-        onClose={() => setShowAccountModal(false)}
-        accountTitle={
-          isSuperadmin
-            ? superadminConfig.displayName
-            : loggedInStudent?.name || 'Akun Siswa'
-        }
-        accountSubtitle={
-          isSuperadmin
-            ? `Username: ${superadminConfig.username}`
-            : loggedInStudent
-            ? `${loggedInStudent.kelas} · Kelompok ${loggedInStudent.gender}`
-            : ''
-        }
-        onChangePassword={handleChangeOwnPassword}
-      />
-
-      {showLogoutConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
-          onClick={() => setShowLogoutConfirm(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="logout-confirm-title"
-            className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-rose-50/70 px-5 py-4">
-              <h2 id="logout-confirm-title" className="text-sm font-bold text-slate-900">
-                Keluar dari akun?
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowLogoutConfirm(false)}
-                aria-label="Tutup konfirmasi keluar"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-4 p-5">
-              <p className="text-sm text-slate-600">Apakah Anda yakin ingin keluar dari akun ini?</p>
-              <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                >
-                  Tidak, Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
-                >
-                  Ya, Keluar
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {accountAndLogoutModals}
     </div>
   );
 }
