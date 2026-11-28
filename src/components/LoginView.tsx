@@ -18,7 +18,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { Student, StudentClass, StudentGender } from '../data/students';
-import { StudentPasswordMap } from '../utils/auth';
+import { DEFAULT_ADMIN_ACCOUNTS, StudentPasswordMap } from '../utils/auth';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -240,7 +240,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" />
-                Superadmin
+                Admin / Pengelola
               </button>
             </div>
 
@@ -715,22 +715,60 @@ export const LoginView: React.FC<LoginViewProps> = ({
               </form>
             )}
 
-            {/* SUPERADMIN LOGIN TAB */}
+            {/* ADMIN / PENGELOLA LOGIN TAB */}
             {activeTab === 'superadmin' && (
               <form onSubmit={handleAdminSubmit} className="p-6 sm:p-7 space-y-4">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                  Masuk sebagai <strong className="text-slate-900">Superadmin</strong> untuk mengelola data 88 siswa, menyetujui setoran bab, melihat rekap nilai kelas, dan mereset password siswa.
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs text-slate-600">
+                  <div>
+                    Pilih peran atau masukkan username akun pengelola (<strong className="text-slate-900">Superadmin</strong>, <strong className="text-emerald-800">Admin Sorof</strong>, atau <strong className="text-amber-800">Admin Nahwu</strong>):
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                    {DEFAULT_ADMIN_ACCOUNTS.map((acc) => {
+                      const isPicked =
+                        adminUsername.trim().toLowerCase() === acc.username.toLowerCase();
+                      return (
+                        <button
+                          key={acc.username}
+                          type="button"
+                          onClick={() => {
+                            setAdminUsername(acc.username);
+                            setAdminError(null);
+                          }}
+                          className={`text-left px-2.5 py-2 rounded-lg border transition-colors ${
+                            isPicked
+                              ? acc.scope === 'shorof'
+                                ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+                                : acc.scope === 'nahwu'
+                                ? 'bg-amber-50 border-amber-500 text-amber-950'
+                                : 'bg-slate-900 border-slate-900 text-white'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="text-[11px] font-bold">{acc.badgeLabel}</div>
+                          <div
+                            className={`text-[10px] truncate ${
+                              isPicked && acc.scope === 'all'
+                                ? 'text-slate-300'
+                                : 'text-slate-500'
+                            }`}
+                          >
+                            @{acc.username}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Username Superadmin
+                    Username Admin
                   </label>
                   <input
                     type="text"
                     value={adminUsername}
                     onChange={(e) => setAdminUsername(e.target.value)}
-                    placeholder="Masukkan username..."
+                    placeholder="superadmin / adminsorof / adminnahwu..."
                     autoComplete="username"
                     className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900"
                   />
@@ -745,7 +783,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       type={showAdminPass ? 'text' : 'password'}
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}
-                      placeholder="Masukkan password superadmin..."
+                      placeholder="Masukkan password admin..."
                       autoComplete="current-password"
                       className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900"
                     />
@@ -776,7 +814,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   disabled={adminBusy}
                   className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
                 >
-                  {adminBusy ? 'Memproses...' : 'Masuk sebagai Superadmin'}
+                  {adminBusy ? 'Memproses...' : 'Masuk sebagai Admin'}
                 </button>
               </form>
             )}

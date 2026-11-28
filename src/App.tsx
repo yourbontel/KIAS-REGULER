@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, BookOpen, LogOut, KeyRound, ShieldCheck, GraduationCap, X } from 'lucide-react';
 import {
   DEMO_STUDENTS,
   INITIAL_STUDENTS,
   ManualScoreRecord,
+  NahwuScoreRecord,
   Student,
   StudentClass,
   StudentGender,
@@ -22,6 +23,10 @@ import { ExamAccessControlView } from './components/ExamAccessControlView';
 import { AccountModal } from './components/AccountModal';
 import { SubjectSelectView } from './components/SubjectSelectView';
 import { NahwuPlaceholderView } from './components/NahwuPlaceholderView';
+import { NahwuScoresView } from './components/NahwuScoresView';
+import { NahwuRecapView } from './components/NahwuRecapView';
+import { NahwuStudentProgressView } from './components/NahwuStudentProgressView';
+import { NahwuRankingView } from './components/NahwuRankingView';
 import {
   getAttemptSubject,
   loadSavedSubject,
@@ -30,12 +35,17 @@ import {
 } from './utils/subjects';
 import {
   AUTH_STORAGE_KEYS,
+  type AdminScope,
   AuthSession,
   StudentPasswordMap,
   SuperadminConfig,
+  canAdminAccessSubject,
   getInitialAdminToken,
   getInitialSession,
   getInitialSuperadminConfig,
+  getSessionAdminScope,
+  getShortAdminLabel,
+  inferAdminScopeFromUsername,
 } from './utils/auth';
 import {
   DEFAULT_EXAM_ACCESS,
@@ -46,12 +56,14 @@ import { matchesResetParams, type ResetAttemptsParams } from './utils/attemptFil
 import { loadStudentCredentialStatus, loadSuperadminUsername, requestStudentCredential, verifySuperadmin } from './utils/studentCredentials';
 import {
   type ManualScoreInputEntry,
+  type NahwuScoreInputEntry,
   clearAttemptsInDb,
   deleteAttemptInDb,
   loadAttemptReviewFromDb,
   loadStudentData,
   resetStudentAttemptsInDb,
   saveManualScoresInDb,
+  saveNahwuScoresInDb,
   saveQuizAttemptToDb,
   registerUnlistedStudent,
   toggleSetoranInDb,
@@ -73,6 +85,7 @@ const STORAGE_KEYS = {
   ATTEMPTS: 'albarkah_shorof_attempts_v1',
   SETORAN: 'albarkah_shorof_setoran_v1',
   MANUAL_SCORES: 'albarkah_shorof_manual_scores_v1',
+  NAHWU_SCORES: 'albarkah_nahwu_scores_v1',
 };
 
 function mergeStudentRecords(base: Student[], dbRecords: Student[]): Student[] {
@@ -91,9 +104,11 @@ function mergeStudentRecords(base: Student[], dbRecords: Student[]): Student[] {
 
 export default function App() {
   const [session, setSession] = useState<AuthSession | null>(() => getInitialSession());
-  const [activeSection, setActiveSection] = useState<ActiveSection>(() =>
-    getInitialSession()?.role === 'superadmin' ? 'recap' : 'practice'
-  );
+  const [activeSection, setActiveSection] = useState<ActiveSection>(() => {
+    const initialSession = getInitialSession();
+    if (initialSession?.role === 'superadmin') return 'recap';
+    return loadSavedSubject() === 'nahwu' ? 'my_progress' : 'practice';
+  });
 
   // Authentication & Credentials State
   const [superadminConfig, setSuperadminConfig] = useState<SuperadminConfig>(() =>
@@ -110,9 +125,14 @@ export default function App() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [requestedBabId, setRequestedBabId] = useState<string | null>(null);
-  const [selectedSubject, setSelectedSubject] = useState<SubjectId | null>(() =>
-    getInitialSession() ? loadSavedSubject() : null
-  );
+  const [selectedSubject, setSelectedSubject] = useState<SubjectId | null>(() => {
+    const initialSession = getInitialSession();
+    if (!initialSession) return null;
+    const scope = getSessionAdminScope(initialSession);
+    if (scope === 'shorof') return 'shorof';
+    if (scope === 'nahwu') return 'nahwu';
+    return loadSavedSubject();
+  });
 
   // Persistent Student Roster (88 initial students + Demo Siswa; NIS removed)
   const [students, setStudents] = useState<Student[]>(() => {
@@ -181,6 +201,19 @@ export default function App() {
     return {};
   });
 
+  // Persistent Manual Nahwu Reguler 1 Scores per Student (UTS 30%, UAS 40%, Tugas 10%, 4x Kuis 20%)
+  const [nahwuScoresMap, setNahwuScoresMap] = useState<
+    Record<string, NahwuScoreRecord>
+  >(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.NAHWU_SCORES);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+
   // Active cohort filter & selected student in Practice Sandbox
   const [filterClass, setFilterClass] = useState<StudentClass>('Reguler 1');
   const [filterGender, setFilterGender] = useState<StudentGender>('Ikhwan');
@@ -222,6 +255,14 @@ export default function App() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_KEYS.NAHWU_SCORES, JSON.stringify(nahwuScoresMap));
+    } catch {
+      // ignore storage errors
+    }
+  }, [nahwuScoresMap]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(
         AUTH_STORAGE_KEYS.SUPERADMIN,
         JSON.stringify(superadminConfig)
@@ -260,6 +301,9 @@ export default function App() {
         setSetoranMap(data.setoranMap);
         if (data.manualScoresMap) {
           setManualScoresMap(data.manualScoresMap);
+        }
+        if (data.nahwuScoresMap) {
+          setNahwuScoresMap(data.nahwuScoresMap);
         }
         setStudents(mergeStudentRecords(INITIAL_STUDENTS, data.studentRecords));
         if (data.examAccess) {
@@ -322,10 +366,23 @@ export default function App() {
   }, [adminToken]);
 
   const isSuperadmin = session?.role === 'superadmin';
+  const adminScope: AdminScope | null = getSessionAdminScope(session);
+  const adminShortLabel = getShortAdminLabel(session);
+  const canSwitchSubject = !isSuperadmin || adminScope === 'all';
   const loggedInStudent =
     session?.role === 'student'
       ? students.find((s) => s.id === session.studentId)
       : undefined;
+
+  // Enforce subject scope for Admin Sorof / Admin Nahwu
+  useEffect(() => {
+    if (!isSuperadmin || !adminScope || adminScope === 'all') return;
+    if (selectedSubject !== adminScope) {
+      saveSubjectChoice(adminScope);
+      setSelectedSubject(adminScope);
+      setActiveSection('recap');
+    }
+  }, [isSuperadmin, adminScope, selectedSubject]);
 
   const shorofAttempts = useMemo(
     () => attempts.filter((a) => getAttemptSubject(a) === 'shorof'),
@@ -339,12 +396,16 @@ export default function App() {
     selectedSubject === 'nahwu' ? nahwuAttempts : shorofAttempts;
 
   const handleSelectSubject = (subject: SubjectId) => {
+    if (!canAdminAccessSubject(session, subject)) return;
     saveSubjectChoice(subject);
     setSelectedSubject(subject);
-    setActiveSection(isSuperadmin ? 'recap' : 'practice');
+    setActiveSection(
+      isSuperadmin ? 'recap' : subject === 'nahwu' ? 'my_progress' : 'practice'
+    );
   };
 
   const handleBackToSubjectSelect = () => {
+    if (!canSwitchSubject) return;
     saveSubjectChoice(null);
     setSelectedSubject(null);
   };
@@ -384,13 +445,20 @@ export default function App() {
   }, [loggedInStudent]);
 
   const handleLoginSuperadmin = async (username: string, password: string): Promise<string | null> => {
-    if (!superadminReady) return 'Memuat akun superadmin. Silakan coba lagi.';
-    if (username !== superadminConfig.username) {
-      return 'Username superadmin tidak ditemukan.';
-    }
+    if (!superadminReady) return 'Memuat akun admin. Silakan coba lagi.';
     const result = await verifySuperadmin(username, password);
     if (result.error) return result.error;
     setAdminToken(result.token);
+    const resolvedUsername = result.admin?.username || username;
+    const resolvedScope: AdminScope =
+      result.admin?.scope || inferAdminScopeFromUsername(resolvedUsername);
+    const resolvedDisplayName =
+      result.admin?.displayName ||
+      (resolvedScope === 'shorof'
+        ? 'Admin Sorof Al-Barkah'
+        : resolvedScope === 'nahwu'
+        ? 'Admin Nahwu Al-Barkah'
+        : superadminConfig.displayName);
     try {
       const legacy = JSON.parse(localStorage.getItem('albarkah_shorof_student_passwords_v1') || '{}');
       if (Object.keys(legacy).length && !legacyImported) {
@@ -406,12 +474,18 @@ export default function App() {
     }
     setSession({
       role: 'superadmin',
-      username: superadminConfig.username,
-      displayName: superadminConfig.displayName,
+      username: resolvedUsername,
+      displayName: resolvedDisplayName,
+      adminScope: resolvedScope,
       loggedInAt: new Date().toISOString(),
     });
-    saveSubjectChoice(null);
-    setSelectedSubject(null);
+    if (resolvedScope === 'shorof' || resolvedScope === 'nahwu') {
+      saveSubjectChoice(resolvedScope);
+      setSelectedSubject(resolvedScope);
+    } else {
+      saveSubjectChoice(null);
+      setSelectedSubject(null);
+    }
     setActiveSection('recap');
     return null;
   };
@@ -753,6 +827,64 @@ export default function App() {
     return null;
   };
 
+  const handleSaveNahwuScores = async (
+    entries: NahwuScoreInputEntry[]
+  ): Promise<string | null> => {
+    const previous = nahwuScoresMap;
+    const nowIso = new Date().toISOString();
+    setNahwuScoresMap((prev) => {
+      const next = { ...prev };
+      entries.forEach((item) => {
+        const allEmpty =
+          item.utsScore === null &&
+          item.uasScore === null &&
+          item.tugasScore === null &&
+          item.quiz1Score === null &&
+          item.quiz2Score === null &&
+          item.quiz3Score === null &&
+          item.quiz4Score === null;
+        if (allEmpty) {
+          delete next[item.studentId];
+        } else {
+          next[item.studentId] = {
+            studentId: item.studentId,
+            utsScore: item.utsScore,
+            uasScore: item.uasScore,
+            tugasScore: item.tugasScore,
+            quiz1Score: item.quiz1Score,
+            quiz2Score: item.quiz2Score,
+            quiz3Score: item.quiz3Score,
+            quiz4Score: item.quiz4Score,
+            updatedAt: nowIso,
+          };
+        }
+      });
+      return next;
+    });
+
+    const { saved, error } = await saveNahwuScoresInDb(entries, adminToken);
+    if (error) {
+      setNahwuScoresMap(previous);
+      setDbSyncError(error);
+      return error;
+    }
+    if (saved) {
+      setNahwuScoresMap((prev) => {
+        const next = { ...prev };
+        Object.entries(saved).forEach(([studentId, rec]) => {
+          if (rec === null) {
+            delete next[studentId];
+          } else {
+            next[studentId] = rec;
+          }
+        });
+        return next;
+      });
+    }
+    setDbSyncError(null);
+    return null;
+  };
+
   // Counts for the 4 separated groups
   const r1Ikhwan = students.filter(
     (s) => s.kelas === 'Reguler 1' && s.gender === 'Ikhwan'
@@ -774,12 +906,18 @@ export default function App() {
         onClose={() => setShowAccountModal(false)}
         accountTitle={
           isSuperadmin
-            ? superadminConfig.displayName
+            ? session.displayName || superadminConfig.displayName
             : loggedInStudent?.name || 'Akun Siswa'
         }
         accountSubtitle={
           isSuperadmin
-            ? `Username: ${superadminConfig.username}`
+            ? `Username: ${session.username} · ${
+                adminScope === 'shorof'
+                  ? 'Admin Khusus Shorof'
+                  : adminScope === 'nahwu'
+                  ? 'Admin Khusus Nahwu'
+                  : 'Superadmin (Akses Penuh)'
+              }`
             : loggedInStudent
             ? `${loggedInStudent.kelas} · Kelompok ${loggedInStudent.gender}`
             : ''
@@ -882,6 +1020,8 @@ export default function App() {
         )}
         <SubjectSelectView
           isSuperadmin={isSuperadmin}
+          adminScope={adminScope}
+          adminLabel={adminShortLabel}
           loggedInStudent={loggedInStudent ?? null}
           totalStudents={students.length}
           shorofAttemptCount={visibleShorofCount}
@@ -897,21 +1037,36 @@ export default function App() {
 
   const isShorof = selectedSubject === 'shorof';
 
-  const navItems: { id: ActiveSection; label: string; mobileLabel: string }[] = isSuperadmin
+  const navItems: { id: ActiveSection; label: string; mobileLabel: string }[] = isShorof
+    ? isSuperadmin
+      ? [
+          { id: 'recap', label: 'Rekap Nilai Per Bab', mobileLabel: 'Rekap Nilai' },
+          { id: 'uts_uas', label: 'UTS & UAS Sem. 1', mobileLabel: 'UTS/UAS Sem.1' },
+          { id: 'access', label: 'Akses Buka Soal', mobileLabel: 'Akses Soal' },
+          { id: 'ranking', label: 'Peringkat Siswa', mobileLabel: 'Peringkat' },
+          { id: 'roster', label: 'Data Siswa & Kelas', mobileLabel: 'Data Siswa' },
+        ]
+      : [
+          { id: 'practice', label: 'Ujian Per Bab', mobileLabel: 'Ujian Bab' },
+          { id: 'my_progress', label: 'Nilai Saya', mobileLabel: 'Nilai Saya' },
+          { id: 'ranking', label: 'Peringkat Kelas', mobileLabel: 'Peringkat' },
+        ]
+    : isSuperadmin
     ? [
-        { id: 'recap', label: 'Rekap Nilai Per Bab', mobileLabel: 'Rekap Nilai' },
-        { id: 'uts_uas', label: 'UTS & UAS Sem. 1', mobileLabel: 'UTS/UAS Sem.1' },
-        { id: 'access', label: 'Akses Buka Soal', mobileLabel: 'Akses Soal' },
+        { id: 'recap', label: 'Rekap Nilai Nahwu', mobileLabel: 'Rekap' },
+        { id: 'uts_uas', label: 'Input Nilai Reg. 1', mobileLabel: 'Input Nilai' },
         { id: 'ranking', label: 'Peringkat Siswa', mobileLabel: 'Peringkat' },
         { id: 'roster', label: 'Data Siswa & Kelas', mobileLabel: 'Data Siswa' },
       ]
     : [
-        { id: 'practice', label: 'Ujian Per Bab', mobileLabel: 'Ujian Bab' },
-        { id: 'my_progress', label: 'Nilai Saya', mobileLabel: 'Nilai Saya' },
+        { id: 'my_progress', label: 'Nilai Nahwu Saya', mobileLabel: 'Nilai Saya' },
         { id: 'ranking', label: 'Peringkat Kelas', mobileLabel: 'Peringkat' },
       ];
 
-  const currentSection: ActiveSection = activeSection;
+  const validNavIds = new Set(navItems.map((item) => item.id));
+  const currentSection: ActiveSection = validNavIds.has(activeSection)
+    ? activeSection
+    : navItems[0].id;
   const activeNavLabel =
     navItems.find((item) => item.id === currentSection)?.label || '';
 
@@ -926,25 +1081,40 @@ export default function App() {
               href="#top"
               onClick={(e) => {
                 e.preventDefault();
-                setActiveSection(isSuperadmin ? 'recap' : 'practice');
+                setActiveSection(
+                  isSuperadmin ? 'recap' : isShorof ? 'practice' : 'my_progress'
+                );
               }}
               className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
             >
               Madrasah {isShorof ? 'Shorof' : 'Nahwu'} Al-Barkah
             </a>
-            <button
-              type="button"
-              onClick={handleBackToSubjectSelect}
-              title="Ganti mata pelajaran (Shorof / Nahwu)"
-              className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
-                isShorof
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-              }`}
-            >
-              <BookOpen className="w-3 h-3" />
-              Ganti Mapel
-            </button>
+            {canSwitchSubject ? (
+              <button
+                type="button"
+                onClick={handleBackToSubjectSelect}
+                title="Ganti mata pelajaran (Shorof / Nahwu)"
+                className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
+                  isShorof
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                }`}
+              >
+                <BookOpen className="w-3 h-3" />
+                Ganti Mapel
+              </button>
+            ) : (
+              <span
+                className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  isShorof
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                <BookOpen className="w-3 h-3" />
+                Khusus {isShorof ? 'Shorof' : 'Nahwu'}
+              </span>
+            )}
           </div>
 
           {/* Zone 2: Navigation links */}
@@ -974,7 +1144,7 @@ export default function App() {
                 <GraduationCap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
               )}
               <span className="truncate">
-                {isSuperadmin ? 'Superadmin' : loggedInStudent?.name}
+                {isSuperadmin ? adminShortLabel : loggedInStudent?.name}
               </span>
             </div>
 
@@ -1003,14 +1173,16 @@ export default function App() {
 
       {/* Mobile Navigation Strip (visible only below md) */}
       <div className="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-2 overflow-x-auto">
-        <button
-          type="button"
-          onClick={handleBackToSubjectSelect}
-          className="px-2.5 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap shrink-0 inline-flex items-center gap-1"
-        >
-          <ArrowLeft className="w-3 h-3" />
-          Mapel
-        </button>
+        {canSwitchSubject && (
+          <button
+            type="button"
+            onClick={handleBackToSubjectSelect}
+            className="px-2.5 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+          >
+            <ArrowLeft className="w-3 h-3" />
+            Mapel
+          </button>
+        )}
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -1036,50 +1208,80 @@ export default function App() {
         )}
         {/* Page Header & 4-Cohort Quick Switcher Strip */}
         <section className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/80">
-            <button
-              type="button"
-              onClick={handleBackToSubjectSelect}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Kembali ke Pilihan Mata Pelajaran
-            </button>
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200">
+          {canSwitchSubject ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/80">
               <button
                 type="button"
-                onClick={() => handleSelectSubject('shorof')}
-                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                  isShorof
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
+                onClick={handleBackToSubjectSelect}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
               >
-                Bagian Shorof
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Kembali ke Pilihan Mata Pelajaran
               </button>
-              <button
-                type="button"
-                onClick={() => handleSelectSubject('nahwu')}
-                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                  !isShorof
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                Bagian Nahwu
-              </button>
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => handleSelectSubject('shorof')}
+                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                    isShorof
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  Bagian Shorof
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectSubject('nahwu')}
+                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                    !isShorof
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  Bagian Nahwu
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/80">
+              <div
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${
+                  isShorof
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>
+                  {adminShortLabel} · Akses Khusus Bagian {isShorof ? 'Shorof' : 'Nahwu'} &amp; Data Siswa
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-6">
             <div>
               <div className="text-xs font-medium text-slate-500 mb-1">
                 {isShorof
                   ? 'Program Bahasa Arab Al-Barkah · Bagian Ilmu Shorof (Tashrif Istilahi & Lughawi)'
-                  : 'Program Bahasa Arab Al-Barkah · Bagian Ilmu Nahwu'}
+                  : 'Program Bahasa Arab Al-Barkah · Bagian Ilmu Nahwu (Reguler 1 Aktif)'}
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                {!isShorof && currentSection !== 'roster' && `Bagian Nahwu · ${activeNavLabel}`}
+                {!isShorof &&
+                  currentSection === 'recap' &&
+                  'Rekapitulasi Nilai Nahwu · Reguler 1 (30% UTS · 40% UAS · 10% Tugas · 20% Kuis)'}
+                {!isShorof &&
+                  currentSection === 'uts_uas' &&
+                  'Input Nilai Nahwu Reguler 1 (UTS 30% · UAS 40% · Tugas 10% · 4x Kuis 20%)'}
+                {!isShorof &&
+                  currentSection === 'my_progress' &&
+                  (loggedInStudent?.kelas === 'Reguler 1'
+                    ? 'Nilai Ilmu Nahwu Saya · Reguler 1'
+                    : `Bagian Nahwu · ${activeNavLabel}`)}
+                {!isShorof &&
+                  currentSection === 'ranking' &&
+                  'Papan Peringkat & Prestasi Siswa · Nahwu'}
                 {!isShorof &&
                   currentSection === 'roster' &&
                   'Daftar Siswa Terpadu: Reguler 1 & 2 (Ikhwan & Akhwat)'}
@@ -1212,7 +1414,45 @@ export default function App() {
             onUpdateStudentGroup={handleUpdateStudentGroup}
             studentPasswords={studentPasswords}
             onResetStudentPassword={handleResetStudentPassword}
-            onResetStudentAttempts={handleResetStudentAttempts}
+          />
+        ) : !isShorof && isSuperadmin && currentSection === 'recap' ? (
+          <NahwuRecapView
+            students={students}
+            nahwuScoresMap={nahwuScoresMap}
+            onOpenInputScores={() => setActiveSection('uts_uas')}
+          />
+        ) : !isShorof && isSuperadmin && currentSection === 'uts_uas' ? (
+          <NahwuScoresView
+            students={students}
+            nahwuScoresMap={nahwuScoresMap}
+            selectedGender={filterClass === 'Reguler 1' ? filterGender : undefined}
+            onSaveNahwuScores={handleSaveNahwuScores}
+          />
+        ) : !isShorof &&
+          !isSuperadmin &&
+          loggedInStudent &&
+          currentSection === 'my_progress' ? (
+          loggedInStudent.kelas === 'Reguler 1' ? (
+            <NahwuStudentProgressView
+              student={loggedInStudent}
+              nahwuScore={nahwuScoresMap[loggedInStudent.id]}
+            />
+          ) : (
+            <NahwuPlaceholderView
+              sectionLabel="Nilai Nahwu Reguler 2"
+              isSuperadmin={false}
+              onSwitchToShorof={() => handleSelectSubject('shorof')}
+              onBackToSubjectSelect={handleBackToSubjectSelect}
+            />
+          )
+        ) : !isShorof && currentSection === 'ranking' ? (
+          <NahwuRankingView
+            students={students}
+            nahwuScoresMap={nahwuScoresMap}
+            loggedInStudent={loggedInStudent}
+            isSuperadmin={isSuperadmin}
+            selectedClass={filterClass}
+            onChangeClass={setFilterClass}
           />
         ) : !isShorof ? (
           <NahwuPlaceholderView
@@ -1324,76 +1564,19 @@ export default function App() {
           <div>
             Madrasah Al-Barkah · Bagian {isShorof ? 'Ilmu Shorof' : 'Ilmu Nahwu'} Kelas Reguler 1 &amp; Reguler 2
           </div>
-          <div className="flex items-center gap-4">
-            {isSuperadmin ? (
-              <>
+          <div className="flex flex-wrap items-center gap-4">
+            {navItems.map((item, idx) => (
+              <Fragment key={item.id}>
+                {idx > 0 && <span aria-hidden="true">·</span>}
                 <button
                   type="button"
-                  onClick={() => setActiveSection('recap')}
+                  onClick={() => setActiveSection(item.id)}
                   className="hover:text-slate-900 transition-colors"
                 >
-                  Rekap Nilai Per Bab
+                  {item.label}
                 </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('uts_uas')}
-                  className="hover:text-slate-900 transition-colors"
-                >
-                  UTS &amp; UAS Sem. 1
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('access')}
-                  className="hover:text-slate-900 transition-colors"
-                >
-                  Akses Buka Soal
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('ranking')}
-                  className="hover:text-slate-900 transition-colors"
-                >
-                  Peringkat Siswa
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('roster')}
-                  className="hover:text-slate-900 transition-colors"
-                >
-                  Data Siswa &amp; Kelas
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('practice')}
-                  className="hover:text-slate-900 transition-colors"
-                >
-                  Ujian Per Bab
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('my_progress')}
-                  className="hover:text-slate-900 transition-colors"
-                >
-                  Nilai Saya
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('ranking')}
-                  className="hover:text-slate-900 transition-colors"
-                >
-                  Peringkat Kelas
-                </button>
-              </>
-            )}
+              </Fragment>
+            ))}
           </div>
         </div>
       </footer>

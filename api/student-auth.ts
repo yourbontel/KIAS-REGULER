@@ -1,6 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Pool } from 'pg';
-import { createHmac, scryptSync, timingSafeEqual } from 'node:crypto';
+import { scryptSync, timingSafeEqual } from 'node:crypto';
+import {
+  defaultDisplayNameForScope,
+  ensureAdminCredentialsTable,
+  hashAdminPassword,
+  normalizeAdminScope,
+  resolveAdminActor,
+  signAdminSession,
+} from './_adminAuth.js';
 
 const databaseUrl =
   process.env.DATABASE_URL_POOLED ||
@@ -19,10 +27,6 @@ pool.on('error', (err) => {
   console.error('PostgreSQL idle client error (student-auth):', err.message);
 });
 
-const hashPassword = (password: string, studentId: string) => {
-  if (/^v1_[a-f0-9]{16}$/i.test(password)) return password;
-  return scryptSync(password, studentId, 64).toString('hex');
-};
 const legacyHashPassword = (password: string) => {
   const input = `albarkah_shorof_2026:${password}`;
   let h1 = 0xdeadbeef ^ input.length;
@@ -37,7 +41,6 @@ const legacyHashPassword = (password: string) => {
   const candidate = `v1_${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`;
   return candidate;
 };
-const signAdminSession = (username: string) => createHmac('sha256', process.env.SESSION_SECRET || process.env.DATABASE_URL || 'local-session-key').update(username).digest('hex');
 
 const ensureTable = async () => {
   await pool.query(`
@@ -50,6 +53,12 @@ const ensureTable = async () => {
   `);
 };
 
+function verifyAdminPassword(password: string, username: string, storedHash: string): boolean {
+  const actual = Buffer.from(hashAdminPassword(password, username), 'hex');
+  const expected = Buffer.from(storedHash, 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
   if (!databaseUrl) {
@@ -58,38 +67,48 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       error: 'Database belum dikonfigurasi di deployment. Tambahkan DATABASE_URL_POOLED atau DATABASE_URL di Vercel Project Settings.',
     });
   }
+
   if (req.method === 'POST' && (req.query?.action === 'admin-login' || req.body?.action === 'admin-login')) {
     try {
       await ensureTable();
-      await pool.query(`CREATE TABLE IF NOT EXISTS superadmin_credentials (
-        username TEXT PRIMARY KEY,
-        password_hash TEXT NOT NULL,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )`);
-      const { rows } = await pool.query('SELECT username, password_hash FROM superadmin_credentials LIMIT 1');
-      const username = rows[0]?.username || process.env.SUPERADMIN_USERNAME || 'superadmin';
-      const submittedUsername = req.body.username;
-      const password = req.body.password;
-      if (submittedUsername !== username || typeof password !== 'string') {
-        return res.status(401).json({ error: 'Username atau password superadmin salah.' });
+      await ensureAdminCredentialsTable(pool);
+      const rawUsername = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+      const password = req.body?.password;
+      if (!rawUsername || typeof password !== 'string') {
+        return res.status(401).json({ error: 'Username atau password admin salah.' });
       }
-      const valid = rows[0]
-        ? (() => {
-            const actual = Buffer.from(hashPassword(password, username), 'hex');
-            const expected = Buffer.from(rows[0].password_hash, 'hex');
-            return actual.length === expected.length && timingSafeEqual(actual, expected);
-          })()
-        : username === (process.env.SUPERADMIN_USERNAME || 'superadmin') && password === (process.env.SUPERADMIN_PASSWORD || 'albarkah2026');
-      if (!valid) return res.status(401).json({ error: 'Username atau password superadmin salah.' });
-      if (!rows[0]) {
-        await pool.query('INSERT INTO superadmin_credentials (username, password_hash) VALUES ($1, $2) ON CONFLICT (username) DO NOTHING', [username, hashPassword(password, username)]);
+
+      const { rows } = await pool.query(
+        'SELECT username, password_hash, role_scope, display_name FROM superadmin_credentials WHERE LOWER(username) = LOWER($1) LIMIT 1',
+        [rawUsername]
+      );
+      const adminRow = rows[0];
+      if (!adminRow) {
+        return res.status(401).json({ error: 'Username admin tidak ditemukan.' });
       }
-      return res.status(200).json({ ok: true, token: signAdminSession(username) });
+
+      const username = String(adminRow.username);
+      if (!verifyAdminPassword(password, username, String(adminRow.password_hash))) {
+        return res.status(401).json({ error: 'Username atau password admin salah.' });
+      }
+
+      const scope = normalizeAdminScope(adminRow.role_scope, username);
+      const displayName = String(adminRow.display_name || defaultDisplayNameForScope(scope));
+      return res.status(200).json({
+        ok: true,
+        token: signAdminSession(username, scope),
+        admin: {
+          username,
+          displayName,
+          scope,
+        },
+      });
     } catch (error) {
-      console.error('Superadmin authentication failed', error);
+      console.error('Admin authentication failed', error);
       return res.status(500).json({ error: 'Layanan akun sedang bermasalah. Silakan coba lagi.' });
     }
   }
+
   if (req.method === 'GET') {
     try {
       await ensureTable();
@@ -100,8 +119,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json({ hasPassword: Boolean(rows[0]) });
       }
       if (req.query.action === 'admin') {
-        const { rows } = await pool.query('SELECT username FROM superadmin_credentials LIMIT 1').catch((): { rows: { username: string }[] } => ({ rows: [] }));
-        return res.status(200).json({ username: rows[0]?.username || process.env.SUPERADMIN_USERNAME || 'superadmin' });
+        await ensureAdminCredentialsTable(pool);
+        const { rows } = await pool.query(
+          'SELECT username, role_scope, display_name FROM superadmin_credentials ORDER BY username ASC'
+        );
+        const admins = rows.map((row) => {
+          const scope = normalizeAdminScope(row.role_scope, row.username);
+          return {
+            username: String(row.username),
+            scope,
+            displayName: String(row.display_name || defaultDisplayNameForScope(scope)),
+          };
+        });
+        const primary = admins.find((a) => a.scope === 'all') || admins[0];
+        return res.status(200).json({
+          username: primary?.username || process.env.SUPERADMIN_USERNAME || 'superadmin',
+          admins,
+        });
       }
       const { rows } = await pool.query('SELECT student_id FROM student_credentials');
       return res.status(200).json({ activeStudentIds: rows.map((row) => row.student_id) });
@@ -119,19 +153,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { action, studentId, password, newPassword } = req.body ?? {};
   if (action === 'import-legacy') {
     try {
-      await pool.query(`CREATE TABLE IF NOT EXISTS superadmin_credentials (
-        username TEXT PRIMARY KEY,
-        password_hash TEXT NOT NULL,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )`);
-      const { rows } = await pool.query('SELECT username FROM superadmin_credentials LIMIT 1');
-      const adminUsername = rows[0]?.username || process.env.SUPERADMIN_USERNAME || 'superadmin';
-      const provided = req.headers.authorization?.replace(/^Bearer\\s+/i, '') || '';
-      const expected = signAdminSession(adminUsername);
-      const actual = Buffer.from(provided);
-      const expectedBuffer = Buffer.from(expected);
-      if (actual.length !== expectedBuffer.length || !timingSafeEqual(actual, expectedBuffer)) {
-        return res.status(401).json({ error: 'Sesi superadmin tidak valid.' });
+      const actor = await resolveAdminActor(req, pool);
+      if (!actor) {
+        return res.status(401).json({ error: 'Sesi admin tidak valid.' });
       }
       const hashes = req.body.passwordHashes;
       if (!hashes || typeof hashes !== 'object' || Array.isArray(hashes)) return res.status(400).json({ error: 'Data migrasi tidak valid.' });
@@ -145,6 +169,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: 'Migrasi akun lama gagal.' });
     }
   }
+
   if (typeof studentId !== 'string' || !studentId || studentId.length > 128) {
     return res.status(400).json({ error: 'Data siswa tidak valid.' });
   }
@@ -168,18 +193,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === 'login') {
       if (typeof password !== 'string') return res.status(400).json({ error: 'Masukkan password Anda.' });
-      await pool.query(`CREATE TABLE IF NOT EXISTS superadmin_credentials (
-        username TEXT PRIMARY KEY,
-        password_hash TEXT NOT NULL,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )`);
-      const { rows: adminRows } = await pool.query('SELECT username, password_hash FROM superadmin_credentials LIMIT 1');
+      await ensureAdminCredentialsTable(pool);
+      const { rows: adminRows } = await pool.query(
+        'SELECT username, password_hash FROM superadmin_credentials WHERE LOWER(username) = LOWER($1) LIMIT 1',
+        [studentId]
+      );
       const admin = adminRows[0];
-      if (admin && studentId === 'superadmin') {
-        const actual = Buffer.from(hashPassword(password, admin.username), 'hex');
-        const expected = Buffer.from(admin.password_hash, 'hex');
-        if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-          return res.status(401).json({ error: 'Password superadmin salah.' });
+      if (admin) {
+        if (!verifyAdminPassword(password, String(admin.username), String(admin.password_hash))) {
+          return res.status(401).json({ error: 'Password admin salah.' });
         }
         return res.status(200).json({ ok: true });
       }
@@ -188,14 +210,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         [studentId]
       );
       if (!rows[0]) return res.status(404).json({ error: 'Akun belum memiliki password. Silakan buat password baru.' });
-      const actual = Buffer.from(hashPassword(password, studentId), 'hex');
+      const actual = Buffer.from(hashAdminPassword(password, studentId), 'hex');
       const expected = Buffer.from(rows[0].password_hash, 'hex');
       const legacyActual = Buffer.from(legacyHashPassword(password));
       const legacyExpected = Buffer.from(rows[0].password_hash);
       const validLegacy = rows[0].password_hash.startsWith('v1_') && legacyActual.length === legacyExpected.length && timingSafeEqual(legacyActual, legacyExpected);
       const validModern = actual.length === expected.length && timingSafeEqual(actual, expected);
       if (!validLegacy && !validModern) {
-        return res.status(401).json({ error: 'Password salah. Silakan coba lagi atau hubungi Superadmin untuk reset.' });
+        return res.status(401).json({ error: 'Password salah. Silakan coba lagi atau hubungi Admin untuk reset.' });
       }
       if (validLegacy) await pool.query('UPDATE student_credentials SET password_hash = $2, updated_at = NOW() WHERE student_id = $1', [studentId, scryptSync(password, studentId, 64).toString('hex')]);
       return res.status(200).json({ ok: true });
@@ -210,7 +232,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         [studentId]
       );
       if (!rows[0]) return res.status(404).json({ error: 'Akun belum memiliki password.' });
-      const actual = Buffer.from(hashPassword(password, studentId), 'hex');
+      const actual = Buffer.from(hashAdminPassword(password, studentId), 'hex');
       const expected = Buffer.from(rows[0].password_hash, 'hex');
       if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
         return res.status(401).json({ error: 'Password saat ini salah.' });
@@ -223,50 +245,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'reset') {
-      const { rows } = await pool.query('SELECT username FROM superadmin_credentials LIMIT 1').catch((): { rows: { username: string }[] } => ({ rows: [] }));
-      const adminUsername = rows[0]?.username || process.env.SUPERADMIN_USERNAME || 'superadmin';
-      const provided = req.headers.authorization?.replace(/^Bearer\s+/i, '') || '';
-      const expected = signAdminSession(adminUsername);
-      const actualBuffer = Buffer.from(provided);
-      const expectedBuffer = Buffer.from(expected);
-      if (actualBuffer.length !== expectedBuffer.length || !timingSafeEqual(actualBuffer, expectedBuffer)) {
-        return res.status(401).json({ error: 'Sesi superadmin tidak valid. Silakan login kembali.' });
+      const actor = await resolveAdminActor(req, pool);
+      if (!actor) {
+        return res.status(401).json({ error: 'Sesi admin tidak valid. Silakan login kembali.' });
       }
       await pool.query('DELETE FROM student_credentials WHERE student_id = $1', [studentId]);
       return res.status(200).json({ ok: true });
     }
 
     if (action === 'change-admin-password') {
-      await pool.query(`CREATE TABLE IF NOT EXISTS superadmin_credentials (
-        username TEXT PRIMARY KEY,
-        password_hash TEXT NOT NULL,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )`);
-      const { rows } = await pool.query('SELECT username, password_hash FROM superadmin_credentials LIMIT 1');
-      const adminUsername = rows[0]?.username || process.env.SUPERADMIN_USERNAME || 'superadmin';
-      const providedToken = req.headers.authorization?.replace(/^Bearer\s+/i, '') || '';
-      const expectedToken = signAdminSession(adminUsername);
-      const providedBuffer = Buffer.from(providedToken);
-      const expectedTokenBuffer = Buffer.from(expectedToken);
-      if (providedBuffer.length !== expectedTokenBuffer.length || !timingSafeEqual(providedBuffer, expectedTokenBuffer)) {
-        return res.status(401).json({ error: 'Sesi superadmin tidak valid. Silakan login kembali.' });
+      const actor = await resolveAdminActor(req, pool);
+      if (!actor) {
+        return res.status(401).json({ error: 'Sesi admin tidak valid. Silakan login kembali.' });
       }
+      const requestedAdminUsername =
+        typeof req.body?.adminUsername === 'string' ? req.body.adminUsername.trim() : '';
+      if (requestedAdminUsername.toLowerCase() !== actor.username.toLowerCase()) {
+        return res.status(403).json({ error: 'Anda hanya dapat mengubah password akun sendiri.' });
+      }
+      const { rows } = await pool.query(
+        'SELECT password_hash FROM superadmin_credentials WHERE username = $1 LIMIT 1',
+        [actor.username]
+      );
       const storedHash = rows[0]?.password_hash;
-      const currentHash = hashPassword(password || '', adminUsername);
-      const actual = Buffer.from(currentHash, 'hex');
-      const expected = storedHash ? Buffer.from(storedHash, 'hex') : Buffer.alloc(0);
-      const passwordIsValid = storedHash
-        ? actual.length === expected.length && timingSafeEqual(actual, expected)
-        : password === (process.env.SUPERADMIN_PASSWORD || 'albarkah2026');
-      if (req.body.adminUsername !== adminUsername || !passwordIsValid) {
+      if (!storedHash || !verifyAdminPassword(password || '', actor.username, String(storedHash))) {
         return res.status(401).json({ error: 'Password saat ini salah.' });
       }
       if (typeof newPassword !== 'string' || newPassword.length < 4 || newPassword.length > 256) {
         return res.status(400).json({ error: 'Password baru minimal 4 karakter.' });
       }
-      await pool.query(`INSERT INTO superadmin_credentials (username, password_hash)
-        VALUES ($1, $2) ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = NOW()`,
-        [adminUsername, hashPassword(newPassword, adminUsername)]);
+      await pool.query(
+        'UPDATE superadmin_credentials SET password_hash = $2, updated_at = NOW() WHERE username = $1',
+        [actor.username, hashAdminPassword(newPassword, actor.username)]
+      );
       return res.status(200).json({ ok: true });
     }
 

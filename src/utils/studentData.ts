@@ -1,5 +1,6 @@
 import type {
   ManualScoreRecord,
+  NahwuScoreRecord,
   QuizAttempt,
   QuizAttemptReviewItem,
   SetoranRecord,
@@ -14,6 +15,7 @@ export interface StudentDataSnapshot {
   studentRecords: Student[];
   examAccess?: ExamAccessConfig;
   manualScoresMap?: Record<string, ManualScoreRecord>;
+  nahwuScoresMap?: Record<string, NahwuScoreRecord>;
   questionIssues?: Record<string, QuestionIssue>;
 }
 
@@ -205,6 +207,28 @@ export async function saveManualScoresInDb(
     ok: boolean;
     saved: Record<string, ManualScoreRecord | null>;
   }>({ action: 'save-manual-scores', entries }, adminToken);
+  return { saved: data?.saved ?? null, error };
+}
+
+export interface NahwuScoreInputEntry {
+  studentId: string;
+  utsScore: number | null;
+  uasScore: number | null;
+  tugasScore: number | null;
+  quiz1Score: number | null;
+  quiz2Score: number | null;
+  quiz3Score: number | null;
+  quiz4Score: number | null;
+}
+
+export async function saveNahwuScoresInDb(
+  entries: NahwuScoreInputEntry[],
+  adminToken: string | null
+): Promise<{ saved: Record<string, NahwuScoreRecord | null> | null; error: string | null }> {
+  const { data, error } = await postStudentData<{
+    ok: boolean;
+    saved: Record<string, NahwuScoreRecord | null>;
+  }>({ action: 'save-nahwu-scores', entries }, adminToken);
   return { saved: data?.saved ?? null, error };
 }
 

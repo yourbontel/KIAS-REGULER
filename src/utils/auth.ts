@@ -1,3 +1,13 @@
+export type AdminScope = 'all' | 'shorof' | 'nahwu';
+
+export interface AdminAccountMeta {
+  username: string;
+  displayName: string;
+  scope: AdminScope;
+  badgeLabel: string;
+  scopeDescription: string;
+}
+
 export type UserRole = 'superadmin' | 'student';
 
 export type AuthSession =
@@ -5,6 +15,7 @@ export type AuthSession =
       role: 'superadmin';
       username: string;
       displayName: string;
+      adminScope?: AdminScope;
       loggedInAt: string;
     }
   | {
@@ -33,6 +44,62 @@ export const DEFAULT_SUPERADMIN_CREDENTIALS = {
   password: 'albarkah2026',
   displayName: 'Superadmin Al-Barkah',
 };
+
+export const DEFAULT_ADMIN_ACCOUNTS: AdminAccountMeta[] = [
+  {
+    username: 'superadmin',
+    displayName: 'Superadmin Al-Barkah',
+    scope: 'all',
+    badgeLabel: 'Superadmin',
+    scopeDescription: 'Akses penuh Shorof, Nahwu & Data Siswa',
+  },
+  {
+    username: 'adminsorof',
+    displayName: 'Admin Sorof Al-Barkah',
+    scope: 'shorof',
+    badgeLabel: 'Admin Sorof',
+    scopeDescription: 'Khusus Bagian Shorof & Data Siswa',
+  },
+  {
+    username: 'adminnahwu',
+    displayName: 'Admin Nahwu Al-Barkah',
+    scope: 'nahwu',
+    badgeLabel: 'Admin Nahwu',
+    scopeDescription: 'Khusus Bagian Nahwu & Data Siswa',
+  },
+];
+
+export function inferAdminScopeFromUsername(username?: string | null): AdminScope {
+  const normalized = (username || '').trim().toLowerCase();
+  if (normalized === 'adminsorof' || normalized === 'adminshorof') return 'shorof';
+  if (normalized === 'adminnahwu') return 'nahwu';
+  return 'all';
+}
+
+export function getSessionAdminScope(session: AuthSession | null): AdminScope | null {
+  if (!session || session.role !== 'superadmin') return null;
+  if (session.adminScope === 'all' || session.adminScope === 'shorof' || session.adminScope === 'nahwu') {
+    return session.adminScope;
+  }
+  return inferAdminScopeFromUsername(session.username);
+}
+
+export function canAdminAccessSubject(
+  session: AuthSession | null,
+  subject: 'shorof' | 'nahwu'
+): boolean {
+  if (!session) return false;
+  if (session.role === 'student') return true;
+  const scope = getSessionAdminScope(session);
+  return scope === 'all' || scope === subject;
+}
+
+export function getShortAdminLabel(session: AuthSession | null): string {
+  const scope = getSessionAdminScope(session);
+  if (scope === 'shorof') return 'Admin Sorof';
+  if (scope === 'nahwu') return 'Admin Nahwu';
+  return 'Superadmin';
+}
 
 /**
  * Synchronous salted hash helper that works reliably in both localhost
@@ -81,7 +148,18 @@ export function getInitialSession(): AuthSession | null {
     const saved = localStorage.getItem(AUTH_STORAGE_KEYS.SESSION);
     if (saved) {
       const parsed = JSON.parse(saved) as AuthSession;
-      if (parsed?.role === 'superadmin' || parsed?.role === 'student') {
+      if (parsed?.role === 'superadmin') {
+        return {
+          ...parsed,
+          adminScope:
+            parsed.adminScope === 'all' ||
+            parsed.adminScope === 'shorof' ||
+            parsed.adminScope === 'nahwu'
+              ? parsed.adminScope
+              : inferAdminScopeFromUsername(parsed.username),
+        };
+      }
+      if (parsed?.role === 'student') {
         return parsed;
       }
     }

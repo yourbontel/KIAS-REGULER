@@ -30,11 +30,11 @@ export const SUBJECTS: SubjectMeta[] = [
     label: 'Nahwu',
     fullName: 'Ilmu Nahwu',
     arabicTitle: 'عِلْمُ النَّحْوِ',
-    subtitle: 'I’rab, Tarkib Kalimat & Kaidah Qawa’id',
+    subtitle: 'UTS (30%) · UAS (40%) · Tugas (10%) · 4x Kuis (20%)',
     description:
-      'Bagian khusus mata pelajaran Nahwu. Ujian, rekap nilai, UTS/UAS, akses soal, dan peringkat terpisah dari Shorof.',
-    statusBadge: 'Segera Hadir',
-    isAvailable: false,
+      'Penilaian Nahwu Reguler 1 aktif (UTS 30, UAS 40, Tugas 10, dan 4x Kuis @ 5 poin). Bagian Reguler 2 menyusul.',
+    statusBadge: 'Reguler 1 Aktif',
+    isAvailable: true,
   },
 ];
 

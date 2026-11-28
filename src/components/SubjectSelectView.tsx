@@ -6,15 +6,19 @@ import {
   Clock,
   GraduationCap,
   KeyRound,
+  Lock,
   LogOut,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import { Student } from '../data/students';
+import { type AdminScope } from '../utils/auth';
 import { SUBJECTS, type SubjectId } from '../utils/subjects';
 
 interface SubjectSelectViewProps {
   isSuperadmin: boolean;
+  adminScope?: AdminScope | null;
+  adminLabel?: string;
   loggedInStudent: Student | null;
   totalStudents: number;
   shorofAttemptCount: number;
@@ -29,6 +33,8 @@ interface SubjectSelectViewProps {
  */
 export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
   isSuperadmin,
+  adminScope,
+  adminLabel = 'Superadmin',
   loggedInStudent,
   totalStudents,
   shorofAttemptCount,
@@ -37,6 +43,11 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
   onOpenAccountModal,
   onRequestLogout,
 }) => {
+  const isSubjectAllowed = (subjectId: SubjectId) => {
+    if (!isSuperadmin) return true;
+    return !adminScope || adminScope === 'all' || adminScope === subjectId;
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
       {/* Top Bar */}
@@ -64,7 +75,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                 <GraduationCap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
               )}
               <span className="truncate">
-                {isSuperadmin ? 'Superadmin' : loggedInStudent?.name}
+                {isSuperadmin ? adminLabel : loggedInStudent?.name}
               </span>
             </div>
 
@@ -96,12 +107,12 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
         <div className="max-w-2xl mb-8">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full mb-3">
             {isSuperadmin
-              ? 'Dashboard Pengelola · Pilih Mata Pelajaran'
+              ? `Dashboard ${adminLabel} · Pilih Mata Pelajaran`
               : `${loggedInStudent?.kelas} · Kelompok ${loggedInStudent?.gender}`}
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Ahlan wa Sahlan,{' '}
-            {isSuperadmin ? 'Superadmin' : loggedInStudent?.name}
+            {isSuperadmin ? adminLabel : loggedInStudent?.name}
           </h1>
           <p className="text-sm text-slate-600 mt-2 leading-relaxed">
             Silakan pilih mata pelajaran yang ingin Anda buka. Ujian, rekap nilai, UTS/UAS, kontrol akses, dan peringkat dipisahkan untuk masing-masing mata pelajaran, sedangkan data siswa &amp; akun terhubung secara terpadu.
@@ -112,13 +123,17 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
           {SUBJECTS.map((subj) => {
             const isShorof = subj.id === 'shorof';
             const attemptCount = isShorof ? shorofAttemptCount : nahwuAttemptCount;
+            const allowed = isSubjectAllowed(subj.id);
             return (
               <button
                 key={subj.id}
                 type="button"
-                onClick={() => onSelectSubject(subj.id)}
+                disabled={!allowed}
+                onClick={() => allowed && onSelectSubject(subj.id)}
                 className={`group text-left bg-white rounded-2xl border p-6 sm:p-7 transition-all shadow-xs flex flex-col justify-between ${
-                  isShorof
+                  !allowed
+                    ? 'border-slate-200 opacity-60 cursor-not-allowed bg-slate-50'
+                    : isShorof
                     ? 'border-emerald-200 hover:border-emerald-600 hover:shadow-md'
                     : 'border-slate-200 hover:border-amber-500 hover:shadow-md'
                 }`}
@@ -127,12 +142,16 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div
                       className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                        isShorof
+                        !allowed
+                          ? 'bg-slate-100 text-slate-400 border border-slate-200'
+                          : isShorof
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-amber-50 text-amber-700 border border-amber-200'
                       }`}
                     >
-                      {isShorof ? (
+                      {!allowed ? (
+                        <Lock className="w-5 h-5" />
+                      ) : isShorof ? (
                         <BookOpenCheck className="w-5 h-5" />
                       ) : (
                         <Clock className="w-5 h-5" />
@@ -141,12 +160,14 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
 
                     <span
                       className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-                        isShorof
+                        !allowed
+                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          : isShorof
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                           : 'bg-amber-50 text-amber-800 border-amber-200'
                       }`}
                     >
-                      {subj.statusBadge}
+                      {allowed ? subj.statusBadge : 'Akses Terbatas'}
                     </span>
                   </div>
 
@@ -170,22 +191,28 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
 
                 <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
                   <div className="text-xs text-slate-500 tabular-nums">
-                    {isShorof
+                    {!allowed
+                      ? `Khusus Superadmin / Admin ${subj.label}`
+                      : isShorof
                       ? isSuperadmin
                         ? `${attemptCount} sesi tercatat · ${totalStudents} siswa`
                         : `${attemptCount} sesi dikerjakan`
-                      : 'Bank soal & modul ujian menyusul'}
+                      : 'Reguler 1 aktif · UTS, UAS, Tugas & 4x Kuis'}
                   </div>
 
                   <span
                     className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                      isShorof
+                      !allowed
+                        ? 'text-slate-400'
+                        : isShorof
                         ? 'text-emerald-700 group-hover:text-emerald-800'
                         : 'text-amber-700 group-hover:text-amber-800'
                     }`}
                   >
-                    Buka Bagian {subj.label}
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    {allowed ? `Buka Bagian ${subj.label}` : 'Terkunci'}
+                    {allowed && (
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    )}
                   </span>
                 </div>
               </button>

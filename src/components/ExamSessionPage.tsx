@@ -23,7 +23,7 @@ import {
   QuizQuestion,
   generateBabExamQuestions,
 } from '../utils/quizGenerator';
-import { getInitialSession } from '../utils/auth';
+import { canAdminAccessSubject, getInitialSession } from '../utils/auth';
 import {
   DEFAULT_EXAM_ACCESS,
   type ExamAccessConfig,
@@ -460,7 +460,7 @@ export const ExamSessionPage: React.FC = () => {
             )}
             <span className="truncate">
               {session.role === 'superadmin'
-                ? `Superadmin (${activeStudent.name})`
+                ? `${(session.displayName || 'Superadmin').replace(/\s+Al-Barkah$/i, '')} (${activeStudent.name})`
                 : activeStudent.name}
             </span>
           </div>
@@ -469,15 +469,20 @@ export const ExamSessionPage: React.FC = () => {
     </header>
   );
 
-  if (!session || !activeStudent) {
+  if (!session || !activeStudent || !canAdminAccessSubject(session, 'shorof')) {
+    const isRestrictedNahwuAdmin = session?.role === 'superadmin';
     return (
       <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
           <div className="w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-4">
-            <h1 className="text-lg font-bold text-slate-900">Sesi Login Tidak Ditemukan</h1>
+            <h1 className="text-lg font-bold text-slate-900">
+              {isRestrictedNahwuAdmin ? 'Akses Terbatas (Khusus Shorof)' : 'Sesi Login Tidak Ditemukan'}
+            </h1>
             <p className="text-xs sm:text-sm text-slate-600">
-              Silakan masuk terlebih dahulu melalui halaman utama untuk mengerjakan ujian.
+              {isRestrictedNahwuAdmin
+                ? 'Akun Admin Nahwu tidak memiliki akses ke halaman ujian Bagian Shorof.'
+                : 'Silakan masuk terlebih dahulu melalui halaman utama untuk mengerjakan ujian.'}
             </p>
             <button
               type="button"

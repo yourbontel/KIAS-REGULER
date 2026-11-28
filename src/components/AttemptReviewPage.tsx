@@ -9,7 +9,7 @@ import {
 } from '../data/students';
 import { ALL_SHOROF_BABS } from '../data/shorofData';
 import { EXAM_SECTIONS } from '../utils/quizGenerator';
-import { getInitialSession } from '../utils/auth';
+import { canAdminAccessSubject, getInitialSession, getShortAdminLabel } from '../utils/auth';
 import {
   DEFAULT_EXAM_ACCESS,
   type ExamAccessConfig,
@@ -139,8 +139,8 @@ export const AttemptReviewPage: React.FC = () => {
             <span className="truncate">
               {session.role === 'superadmin'
                 ? targetStudent
-                  ? `Superadmin (${targetStudent.name})`
-                  : 'Superadmin'
+                  ? `${getShortAdminLabel(session)} (${targetStudent.name})`
+                  : getShortAdminLabel(session)
                 : targetStudent?.name || 'Siswa'}
             </span>
           </div>
@@ -149,15 +149,20 @@ export const AttemptReviewPage: React.FC = () => {
     </header>
   );
 
-  if (!session) {
+  if (!session || !canAdminAccessSubject(session, 'shorof')) {
+    const isRestrictedNahwuAdmin = session?.role === 'superadmin';
     return (
       <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
           <div className="w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-4">
-            <h1 className="text-lg font-bold text-slate-900">Sesi Login Tidak Ditemukan</h1>
+            <h1 className="text-lg font-bold text-slate-900">
+              {isRestrictedNahwuAdmin ? 'Akses Terbatas (Khusus Shorof)' : 'Sesi Login Tidak Ditemukan'}
+            </h1>
             <p className="text-xs sm:text-sm text-slate-600">
-              Silakan masuk terlebih dahulu melalui halaman utama untuk melihat jawaban ujian.
+              {isRestrictedNahwuAdmin
+                ? 'Akun Admin Nahwu tidak memiliki akses ke rincian soal maupun jawaban ujian Bagian Shorof.'
+                : 'Silakan masuk terlebih dahulu melalui halaman utama untuk melihat jawaban ujian.'}
             </p>
             <button
               type="button"

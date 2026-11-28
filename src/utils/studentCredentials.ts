@@ -1,3 +1,11 @@
+import type { AdminAccountMeta, AdminScope } from './auth';
+
+export interface VerifiedAdminInfo {
+  username: string;
+  displayName: string;
+  scope: AdminScope;
+}
+
 export async function requestStudentCredential(
   action: 'register' | 'login' | 'change' | 'reset' | 'change-admin-password',
   studentId: string,
@@ -20,7 +28,10 @@ export async function requestStudentCredential(
   }
 }
 
-export async function verifySuperadmin(username: string, password: string): Promise<{ error: string | null; token: string | null }> {
+export async function verifySuperadmin(
+  username: string,
+  password: string
+): Promise<{ error: string | null; token: string | null; admin: VerifiedAdminInfo | null }> {
   try {
     const response = await fetch('/api/student-auth?action=admin-login', {
       method: 'POST',
@@ -29,12 +40,24 @@ export async function verifySuperadmin(username: string, password: string): Prom
     });
     if (response.ok) {
       const result = await response.json();
-      return { error: null, token: result.token };
+      return {
+        error: null,
+        token: result.token,
+        admin: result.admin ?? null,
+      };
     }
     const result = await response.json().catch(() => null);
-    return { error: result?.error || 'Username atau password superadmin salah.', token: null };
+    return {
+      error: result?.error || 'Username atau password admin salah.',
+      token: null,
+      admin: null,
+    };
   } catch {
-    return { error: 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.', token: null };
+    return {
+      error: 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.',
+      token: null,
+      admin: null,
+    };
   }
 }
 
@@ -47,7 +70,20 @@ export async function loadStudentCredentialStatus(): Promise<Record<string, bool
 
 export async function loadSuperadminUsername(): Promise<string> {
   const response = await fetch('/api/student-auth?action=admin', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Gagal memuat akun superadmin.');
+  if (!response.ok) throw new Error('Gagal memuat akun admin.');
   const result = await response.json();
   return result.username;
+}
+
+export async function loadAdminAccounts(): Promise<{
+  username: string;
+  admins: Pick<AdminAccountMeta, 'username' | 'displayName' | 'scope'>[];
+}> {
+  const response = await fetch('/api/student-auth?action=admin', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Gagal memuat akun admin.');
+  const result = await response.json();
+  return {
+    username: result.username,
+    admins: Array.isArray(result.admins) ? result.admins : [],
+  };
 }

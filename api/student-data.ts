@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Pool } from 'pg';
-import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { resolveAdminActor } from './_adminAuth.js';
 import { SHOROF_BABS_REGULER_1 } from '../src/data/babs/reguler1.js';
 import { INITIAL_STUDENTS } from '../src/data/students.js';
 
@@ -113,6 +114,19 @@ function ensureTables(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS nahwu_manual_scores (
+          student_id TEXT PRIMARY KEY,
+          uts_score DOUBLE PRECISION,
+          uas_score DOUBLE PRECISION,
+          tugas_score DOUBLE PRECISION,
+          quiz_1_score DOUBLE PRECISION,
+          quiz_2_score DOUBLE PRECISION,
+          quiz_3_score DOUBLE PRECISION,
+          quiz_4_score DOUBLE PRECISION,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
       await pool.query(`CREATE TABLE IF NOT EXISTS question_issues (
         question_id TEXT PRIMARY KEY, bab_id TEXT NOT NULL, bab_kode TEXT NOT NULL,
         prompt_id TEXT NOT NULL, note TEXT, marked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), marked_by TEXT NOT NULL
@@ -125,28 +139,7 @@ function ensureTables(): Promise<void> {
   return tablesReadyPromise;
 }
 
-const signAdminSession = (username: string) =>
-  createHmac(
-    'sha256',
-    process.env.SESSION_SECRET || process.env.DATABASE_URL || 'local-session-key'
-  )
-    .update(username)
-    .digest('hex');
-
-async function isValidAdminRequest(req: VercelRequest): Promise<boolean> {
-  const { rows } = await pool
-    .query('SELECT username FROM superadmin_credentials LIMIT 1')
-    .catch((): { rows: { username: string }[] } => ({ rows: [] }));
-  const adminUsername = rows[0]?.username || process.env.SUPERADMIN_USERNAME || 'superadmin';
-  const provided = req.headers.authorization?.replace(/^Bearer\s+/i, '') || '';
-  const expected = signAdminSession(adminUsername);
-  const actualBuffer = Buffer.from(provided);
-  const expectedBuffer = Buffer.from(expected);
-  return (
-    actualBuffer.length === expectedBuffer.length &&
-    timingSafeEqual(actualBuffer, expectedBuffer)
-  );
-}
+// Admin authentication & per-subject scope verification handled by ./_adminAuth.js
 
 function validateStudentPayload(raw: unknown) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -239,9 +232,9 @@ function isExamOpenServer(
   return true;
 }
 
-function sanitizeOptionalManualScore(raw: unknown): number | null | 'invalid' {
+function sanitizeOptionalManualScore(raw: unknown, max = 100): number | null | 'invalid' {
   if (raw === null || raw === undefined || raw === '') return null;
-  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > 100) {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > max) {
     return 'invalid';
   }
   return Math.round(raw * 100) / 100;
@@ -263,6 +256,56 @@ function sanitizeManualScoreEntries(raw: unknown) {
       studentId: obj.studentId.trim(),
       utsScore,
       uasScore,
+    });
+  }
+  return result;
+}
+
+function sanitizeNahwuScoreEntries(raw: unknown) {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 500) return null;
+  const result: {
+    studentId: string;
+    utsScore: number | null;
+    uasScore: number | null;
+    tugasScore: number | null;
+    quiz1Score: number | null;
+    quiz2Score: number | null;
+    quiz3Score: number | null;
+    quiz4Score: number | null;
+  }[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const obj = item as Record<string, unknown>;
+    if (typeof obj.studentId !== 'string' || !obj.studentId.trim() || obj.studentId.length > 128) {
+      return null;
+    }
+    const utsScore = sanitizeOptionalManualScore(obj.utsScore, 30);
+    const uasScore = sanitizeOptionalManualScore(obj.uasScore, 40);
+    const tugasScore = sanitizeOptionalManualScore(obj.tugasScore, 10);
+    const quiz1Score = sanitizeOptionalManualScore(obj.quiz1Score, 5);
+    const quiz2Score = sanitizeOptionalManualScore(obj.quiz2Score, 5);
+    const quiz3Score = sanitizeOptionalManualScore(obj.quiz3Score, 5);
+    const quiz4Score = sanitizeOptionalManualScore(obj.quiz4Score, 5);
+    if (
+      utsScore === 'invalid' ||
+      uasScore === 'invalid' ||
+      tugasScore === 'invalid' ||
+      quiz1Score === 'invalid' ||
+      quiz2Score === 'invalid' ||
+      quiz3Score === 'invalid' ||
+      quiz4Score === 'invalid'
+    ) {
+      return null;
+    }
+    result.push({
+      studentId: obj.studentId.trim(),
+      utsScore,
+      uasScore,
+      tugasScore,
+      quiz1Score,
+      quiz2Score,
+      quiz3Score,
+      quiz4Score,
     });
   }
   return result;
@@ -369,7 +412,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      const [attemptResult, setoranResult, studentResult, accessResult, manualScoresResult, issueResult] =
+      const [attemptResult, setoranResult, studentResult, accessResult, manualScoresResult, nahwuScoresResult, issueResult] =
         await Promise.all([
           pool.query(`
             SELECT
@@ -407,6 +450,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           pool.query(`
             SELECT student_id, uts_score, uas_score, updated_at
             FROM student_manual_scores
+          `),
+          pool.query(`
+            SELECT student_id, uts_score, uas_score, tugas_score, quiz_1_score, quiz_2_score, quiz_3_score, quiz_4_score, updated_at
+            FROM nahwu_manual_scores
           `),
           pool.query('SELECT question_id, bab_id, bab_kode, prompt_id, note, marked_at, marked_by FROM question_issues'),
         ]);
@@ -472,6 +519,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         };
       }
 
+      const nahwuScoresMap: Record<
+        string,
+        {
+          studentId: string;
+          utsScore: number | null;
+          uasScore: number | null;
+          tugasScore: number | null;
+          quiz1Score: number | null;
+          quiz2Score: number | null;
+          quiz3Score: number | null;
+          quiz4Score: number | null;
+          updatedAt?: string;
+        }
+      > = {};
+      for (const row of nahwuScoresResult.rows) {
+        const toOpt = (v: unknown) => (v !== null && v !== undefined ? Number(v) : null);
+        nahwuScoresMap[row.student_id] = {
+          studentId: row.student_id,
+          utsScore: toOpt(row.uts_score),
+          uasScore: toOpt(row.uas_score),
+          tugasScore: toOpt(row.tugas_score),
+          quiz1Score: toOpt(row.quiz_1_score),
+          quiz2Score: toOpt(row.quiz_2_score),
+          quiz3Score: toOpt(row.quiz_3_score),
+          quiz4Score: toOpt(row.quiz_4_score),
+          ...(row.updated_at ? { updatedAt: new Date(row.updated_at).toISOString() } : {}),
+        };
+      }
+
       const questionIssues: Record<string, object> = {};
       for (const row of issueResult.rows) {
         questionIssues[row.question_id] = {
@@ -482,7 +558,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       return res
         .status(200)
-        .json({ attempts, setoranMap, studentRecords, examAccess, manualScoresMap, questionIssues });
+        .json({ attempts, setoranMap, studentRecords, examAccess, manualScoresMap, nahwuScoresMap, questionIssues });
     } catch (error) {
       console.error('Failed to load student data', {
         message: error instanceof Error ? error.message : String(error),
@@ -653,9 +729,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true });
     }
 
-    if (!(await isValidAdminRequest(req))) {
+    const adminActor = await resolveAdminActor(req, pool);
+    if (!adminActor) {
       return res.status(401).json({
-        error: 'Sesi superadmin tidak valid atau telah berakhir. Silakan login kembali.',
+        error: 'Sesi admin tidak valid atau telah berakhir. Silakan login kembali.',
+      });
+    }
+
+    const shorofOnlyActions = new Set([
+      'toggle-setoran',
+      'clear-attempts',
+      'delete-attempt',
+      'reset-student-attempts',
+      'update-exam-access',
+      'save-manual-scores',
+      'upsert-question-issue',
+      'delete-question-issue',
+    ]);
+    const nahwuOnlyActions = new Set(['save-nahwu-scores']);
+
+    if (typeof action === 'string' && shorofOnlyActions.has(action) && adminActor.scope === 'nahwu') {
+      return res.status(403).json({
+        error: 'Akun Admin Nahwu hanya memiliki akses ke Bagian Nahwu dan Data Siswa.',
+      });
+    }
+    if (typeof action === 'string' && nahwuOnlyActions.has(action) && adminActor.scope === 'shorof') {
+      return res.status(403).json({
+        error: 'Akun Admin Sorof hanya memiliki akses ke Bagian Shorof dan Data Siswa.',
       });
     }
 
@@ -927,6 +1027,100 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               studentId: item.studentId,
               utsScore: item.utsScore,
               uasScore: item.uasScore,
+              updatedAt: new Date(upsertRes.rows[0].updated_at).toISOString(),
+            };
+          }
+        }
+        await client.query('COMMIT');
+        return res.status(200).json({ ok: true, saved });
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (action === 'save-nahwu-scores') {
+      const entries = sanitizeNahwuScoreEntries(body.entries);
+      if (!entries) {
+        return res.status(400).json({
+          error: 'Format nilai Nahwu tidak valid. Periksa batas skala: UTS (0–30), UAS (0–40), Tugas (0–10), Kuis 1–4 (masing-masing 0–5).',
+        });
+      }
+
+      const client = await pool.connect();
+      const saved: Record<
+        string,
+        {
+          studentId: string;
+          utsScore: number | null;
+          uasScore: number | null;
+          tugasScore: number | null;
+          quiz1Score: number | null;
+          quiz2Score: number | null;
+          quiz3Score: number | null;
+          quiz4Score: number | null;
+          updatedAt?: string;
+        } | null
+      > = {};
+      try {
+        await client.query('BEGIN');
+        for (const item of entries) {
+          const allEmpty =
+            item.utsScore === null &&
+            item.uasScore === null &&
+            item.tugasScore === null &&
+            item.quiz1Score === null &&
+            item.quiz2Score === null &&
+            item.quiz3Score === null &&
+            item.quiz4Score === null;
+
+          if (allEmpty) {
+            await client.query('DELETE FROM nahwu_manual_scores WHERE student_id = $1', [
+              item.studentId,
+            ]);
+            saved[item.studentId] = null;
+          } else {
+            const upsertRes = await client.query(
+              `
+              INSERT INTO nahwu_manual_scores (
+                student_id, uts_score, uas_score, tugas_score,
+                quiz_1_score, quiz_2_score, quiz_3_score, quiz_4_score, updated_at
+              )
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+              ON CONFLICT (student_id)
+              DO UPDATE SET
+                uts_score = EXCLUDED.uts_score,
+                uas_score = EXCLUDED.uas_score,
+                tugas_score = EXCLUDED.tugas_score,
+                quiz_1_score = EXCLUDED.quiz_1_score,
+                quiz_2_score = EXCLUDED.quiz_2_score,
+                quiz_3_score = EXCLUDED.quiz_3_score,
+                quiz_4_score = EXCLUDED.quiz_4_score,
+                updated_at = NOW()
+              RETURNING updated_at
+              `,
+              [
+                item.studentId,
+                item.utsScore,
+                item.uasScore,
+                item.tugasScore,
+                item.quiz1Score,
+                item.quiz2Score,
+                item.quiz3Score,
+                item.quiz4Score,
+              ]
+            );
+            saved[item.studentId] = {
+              studentId: item.studentId,
+              utsScore: item.utsScore,
+              uasScore: item.uasScore,
+              tugasScore: item.tugasScore,
+              quiz1Score: item.quiz1Score,
+              quiz2Score: item.quiz2Score,
+              quiz3Score: item.quiz3Score,
+              quiz4Score: item.quiz4Score,
               updatedAt: new Date(upsertRes.rows[0].updated_at).toISOString(),
             };
           }

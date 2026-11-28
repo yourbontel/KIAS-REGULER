@@ -65,6 +65,18 @@ export interface ManualScoreRecord {
   updatedAt?: string;
 }
 
+export interface NahwuScoreRecord {
+  studentId: string;
+  utsScore: number | null;
+  uasScore: number | null;
+  tugasScore: number | null;
+  quiz1Score: number | null;
+  quiz2Score: number | null;
+  quiz3Score: number | null;
+  quiz4Score: number | null;
+  updatedAt?: string;
+}
+
 export interface QuestionIssue {
   questionId: string;
   subject?: 'shorof' | 'nahwu';
