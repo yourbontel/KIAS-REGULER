@@ -134,7 +134,7 @@ export default function App() {
     return loadSavedSubject();
   });
 
-  // Persistent Student Roster (88 initial students + Demo Siswa; NIS removed)
+  // Persistent Student Roster (90 initial students + Demo Siswa; NIS removed)
   const [students, setStudents] = useState<Student[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.STUDENTS);

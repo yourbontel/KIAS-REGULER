@@ -109,7 +109,7 @@ export const DEMO_STUDENTS: Student[] = [
 
 export const INITIAL_STUDENTS: Student[] = [
   ...DEMO_STUDENTS,
-  // === REGULER 1 (65 SISWA) ===
+  // === REGULER 1 (67 SISWA) ===
   { id: 'r1-01', name: 'Adhitya Sayyid Fuqaha', kelas: 'Reguler 1', gender: 'Ikhwan', kota: 'Bogor' },
   { id: 'r1-02', name: 'Andry Desmawanto', kelas: 'Reguler 1', gender: 'Ikhwan', kota: 'Jakarta', catatan: "Cuti Jan'24" },
   { id: 'r1-03', name: 'Azzahra Katyenka Aqilah Maylia Difya Magenda', kelas: 'Reguler 1', gender: 'Akhwat', kota: 'Bekasi', catatan: "Al-barkah Tajwid Al-Qur'an" },
@@ -175,6 +175,8 @@ export const INITIAL_STUDENTS: Student[] = [
   { id: 'r1-63', name: 'Yeni Dwi Puji', kelas: 'Reguler 1', gender: 'Akhwat', kota: 'Jakarta' },
   { id: 'r1-64', name: 'Zul Arsyad Pasaribu', kelas: 'Reguler 1', gender: 'Ikhwan', kota: 'Sibolga', catatan: "Al-barkah Tajwid Al-Qur'an" },
   { id: 'r1-65', name: 'Tomy Suprayitno', kelas: 'Reguler 1', gender: 'Ikhwan', kota: 'Jakarta' },
+  { id: 'r1-66', name: 'Cut Zahara Mutia', kelas: 'Reguler 1', gender: 'Akhwat', kota: '-' },
+  { id: 'r1-67', name: 'Pardini Raharja', kelas: 'Reguler 1', gender: 'Ikhwan', kota: '-' },
 
   // === REGULER 2 (23 SISWA) ===
   { id: 'r2-01', name: 'Adi Yanuar Fadillah', kelas: 'Reguler 2', gender: 'Ikhwan', kota: 'Kuningan', catatan: 'Al-barkah Reguler' },
