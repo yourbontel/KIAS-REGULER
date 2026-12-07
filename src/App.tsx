@@ -585,10 +585,10 @@ export default function App() {
     const resolvedDisplayName =
       result.admin?.displayName ||
       (resolvedScope === 'shorof'
-        ? 'Admin Shorof Al-Barkah'
+        ? 'Admin Shorof KIAS Reguler'
         : resolvedScope === 'nahwu'
-        ? 'Admin Nahwu Al-Barkah'
-        : 'Superadmin Al-Barkah');
+        ? 'Admin Nahwu KIAS Reguler'
+        : 'Superadmin KIAS Reguler');
 
     if (resolvedScope === 'all' && result.token && !legacyImported) {
       try {
@@ -1028,7 +1028,7 @@ export default function App() {
         minLength={isSuperadmin ? 8 : 4}
         accountTitle={
           isSuperadmin
-            ? session.displayName || 'Admin Al-Barkah'
+            ? session.displayName || 'Admin KIAS Reguler'
             : loggedInStudent?.name || 'Akun Siswa'
         }
         accountSubtitle={
@@ -1106,7 +1106,7 @@ export default function App() {
         <div className="bg-white border border-slate-200 rounded-2xl px-6 py-8 text-center max-w-sm w-full space-y-2">
           <div className="text-sm font-bold text-slate-900">Memuat data siswa...</div>
           <div className="text-xs text-slate-500">
-            Menyinkronkan akun Anda dengan database Madrasah Al-Barkah.
+            Menyinkronkan akun Anda dengan database KIAS Reguler.
           </div>
         </div>
       </div>
@@ -1228,7 +1228,7 @@ export default function App() {
               }}
               className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
             >
-              Madrasah {isShorof ? 'Shorof' : 'Nahwu'} Al-Barkah
+              KIAS Reguler
             </a>
             {canSwitchSubject ? (
               <button
@@ -1418,8 +1418,8 @@ export default function App() {
             <div>
               <div className="text-xs font-medium text-slate-500 mb-1">
                 {isShorof
-                  ? 'Program Bahasa Arab Al-Barkah · Bagian Ilmu Shorof (Tashrif Istilahi & Lughawi)'
-                  : 'Program Bahasa Arab Al-Barkah · Bagian Ilmu Nahwu (Reguler 1 Aktif)'}
+                  ? 'KIAS Reguler · Bagian Ilmu Shorof (Tashrif Istilahi & Lughawi)'
+                  : 'KIAS Reguler · Bagian Ilmu Nahwu (Reguler 1 Aktif)'}
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                 {!isShorof &&
@@ -1739,7 +1739,7 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 mt-16">
         <div className="max-w-[1360px] mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div>
-            Madrasah Al-Barkah · Bagian {isShorof ? 'Ilmu Shorof' : 'Ilmu Nahwu'} Kelas Reguler 1 &amp; Reguler 2
+            KIAS Reguler · Bagian {isShorof ? 'Ilmu Shorof' : 'Ilmu Nahwu'} Kelas Reguler 1 &amp; Reguler 2
           </div>
           <div className="flex flex-wrap items-center gap-4">
             {navItems.map((item, idx) => (

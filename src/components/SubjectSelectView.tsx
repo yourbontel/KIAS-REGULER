@@ -58,7 +58,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
             </div>
             <div>
               <div className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
-                Madrasah Al-Barkah
+                KIAS Reguler
               </div>
               <div className="text-[11px] text-slate-500">
                 Pilih Mata Pelajaran · Reguler 1 &amp; Reguler 2
@@ -233,7 +233,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
-        Madrasah Al-Barkah · Portal Evaluasi Shorof &amp; Nahwu Kelas Reguler 1 &amp; Reguler 2
+        KIAS Reguler · Portal Evaluasi Shorof &amp; Nahwu Kelas Reguler 1 &amp; Reguler 2
       </footer>
     </div>
   );

@@ -267,7 +267,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
             <div>
               <div className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
-                Madrasah Al-Barkah
+                KIAS Reguler
               </div>
               <div className="text-[11px] text-slate-500">
                 Portal Ujian &amp; Evaluasi Nahwu · Shorof
@@ -1013,7 +1013,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
-        Madrasah Al-Barkah · Portal Ujian &amp; Evaluasi Shorof &amp; Nahwu Kelas Reguler 1 &amp; Reguler 2
+        KIAS Reguler · Portal Ujian &amp; Evaluasi Shorof &amp; Nahwu Kelas Reguler 1 &amp; Reguler 2
       </footer>
 
       {/* Popup Konfirmasi Akhir Verifikasi Nama */}

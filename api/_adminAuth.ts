@@ -98,9 +98,9 @@ export function normalizeAdminScope(
 }
 
 export function defaultDisplayNameForScope(scope: AdminScope): string {
-  if (scope === 'shorof') return 'Admin Shorof Al-Barkah';
-  if (scope === 'nahwu') return 'Admin Nahwu Al-Barkah';
-  return 'Superadmin Al-Barkah';
+  if (scope === 'shorof') return 'Admin Shorof KIAS Reguler';
+  if (scope === 'nahwu') return 'Admin Nahwu KIAS Reguler';
+  return 'Superadmin KIAS Reguler';
 }
 
 function getDefaultAdminSeeds(): DefaultAdminSeed[] {
@@ -115,7 +115,7 @@ function getDefaultAdminSeeds(): DefaultAdminSeed[] {
       username: process.env.SUPERADMIN_USERNAME || 'superadmin',
       password: superPwd || 'albarkah2026',
       scope: 'all',
-      displayName: 'Superadmin Al-Barkah',
+      displayName: 'Superadmin KIAS Reguler',
     });
   }
   if (shorofPwd || !isProd) {
@@ -123,7 +123,7 @@ function getDefaultAdminSeeds(): DefaultAdminSeed[] {
       username: process.env.ADMIN_SHOROF_USERNAME || 'adminsorof',
       password: shorofPwd || 'albarkah2026',
       scope: 'shorof',
-      displayName: 'Admin Shorof Al-Barkah',
+      displayName: 'Admin Shorof KIAS Reguler',
     });
   }
   if (nahwuPwd || !isProd) {
@@ -131,7 +131,7 @@ function getDefaultAdminSeeds(): DefaultAdminSeed[] {
       username: process.env.ADMIN_NAHWU_USERNAME || 'adminnahwu',
       password: nahwuPwd || 'albarkah2026',
       scope: 'nahwu',
-      displayName: 'Admin Nahwu Al-Barkah',
+      displayName: 'Admin Nahwu KIAS Reguler',
     });
   }
   return seeds;
@@ -340,18 +340,29 @@ export function ensureAdminCredentialsTable(pool: Pool): Promise<void> {
         }
       }
 
+      const legacyDefaultNames = new Set([
+        'Superadmin Al-Barkah',
+        'Admin Sorof Al-Barkah',
+        'Admin Shorof Al-Barkah',
+        'Admin Nahwu Al-Barkah',
+      ]);
       for (const row of rows) {
         const scope = normalizeAdminScope(row.role_scope, row.username);
-        if (!row.display_name || row.role_scope !== scope) {
+        const needsNameMigration = !row.display_name || legacyDefaultNames.has(String(row.display_name));
+        if (needsNameMigration || row.role_scope !== scope) {
           await pool.query(
             `
             UPDATE superadmin_credentials
             SET
               role_scope = $2,
-              display_name = COALESCE(display_name, $3)
+              display_name = $3
             WHERE username = $1
             `,
-            [row.username, scope, defaultDisplayNameForScope(scope)]
+            [
+              row.username,
+              scope,
+              needsNameMigration ? defaultDisplayNameForScope(scope) : row.display_name,
+            ]
           );
         }
       }

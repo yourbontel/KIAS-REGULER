@@ -152,7 +152,7 @@ export const AttemptReviewPage: React.FC = () => {
           href="/"
           className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap"
         >
-          Madrasah Al-Barkah
+          KIAS Reguler
         </a>
 
         {session && (
