@@ -50,9 +50,7 @@ function normalizeComponent(
 /** Format nilai angka Nahwu: bilangan bulat tanpa desimal, pecahan maksimal 2 desimal tanpa nol berlebih. */
 export function formatNahwuNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  const rounded = roundTwoDecimals(value);
-  if (Number.isInteger(rounded)) return String(rounded);
-  return String(rounded);
+  return String(roundTwoDecimals(value));
 }
 
 /** Hitung rincian dan total Nilai Akhir Nahwu Reguler 1 (maks 100 poin). */
@@ -123,6 +121,7 @@ export interface RankedNahwuEntry {
 export interface NahwuRankingFilterOptions {
   gender?: 'Semua' | StudentGender;
   search?: string;
+  includeDemo?: boolean;
 }
 
 export function computeNahwuRankings(
@@ -130,19 +129,18 @@ export function computeNahwuRankings(
   nahwuScoresMap: Record<string, NahwuScoreRecord> = {},
   options: NahwuRankingFilterOptions = {}
 ): RankedNahwuEntry[] {
-  const { gender = 'Semua', search = '' } = options;
+  const { gender = 'Semua', search = '', includeDemo = false } = options;
   const q = search.trim().toLowerCase();
 
-  const filtered = students.filter((s) => {
+  // Filter cohort first (excluding demo accounts by default); apply search AFTER ranking
+  const cohort = students.filter((s) => {
+    if (!includeDemo && s.id.startsWith('demo-')) return false;
     if (s.kelas !== 'Reguler 1') return false;
     if (gender !== 'Semua' && s.gender !== gender) return false;
-    if (q && !s.name.toLowerCase().includes(q) && !s.kota.toLowerCase().includes(q)) {
-      return false;
-    }
     return true;
   });
 
-  const entries: RankedNahwuEntry[] = filtered.map((student) => ({
+  const entries: RankedNahwuEntry[] = cohort.map((student) => ({
     student,
     rank: null,
     summary: computeNahwuGradeSummary(nahwuScoresMap[student.id]),
@@ -184,5 +182,10 @@ export function computeNahwuRankings(
     }
   });
 
-  return entries;
+  if (!q) return entries;
+  return entries.filter(
+    (entry) =>
+      entry.student.name.toLowerCase().includes(q) ||
+      entry.student.kota.toLowerCase().includes(q)
+  );
 }

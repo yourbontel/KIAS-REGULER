@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calculator,
   CheckCircle2,
@@ -22,13 +22,16 @@ import {
   computeStudentWebAverage,
   formatGradeNumber,
 } from '../utils/finalGrades';
+import { type ExamAccessConfig } from '../utils/examAccess';
+import { downloadCsv } from '../utils/csv';
 import type { ManualScoreInputEntry } from '../utils/studentData';
 
 interface ManualScoresViewProps {
   students: Student[];
   attempts: QuizAttempt[];
   manualScoresMap: Record<string, ManualScoreRecord>;
-  selectedGender?: StudentGender;
+  examAccess?: ExamAccessConfig;
+  selectedGender?: 'Semua' | StudentGender;
   onSaveManualScores: (entries: ManualScoreInputEntry[]) => Promise<string | null>;
 }
 
@@ -56,6 +59,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
   students,
   attempts,
   manualScoresMap,
+  examAccess,
   selectedGender,
   onSaveManualScores,
 }) => {
@@ -66,6 +70,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   // Single-student quick form state
+  const formRef = useRef<HTMLFormElement>(null);
   const [formStudentSearch, setFormStudentSearch] = useState<string>('');
   const [formStudentId, setFormStudentId] = useState<string>('');
   const [formUts, setFormUts] = useState<string>('');
@@ -74,9 +79,17 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [savingForm, setSavingForm] = useState(false);
 
+  // Sync with parent cohort selector
+  useEffect(() => {
+    if (selectedGender !== undefined) {
+      setGenderFilter(selectedGender);
+    }
+  }, [selectedGender]);
+
   const classStudents = useMemo(
     () =>
       students.filter((s) => {
+        if (s.id.startsWith('demo-')) return false;
         if (s.kelas !== 'Reguler 1') return false;
         if (genderFilter !== 'Semua' && s.gender !== genderFilter) return false;
         return true;
@@ -124,13 +137,31 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
 
   const webAvgByStudent = useMemo(() => {
     const map: Record<string, number | null> = {};
-    students.forEach((st) => {
-      map[st.id] = computeStudentWebAverage(st, attemptsByStudent[st.id] || []);
+    classStudents.forEach((st) => {
+      map[st.id] = computeStudentWebAverage(
+        st,
+        attemptsByStudent[st.id] || [],
+        examAccess
+      );
     });
     return map;
-  }, [students, attemptsByStudent]);
+  }, [classStudents, attemptsByStudent, examAccess]);
 
-  const handleSelectStudentForForm = (studentId: string) => {
+  const isFormDirty = useMemo(() => {
+    if (!formStudentId) return false;
+    const saved = manualScoresMap[formStudentId];
+    return (
+      formUts !== toInputString(saved?.utsScore) ||
+      formUas !== toInputString(saved?.uasScore)
+    );
+  }, [formStudentId, formUts, formUas, manualScoresMap]);
+
+  const handleSelectStudentForForm = (studentId: string, scrollToForm = false) => {
+    if (studentId !== formStudentId && isFormDirty) {
+      if (!window.confirm('Perubahan nilai di form belum disimpan. Ganti siswa?')) {
+        return;
+      }
+    }
     if (
       formStudentSearch.trim() &&
       !formFilteredStudents.some((s) => s.id === studentId)
@@ -143,6 +174,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
     setFormUas(toInputString(saved?.uasScore));
     setFormError(null);
     setFormSuccess(null);
+    if (scrollToForm) {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const selectedFormStudent = useMemo(
@@ -189,7 +223,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
       return;
     }
 
-    setFormSuccess(`Nilai UTS & UAS untuk ${selectedFormStudent.name} berhasil disimpan.`);
+    setFormSuccess(
+      `Nilai UTS & UAS untuk ${selectedFormStudent.name} berhasil disimpan.`
+    );
   };
 
   const handleClearFormInputs = () => {
@@ -202,7 +238,11 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
   const filteredTableStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return classStudents.filter((st) => {
-      if (q && !st.name.toLowerCase().includes(q) && !st.kota.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !st.name.toLowerCase().includes(q) &&
+        !st.kota.toLowerCase().includes(q)
+      ) {
         return false;
       }
       const saved = manualScoresMap[st.id];
@@ -229,7 +269,10 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
       const saved = manualScoresMap[st.id];
       if (saved?.utsScore !== null && saved?.utsScore !== undefined) withUts += 1;
       if (saved?.uasScore !== null && saved?.uasScore !== undefined) withUas += 1;
-      const summary = computeFinalGradeSummary(webAvgByStudent[st.id] ?? null, saved);
+      const summary = computeFinalGradeSummary(
+        webAvgByStudent[st.id] ?? null,
+        saved
+      );
       if (summary.isComplete) completeCount += 1;
     });
     return {
@@ -262,26 +305,19 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
         ? 'Lulus'
         : 'Di Bawah KKM';
       return [
-        `"${st.name}"`,
-        `"${st.kelas}"`,
-        `"${st.gender}"`,
-        '"Semester 1"',
+        st.name,
+        st.kelas,
+        st.gender,
+        'Semester 1',
         summary.webScore ?? '-',
         summary.utsScore ?? '-',
         summary.uasScore ?? '-',
         summary.finalScore !== null ? formatGradeNumber(summary.finalScore) : '-',
         summary.isComplete ? 'Lengkap' : 'Sementara',
-        `"${statusKkm}"`,
-      ].join(',');
+        statusKkm,
+      ];
     });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Nilai_Semester_1_Reguler_1.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv('Nilai_Semester_1_Reguler_1.csv', headers, rows);
   };
 
   return (
@@ -298,7 +334,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               Input Manual Nilai UTS &amp; UAS Semester 1 (Reguler 1)
             </h2>
             <p className="text-xs text-slate-500">
-              Nilai UTS dan UAS Semester 1 Reguler 1 tidak diambil dari ujian website, melainkan diinput langsung oleh Superadmin. Komposisi nilai akhir: <strong>50% Ujian Web + 10% UTS + 40% UAS</strong> (KKM {PASSING_SCORE}).
+              Nilai UTS dan UAS Semester 1 Reguler 1 tidak diambil dari ujian website, melainkan diinput langsung oleh Admin. Komposisi nilai akhir: <strong>50% Ujian Web + 10% UTS + 40% UAS</strong> (KKM {PASSING_SCORE}).
             </p>
           </div>
 
@@ -321,8 +357,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
 
       {/* Single-Student Form */}
       <form
+        ref={formRef}
         onSubmit={handleSubmitForm}
-        className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+        className="bg-white border border-slate-200 rounded-xl overflow-hidden scroll-mt-24"
       >
         <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC]">
           <div>
@@ -330,7 +367,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               Form Input Nilai UTS &amp; UAS Semester 1 (Reguler 1)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Pilih siswa Reguler 1 atau klik langsung nama siswa pada tabel di bawah untuk mengisi nilai UTS dan UAS Semester 1.
+              Pilih siswa Reguler 1 atau klik langsung tombol &ldquo;Pilih di Form&rdquo; pada tabel di bawah.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
@@ -350,9 +387,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           {/* Class + Gender + Student search & selector */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <div className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Kelas &amp; Periode
-              </label>
+              </div>
               <div className="w-full px-3 py-2.5 text-xs font-semibold text-emerald-900 bg-emerald-50/70 border border-emerald-200 rounded-lg whitespace-nowrap">
                 Reguler 1 · Sem. 1
               </div>
@@ -368,7 +405,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               <select
                 id="form-gender-filter"
                 value={genderFilter}
-                onChange={(e) => setGenderFilter(e.target.value as 'Semua' | StudentGender)}
+                onChange={(e) =>
+                  setGenderFilter(e.target.value as 'Semua' | StudentGender)
+                }
                 className="w-full px-3 py-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-emerald-600"
               >
                 <option value="Semua">Ikhwan &amp; Akhwat</option>
@@ -493,7 +532,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                   type="number"
                   min={0}
                   max={100}
-                  step="0.5"
+                  step="0.01"
                   value={formUts}
                   onChange={(e) => {
                     setFormUts(e.target.value);
@@ -530,7 +569,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                   type="number"
                   min={0}
                   max={100}
-                  step="0.5"
+                  step="0.01"
                   value={formUas}
                   onChange={(e) => {
                     setFormUas(e.target.value);
@@ -593,12 +632,18 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           )}
 
           {formError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+            >
               {formError}
             </div>
           )}
           {formSuccess && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2">
+            <div
+              role="status"
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2"
+            >
               <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>{formSuccess}</span>
             </div>
@@ -655,6 +700,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Cari siswa di daftar nilai"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari siswa..."
@@ -688,7 +734,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
             <thead>
               <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
                 <th className="py-3 px-4 w-10 tabular-nums">No</th>
-                <th className="py-3 px-4 min-w-[200px]">Nama Siswa</th>
+                <th className="py-3 px-4 min-w-[200px] sticky left-0 z-10 bg-[#F8FAFC]">
+                  Nama Siswa
+                </th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">
                   Ujian Web (50%)
                 </th>
@@ -717,20 +765,29 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               ) : (
                 filteredTableStudents.map((st, idx) => {
                   const webScore = webAvgByStudent[st.id] ?? null;
-                  const summary = computeFinalGradeSummary(webScore, manualScoresMap[st.id]);
+                  const summary = computeFinalGradeSummary(
+                    webScore,
+                    manualScoresMap[st.id]
+                  );
                   const isFocused = formStudentId === st.id;
 
                   return (
                     <tr
                       key={st.id}
                       className={
-                        isFocused ? 'bg-emerald-50/40' : 'hover:bg-slate-50/80'
+                        isFocused ? 'bg-emerald-50/40' : 'group hover:bg-slate-50/80'
                       }
                     >
                       <td className="py-2.5 px-4 text-slate-400 tabular-nums">
                         {String(idx + 1).padStart(2, '0')}
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td
+                        className={`py-2.5 px-4 sticky left-0 z-10 ${
+                          isFocused
+                            ? 'bg-emerald-50/90'
+                            : 'bg-white group-hover:bg-slate-50'
+                        }`}
+                      >
                         <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           <span>{st.name}</span>
                           {isFocused && (
@@ -825,7 +882,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                       <td className="py-2.5 px-4 text-right">
                         <button
                           type="button"
-                          onClick={() => handleSelectStudentForForm(st.id)}
+                          onClick={() => handleSelectStudentForForm(st.id, true)}
                           className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
                             isFocused
                               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'

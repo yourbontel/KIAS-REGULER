@@ -155,6 +155,15 @@ export function getSectionMeta(
   return EXAM_SECTIONS.find((s) => s.number === number);
 }
 
+export interface QuizQuestionOption {
+  id: string;
+  textAr: string;
+  /** Safe subtext displayed to the student during the exam (e.g. root letters in Section 2) */
+  displaySub?: string;
+  /** Review-only rationale / hint (never rendered during the live exam) */
+  textSub?: string;
+}
+
 export interface QuizQuestion {
   id: string;
   babId: string;
@@ -164,22 +173,22 @@ export interface QuizQuestion {
   promptId: string;
   arabicHighlight: string;
   arabicSubtext: string;
-  options: {
-    id: string;
-    textAr: string;
-    textSub?: string;
-  }[];
+  options: QuizQuestionOption[];
   correctOptionId: string;
   explanation: string;
 }
 
 /** Dhamir raf' mutaharrik yang dipakai pada Fi'il Amr (Anta s.d. Antunna) */
 const AMR_DHAMIR_INDICES = [6, 7, 8, 9, 10, 11];
-/** Jendela 4 dhamir berurutan untuk deret lughawi rumpang */
-const LUGHAWI_SEQUENCE_WINDOWS = [
-  [0, 1, 2, 3],
-  [6, 7, 8, 9],
-  [10, 11, 12, 13],
+
+/** Jendela 4 dhamir berurutan mencakup seluruh 14 dhamir untuk deret lughawi rumpang */
+const LUGHAWI_SEQUENCE_WINDOWS: { indices: number[]; gapPos: number }[] = [
+  { indices: [0, 1, 2, 3], gapPos: 2 },   // Hum
+  { indices: [1, 2, 3, 4], gapPos: 2 },   // Hiya
+  { indices: [3, 4, 5, 6], gapPos: 2 },   // Hunna
+  { indices: [6, 7, 8, 9], gapPos: 2 },   // Antum
+  { indices: [8, 9, 10, 11], gapPos: 1 }, // Anti
+  { indices: [10, 11, 12, 13], gapPos: 2 }, // Anaa
 ];
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -189,6 +198,28 @@ function shuffleArray<T>(arr: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+function finalizeOptions(
+  correctSpec: Omit<QuizQuestionOption, 'id'>,
+  wrongSpecs: Omit<QuizQuestionOption, 'id'>[]
+): { options: QuizQuestionOption[]; correctOptionId: string } {
+  const tagged = shuffleArray([
+    { isRight: true, spec: correctSpec },
+    ...wrongSpecs.map((spec) => ({ isRight: false, spec })),
+  ]);
+  let correctOptionId = 'opt-0';
+  const options: QuizQuestionOption[] = tagged.map((item, idx) => {
+    const id = `opt-${idx}`;
+    if (item.isRight) correctOptionId = id;
+    return {
+      id,
+      textAr: item.spec.textAr,
+      ...(item.spec.displaySub ? { displaySub: item.spec.displaySub } : {}),
+      ...(item.spec.textSub ? { textSub: item.spec.textSub } : {}),
+    };
+  });
+  return { options, correctOptionId };
 }
 
 function pickBalancedFromPools(
@@ -227,6 +258,12 @@ export function speakArabic(text: string) {
 
 function getSectionTitle(num: number): string {
   return getSectionMeta(num)?.title || `Bagian ${num}`;
+}
+
+function formatDhamirChoiceLabel(dhamir: (typeof DHAMIR_14)[number]): string {
+  if (dhamir.id === 'huma_m') return 'هُمَا (مُذَكَّر)';
+  if (dhamir.id === 'huma_f') return 'هُمَا (مُؤَنَّث)';
+  return dhamir.dhamirAr;
 }
 
 // ===========================================================================
@@ -278,6 +315,11 @@ function buildSection1Questions(bab: ShorofBab, count: number): QuizQuestion[] {
       const distractors = shuffleArray(distractorPool).slice(0, 3);
       if (distractors.length < 3) return;
 
+      const { options, correctOptionId } = finalizeOptions(
+        { textAr: answer },
+        distractors.map((val) => ({ textAr: val }))
+      );
+
       pool.push({
         id: `s1-${verb.id}-${tKey}`,
         babId: bab.id,
@@ -287,14 +329,8 @@ function buildSection1Questions(bab: ShorofBab, count: number): QuizQuestion[] {
         promptId: `Transformasikan langsung kata "${verb.istilahi.madhi}" (${verb.artiDasar}) ke bentuk ${targetMeta.labelId} (${targetMeta.functionDesc}):`,
         arabicHighlight: `${verb.istilahi.madhi}  ←  ${targetMeta.labelAr}`,
         arabicSubtext: `Tanpa mengurutkan tabel dari awal, langsung ubah ke ${targetMeta.labelId}`,
-        options: shuffleArray([
-          { id: 'correct', textAr: answer, textSub: targetMeta.labelAr },
-          ...distractors.map((val, idx) => ({
-            id: `wrong-${idx}`,
-            textAr: val,
-          })),
-        ]),
-        correctOptionId: 'correct',
+        options,
+        correctOptionId,
         explanation: `Transformasi langsung dari ${verb.istilahi.madhi} ke ${targetMeta.labelId} mengikuti wazan ${bab.wazanIstilahi[tKey]} → ${answer}.`,
       });
     });
@@ -318,7 +354,6 @@ function buildSection2Questions(bab: ShorofBab, count: number): QuizQuestion[] {
       ])
     ).filter((r) => r !== rootStr);
     const swappedRoot1 = swappedCandidates[0] || `${verb.rootLetters[0]} - ${verb.rootLetters[1]} - م`;
-    const swappedRoot2 = swappedCandidates[1] || swappedRoot1;
 
     NON_MAJHUL_TARGET_KEYS.forEach((sKey) => {
       const wordAr = verb.istilahi[sKey];
@@ -329,22 +364,30 @@ function buildSection2Questions(bab: ShorofBab, count: number): QuizQuestion[] {
           (s) => s.key !== sKey && verb.istilahi[s.key] !== wordAr
         )
       );
-      if (otherShighats.length < 3) return;
+      if (otherShighats.length < 2) return;
 
-      const distractorSpecs = [
+      // Balanced 2x2 matrix (2 options with right shighat, 2 options with right root)
+      // so students must verify BOTH Shighat and 3 root letters.
+      const { options, correctOptionId } = finalizeOptions(
         {
-          textAr: otherShighats[0].labelId,
-          textSub: `Akar: ${rootStr} · ${otherShighats[0].labelAr}`,
+          textAr: meta.labelId,
+          displaySub: `Akar: ${rootStr} · ${meta.labelAr}`,
         },
-        {
-          textAr: otherShighats[1].labelId,
-          textSub: `Akar: ${swappedRoot1} · ${otherShighats[1].labelAr}`,
-        },
-        {
-          textAr: otherShighats[2].labelId,
-          textSub: `Akar: ${swappedRoot2} · ${otherShighats[2].labelAr}`,
-        },
-      ];
+        [
+          {
+            textAr: otherShighats[0].labelId,
+            displaySub: `Akar: ${rootStr} · ${otherShighats[0].labelAr}`,
+          },
+          {
+            textAr: meta.labelId,
+            displaySub: `Akar: ${swappedRoot1} · ${meta.labelAr}`,
+          },
+          {
+            textAr: otherShighats[1].labelId,
+            displaySub: `Akar: ${swappedRoot1} · ${otherShighats[1].labelAr}`,
+          },
+        ]
+      );
 
       pool.push({
         id: `s2-${verb.id}-${sKey}`,
@@ -355,19 +398,8 @@ function buildSection2Questions(bab: ShorofBab, count: number): QuizQuestion[] {
         promptId: 'Tentukan Shighat (jenis kata) dan 3 huruf Akar Kata (Reverse Tasrif) dari lafaz berikut:',
         arabicHighlight: wordAr,
         arabicSubtext: `Makna dasar: "${verb.artiDasar}" · ${bab.kode}`,
-        options: shuffleArray([
-          {
-            id: 'correct',
-            textAr: meta.labelId,
-            textSub: `Akar: ${rootStr} · ${meta.labelAr}`,
-          },
-          ...distractorSpecs.map((d, idx) => ({
-            id: `wrong-${idx}`,
-            textAr: d.textAr,
-            textSub: d.textSub,
-          })),
-        ]),
-        correctOptionId: 'correct',
+        options,
+        correctOptionId,
         explanation: `Lafaz ${wordAr} adalah ${meta.labelId} (${meta.functionDesc}) yang berasal dari 3 huruf akar kata (${rootStr}) mengikuti wazan ${bab.wazanIstilahi[sKey]}.`,
       });
     });
@@ -392,14 +424,13 @@ function buildSection3Questions(bab: ShorofBab, count: number): QuizQuestion[] {
 
   const perVerbPools: QuizQuestion[][] = bab.mauzunList.map((verb) => {
     const pool: QuizQuestion[] = [];
-    // Deret Tashrif Istilahi Rumpang (4 slot windows)
-    for (let start = 0; start <= istilahiOrder.length - 4; start++) {
-      const sliceKeys = istilahiOrder.slice(start, start + 4);
-      const hasMissingPlaceholder = sliceKeys.some((k) =>
-        verb.istilahi[k].startsWith('—')
-      );
-      if (hasMissingPlaceholder) continue;
+    // Filter out '—' placeholders (e.g. Lazim verbs lacking Isim Maf'ul) before slicing 4-item windows
+    const validOrder = istilahiOrder.filter(
+      (k) => verb.istilahi[k] && !verb.istilahi[k].startsWith('—')
+    );
 
+    for (let start = 0; start <= validOrder.length - 4; start++) {
+      const sliceKeys = validOrder.slice(start, start + 4);
       const gapPos = (start % 2) + 1; // index 1 or 2 inside the 4-item window
       const gapKey = sliceKeys[gapPos];
       const answer = verb.istilahi[gapKey];
@@ -421,6 +452,11 @@ function buildSection3Questions(bab: ShorofBab, count: number): QuizQuestion[] {
 
       if (distractors.length < 3) continue;
 
+      const { options, correctOptionId } = finalizeOptions(
+        { textAr: answer },
+        distractors.map((val) => ({ textAr: val }))
+      );
+
       pool.push({
         id: `s3-ist-${verb.id}-${start}`,
         babId: bab.id,
@@ -430,14 +466,8 @@ function buildSection3Questions(bab: ShorofBab, count: number): QuizQuestion[] {
         promptId: `Lengkapi deret Tashrif Istilahi yang rumpang berikut (posisi ${gapMeta.labelId}):`,
         arabicHighlight: sequenceDisplay,
         arabicSubtext: `Kata dasar: ${verb.istilahi.madhi} (${verb.artiDasar}) · Urutan ${sliceKeys.map((k) => SHIGHAT_LIST.find((s) => s.key === k)?.labelId).join(' → ')}`,
-        options: shuffleArray([
-          { id: 'correct', textAr: answer, textSub: gapMeta.labelAr },
-          ...distractors.map((val, idx) => ({
-            id: `wrong-${idx}`,
-            textAr: val,
-          })),
-        ]),
-        correctOptionId: 'correct',
+        options,
+        correctOptionId,
         explanation: `Pada urutan Tashrif Istilahi tersebut, bagian yang rumpang adalah ${gapMeta.labelId} yaitu ${answer}.`,
       });
     }
@@ -493,6 +523,8 @@ function buildLughawiTransformQuestions(
     const forms = verb[formsKey];
 
     DHAMIR_14.forEach((dhamir, dIdx) => {
+      // Skip dIdx === 0 (Huwa) since prompt already shows the Huwa base form verbatim
+      if (dIdx === 0) return;
       const answer = forms[dIdx];
       if (!answer || answer.startsWith('—')) return;
 
@@ -501,6 +533,11 @@ function buildLughawiTransformQuestions(
       ).slice(0, 3);
       if (distractors.length < 3) return;
 
+      const { options, correctOptionId } = finalizeOptions(
+        { textAr: answer },
+        distractors.map((val) => ({ textAr: val }))
+      );
+
       pool.push({
         id: `s${sectionNumber}-${verb.id}-${dIdx}`,
         babId: bab.id,
@@ -508,17 +545,11 @@ function buildLughawiTransformQuestions(
         sectionNumber,
         sectionTitle: getSectionTitle(sectionNumber),
         promptId: `Ubah ${tenseLabel} lughawi dari "${verb.istilahi[tense]}" (${verb.artiDasar}) untuk dhamir ${dhamir.dhamirLatin} (${dhamir.artiId}):`,
-        arabicHighlight: `${verb.istilahi[tense]}  ←  ${dhamir.dhamirAr}`,
-        arabicSubtext: `Target: ${['huma_m', 'huma_f'].includes(dhamir.id) ? `${dhamir.kategori} · ` : ''}${bab.kode}`,
-        options: shuffleArray([
-          { id: 'correct', textAr: answer, textSub: dhamir.id === 'ana' ? undefined : dhamir.dhamirAr },
-          ...distractors.map((val, idx) => ({
-            id: `wrong-${idx}`,
-            textAr: val,
-          })),
-        ]),
-        correctOptionId: 'correct',
-        explanation: `Bentuk ${tenseLabel} lughawi untuk dhamir ${dhamir.dhamirAr} (${dhamir.artiId}) dari ${verb.istilahi[tense]} adalah ${answer}.`,
+        arabicHighlight: `${verb.istilahi[tense]}  ←  ${formatDhamirChoiceLabel(dhamir)}`,
+        arabicSubtext: `Target: ${['huma_m', 'huma_f', 'antuma_m', 'antuma_f'].includes(dhamir.id) ? `${dhamir.kategori} · ` : ''}${bab.kode}`,
+        options,
+        correctOptionId,
+        explanation: `Bentuk ${tenseLabel} lughawi untuk dhamir ${formatDhamirChoiceLabel(dhamir)} (${dhamir.artiId}) dari ${verb.istilahi[tense]} adalah ${answer}.`,
       });
     });
 
@@ -548,17 +579,24 @@ function buildLughawiReverseQuestions(
         // Lewati bentuk yang sama dipakai lebih dari satu dhamir (ambigu)
         if (forms.filter((v) => v === form).length > 1) return;
 
-        // Huma mudzakkar dan muannats sama-sama ditulis هُمَا, jadi keduanya
-        // harus tetap dapat muncul sebagai pilihan yang dibedakan kategorinya.
-        const seen = new Set<string>([dhamir.id]);
+        const targetLabel = formatDhamirChoiceLabel(dhamir);
+        // Deduplikasi berdasarkan label tampilan agar أَنْتُمَا tidak muncul dua kali,
+        // sementara هُمَا (مُذَكَّر) dan هُمَا (مُؤَنَّث) tetap jelas dibedakan.
+        const seenLabels = new Set<string>([targetLabel]);
         const distractors = shuffleArray(DHAMIR_14)
           .filter((d) => {
-            if (d.id === dhamir.id || seen.has(d.id)) return false;
-            seen.add(d.id);
+            const lbl = formatDhamirChoiceLabel(d);
+            if (seenLabels.has(lbl)) return false;
+            seenLabels.add(lbl);
             return true;
           })
           .slice(0, 3);
         if (distractors.length < 3) return;
+
+        const { options, correctOptionId } = finalizeOptions(
+          { textAr: targetLabel },
+          distractors.map((d) => ({ textAr: formatDhamirChoiceLabel(d) }))
+        );
 
         pool.push({
           id: `s8-${verb.id}-${tense}-${dIdx}`,
@@ -569,16 +607,9 @@ function buildLughawiReverseQuestions(
           promptId: `Lafaz berikut adalah bentuk ${tenseLabel} lughawi dari akar "${rootStr}" (${verb.artiDasar}). Tentukan dhamir-nya:`,
           arabicHighlight: form,
           arabicSubtext: `Pola lughawi ${tenseLabel} · ${bab.kode}`,
-          options: shuffleArray([
-             { id: 'correct', textAr: dhamir.dhamirAr, textSub: ['huma_m', 'huma_f'].includes(dhamir.id) ? dhamir.kategori : undefined },
-             ...distractors.map((d, idx) => ({
-               id: `wrong-${idx}`,
-               textAr: d.dhamirAr,
-               textSub: ['huma_m', 'huma_f'].includes(d.id) ? d.kategori : undefined,
-            })),
-          ]),
-          correctOptionId: 'correct',
-          explanation: `Lafaz ${form} adalah ${tenseLabel} lughawi untuk dhamir ${dhamir.dhamirAr} (${dhamir.artiId}).`,
+          options,
+          correctOptionId,
+          explanation: `Lafaz ${form} adalah ${tenseLabel} lughawi untuk dhamir ${targetLabel} (${dhamir.artiId}).`,
         });
       });
     });
@@ -601,9 +632,8 @@ function buildLughawiSequenceQuestions(
   const perVerbPools: QuizQuestion[][] = bab.mauzunList.map((verb) => {
     const forms = verb[formsKey];
     const pool: QuizQuestion[] = [];
-    const gapPos = 2;
 
-    LUGHAWI_SEQUENCE_WINDOWS.forEach((indices, windowIdx) => {
+    LUGHAWI_SEQUENCE_WINDOWS.forEach(({ indices, gapPos }, windowIdx) => {
       const targetDhamirIdx = indices[gapPos];
       const answer = forms[targetDhamirIdx];
       const targetDhamir = DHAMIR_14[targetDhamirIdx];
@@ -619,6 +649,11 @@ function buildLughawiSequenceQuestions(
 
       if (distractors.length < 3) return;
 
+      const { options, correctOptionId } = finalizeOptions(
+        { textAr: answer },
+        distractors.map((val) => ({ textAr: val }))
+      );
+
       pool.push({
         id: `s${sectionNumber}-${verb.id}-${windowIdx}`,
         babId: bab.id,
@@ -628,15 +663,9 @@ function buildLughawiSequenceQuestions(
         promptId: `Lengkapi deret Tashrif Lughawi ${tenseLabel} yang rumpang berikut (dhamir ${targetDhamir.dhamirLatin}):`,
         arabicHighlight: sequenceDisplay,
         arabicSubtext: `Urutan dhamir: ${indices.map((i) => DHAMIR_14[i].dhamirLatin).join(' → ')}`,
-        options: shuffleArray([
-          { id: 'correct', textAr: answer, textSub: targetDhamir.dhamirAr },
-          ...distractors.map((val, idx) => ({
-            id: `wrong-${idx}`,
-            textAr: val,
-          })),
-        ]),
-        correctOptionId: 'correct',
-        explanation: `Urutan dhamir ${targetDhamir.dhamirAr} (${targetDhamir.artiId}) dalam deret ${tenseLabel} lughawi tersebut adalah ${answer}.`,
+        options,
+        correctOptionId,
+        explanation: `Urutan dhamir ${formatDhamirChoiceLabel(targetDhamir)} (${targetDhamir.artiId}) dalam deret ${tenseLabel} lughawi tersebut adalah ${answer}.`,
       });
     });
 
@@ -658,6 +687,8 @@ function buildLughawiAmrQuestions(
     const pool: QuizQuestion[] = [];
 
     AMR_DHAMIR_INDICES.forEach((dIdx, i) => {
+      // Skip i === 0 (Anta) since prompt already shows the Anta Amr form verbatim
+      if (i === 0) return;
       const answer = amrForms[i];
       if (!answer || answer.startsWith('—')) return;
       const dhamir = DHAMIR_14[dIdx];
@@ -667,6 +698,11 @@ function buildLughawiAmrQuestions(
       ).slice(0, 3);
       if (distractors.length < 3) return;
 
+      const { options, correctOptionId } = finalizeOptions(
+        { textAr: answer },
+        distractors.map((val) => ({ textAr: val }))
+      );
+
       pool.push({
         id: `s12-${verb.id}-${i}`,
         babId: bab.id,
@@ -675,15 +711,9 @@ function buildLughawiAmrQuestions(
         sectionTitle: getSectionTitle(sectionNumber),
         promptId: `Ubah Fi'il Amr dari "${verb.istilahi.fiil_amr}" (${verb.artiDasar}) untuk dhamir ${dhamir.dhamirLatin} (${dhamir.artiId}):`,
         arabicHighlight: `${verb.istilahi.fiil_amr}  ←  ${dhamir.dhamirAr}`,
-        arabicSubtext: `Target: ${['huma_m', 'huma_f'].includes(dhamir.id) ? `${dhamir.kategori} · ` : ''}${bab.kode}`,
-        options: shuffleArray([
-          { id: 'correct', textAr: answer, textSub: dhamir.dhamirAr },
-          ...distractors.map((val, idx) => ({
-            id: `wrong-${idx}`,
-            textAr: val,
-          })),
-        ]),
-        correctOptionId: 'correct',
+        arabicSubtext: `Target: ${['antuma_m', 'antuma_f'].includes(dhamir.id) ? `${dhamir.kategori} · ` : ''}${bab.kode}`,
+        options,
+        correctOptionId,
         explanation: `Fi'il Amr lughawi untuk dhamir ${dhamir.dhamirAr} (${dhamir.artiId}) dari ${verb.istilahi.fiil_amr} adalah ${answer}.`,
       });
     });
@@ -702,10 +732,11 @@ export function getExamQuestionCount(babId: string): number {
 /**
  * Generates a structured per-Bab exam covering all 12 Bagian
  * (6 Bagian Tashrif Istilahi + 6 Bagian Tashrif Lughawi),
- * `questionsPerSection` per Bagian (e.g. 10x12 = 120 for Reguler 1 Bab 1).
+ * `questionsPerSection` per Bagian (e.g. 10x12 = 120 for Reguler 1).
  */
 export function generateBabExamQuestions(babId: string): QuizQuestion[] {
-  const bab = ALL_SHOROF_BABS.find((b) => b.id === babId) || ALL_SHOROF_BABS[0];
+  const bab = ALL_SHOROF_BABS.find((b) => b.id === babId);
+  if (!bab) return [];
   const perSection = bab.questionsPerSection ?? 2;
 
   const istilahi = [

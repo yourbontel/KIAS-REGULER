@@ -26,7 +26,7 @@ export const R1_MAZID2_BAB3_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     babId: 'mazid2-bab-3',
     sectionNumber: 4,
     promptId: "Pilih Fi'il Mudhari' dari اِخْتَبَرَ yang tepat pada kalimat berikut:",
-    arabicHighlight: 'الْمُدَرِّسُ [ ... ] الطُّلَّابَ فِي فَهِمِ الْقَوَاعِدِ النَّحْوِيَّةِ',
+    arabicHighlight: 'الْمُدَرِّسُ [ ... ] الطُّلَّابَ فِي فَهْمِ الْقَوَاعِدِ النَّحْوِيَّةِ',
     arabicSubtext: 'Arti: Guru itu menguji para siswa dalam memahami kaidah-kaidah nahwu.',
     options: [
       { id: 'correct', textAr: 'يَخْتَبِرُ' },
@@ -172,16 +172,16 @@ export const R1_MAZID2_BAB3_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     babId: 'mazid2-bab-3',
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan pola Mashdar wazan اِفْتَعَلَ pada kalimat berikut:',
-    arabicHighlight: 'عُقِدَ الْاِجْتَمَاعُ السَّنَوِيُّ فِي الصَّبَاحِ',
-    arabicSubtext: 'Perhatikan harakat huruf sebelum Alif Mashdar pada pola اِفْتِعَالٌ!',
+    arabicHighlight: 'عُقِدَ الِاجْتَمَاعُ السَّنَوِيُّ فِي الصَّبَاحِ',
+    arabicSubtext: 'Perhatikan harakat huruf ketiga (Ta’) pada Mashdar pola اِفْتِعَالٌ!',
     options: [
-      { id: 'correct', textAr: 'الْاِجْتِمَاعُ', textSub: 'Ta’ pada Mashdar اِفْتِعَالٌ wajib Kasrah (تِ)' },
-      { id: 'w1', textAr: 'الْاِجْتُمَاعُ', textSub: 'Dhammah tidak tepat' },
+      { id: 'correct', textAr: 'الِاجْتِمَاعُ', textSub: 'Ta’ pada Mashdar اِفْتِعَالٌ wajib Kasrah (تِ)' },
+      { id: 'w1', textAr: 'الِاجْتُمَاعُ', textSub: 'Dhammah tidak tepat' },
       { id: 'w2', textAr: 'الْجَمْعُ', textSub: 'Mashdar Tsulatsi Mujarrod' },
       { id: 'w3', textAr: 'الْإِجْمَاعُ', textSub: 'Mashdar wazan أَفْعَلَ' },
     ],
     correctOptionId: 'correct',
-    explanation: 'Mashdar qiyasi dari اِفْتَعَلَ mengikuti pola اِفْتِعَالٌ dengan Kasrah pada huruf ketiga: اِجْتِمَاعٌ (الْاِجْتِمَاعُ).',
+    explanation: 'Mashdar qiyasi dari اِفْتَعَلَ mengikuti pola اِفْتِعَالٌ dengan Kasrah pada huruf ketiga (Ta’): اِجْتِمَاعٌ (الِاجْتِمَاعُ).',
   },
   {
     id: 'r1m2b3-s5-2',
@@ -237,7 +237,7 @@ export const R1_MAZID2_BAB3_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan pola Isim Fa’il dan Isim Maf’ul dari اِمْتَحَنَ berikut:',
     arabicHighlight: 'الْأُسْتَاذُ مُمْتَحَنٌ وَالطَّالِبُ مُمْتَحِنٌ فِي الْقَاعَةِ',
-    arabicSubtext: 'Bedakan harakat sebelum akhir antara pelaku penguji (Isim Fa’il: Kasrah) dan yang diuji (Isim Maf’ul: Fathah) pada wazan اِفْتَعَلَ!',
+    arabicSubtext: 'Bedakan harakat sebelum akhir antara pelaku penguji (Isim Fa’il) dan yang diuji (Isim Maf’ul) pada wazan اِفْتَعَلَ!',
     options: [
       { id: 'correct', textAr: 'مُمْتَحِنٌ dan مُمْتَحَنٌ', textSub: 'Isim Fa’il Kasrah (حِ) & Isim Maf’ul Fathah (حَ)' },
       { id: 'w1', textAr: 'مُمْتَحُنٌ dan مُمْتَحِنٌ', textSub: 'Tidak ada Dhammah sebelum akhir' },
@@ -273,7 +273,7 @@ export const R1_MAZID2_BAB3_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     options: [
       { id: 'correct', textAr: 'الْمُعْتَصِمُ', textSub: 'Isim Fa’il berpola مُفْتَعِلٌ (Kasrah sebelum akhir)' },
       { id: 'w1', textAr: 'الْمُعْتَصُمُ', textSub: 'Dhammah tidak ada pada pola Isim Fa’il' },
-      { id: 'w2', textAr: 'الْاِعْتِصَامُ', textSub: 'Mashdar' },
+      { id: 'w2', textAr: 'الِاعْتِصَامُ', textSub: 'Mashdar' },
       { id: 'w3', textAr: 'الْعَاصِمُ', textSub: 'Isim Fa’il Tsulatsi Mujarrod' },
     ],
     correctOptionId: 'correct',

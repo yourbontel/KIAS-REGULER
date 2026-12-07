@@ -1,5 +1,13 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
-import { ArrowLeft, BookOpen, LogOut, KeyRound, ShieldCheck, GraduationCap, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  LogOut,
+  KeyRound,
+  ShieldCheck,
+  GraduationCap,
+  X,
+} from 'lucide-react';
 import {
   DEMO_STUDENTS,
   INITIAL_STUDENTS,
@@ -9,7 +17,6 @@ import {
   StudentClass,
   StudentGender,
   QuizAttempt,
-  QuizAttemptReviewItem,
   SetoranRecord,
 } from './data/students';
 import { BabExamView } from './components/BabExamView';
@@ -38,11 +45,10 @@ import {
   type AdminScope,
   AuthSession,
   StudentPasswordMap,
-  SuperadminConfig,
   canAdminAccessSubject,
   getInitialAdminToken,
   getInitialSession,
-  getInitialSuperadminConfig,
+  getInitialStudentToken,
   getSessionAdminScope,
   getShortAdminLabel,
   inferAdminScopeFromUsername,
@@ -53,20 +59,22 @@ import {
 } from './utils/examAccess';
 import { clearLocalExamDrafts } from './utils/examSession';
 import { matchesResetParams, type ResetAttemptsParams } from './utils/attemptFilter';
-import { loadStudentCredentialStatus, loadSuperadminUsername, requestStudentCredential, verifySuperadmin } from './utils/studentCredentials';
+import {
+  loadStudentCredentialStatus,
+  logoutSession,
+  requestStudentCredential,
+  verifySuperadmin,
+} from './utils/studentCredentials';
 import {
   type ManualScoreInputEntry,
   type NahwuScoreInputEntry,
   clearAttemptsInDb,
   deleteAttemptInDb,
-  loadAttemptReviewFromDb,
   loadStudentData,
   resetStudentAttemptsInDb,
   saveManualScoresInDb,
   saveNahwuScoresInDb,
-  saveQuizAttemptToDb,
   registerUnlistedStudent,
-  toggleSetoranInDb,
   updateExamAccessInDb,
   upsertStudentInDb,
 } from './utils/studentData';
@@ -79,6 +87,16 @@ type ActiveSection =
   | 'access'
   | 'my_progress'
   | 'ranking';
+
+const VALID_SECTIONS: ActiveSection[] = [
+  'practice',
+  'roster',
+  'recap',
+  'uts_uas',
+  'access',
+  'my_progress',
+  'ranking',
+];
 
 const STORAGE_KEYS = {
   STUDENTS: 'albarkah_shorof_students_v1',
@@ -102,25 +120,42 @@ function mergeStudentRecords(base: Student[], dbRecords: Student[]): Student[] {
   return [...merged, ...recordMap.values()];
 }
 
+function getInitialSectionFromUrl(): ActiveSection | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const sec = params.get('section');
+    if (sec && VALID_SECTIONS.includes(sec as ActiveSection)) {
+      return sec as ActiveSection;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 export default function App() {
   const [session, setSession] = useState<AuthSession | null>(() => getInitialSession());
   const [activeSection, setActiveSection] = useState<ActiveSection>(() => {
+    const fromUrl = getInitialSectionFromUrl();
+    if (fromUrl) return fromUrl;
     const initialSession = getInitialSession();
     if (initialSession?.role === 'superadmin') return 'recap';
     return loadSavedSubject() === 'nahwu' ? 'my_progress' : 'practice';
   });
 
   // Authentication & Credentials State
-  const [superadminConfig, setSuperadminConfig] = useState<SuperadminConfig>(() =>
-    getInitialSuperadminConfig()
-  );
-  const [superadminReady, setSuperadminReady] = useState(false);
   const [studentPasswords, setStudentPasswords] = useState<StudentPasswordMap>({});
   const [adminToken, setAdminToken] = useState<string | null>(() => getInitialAdminToken());
+  const [studentToken, setStudentToken] = useState<string | null>(() =>
+    getInitialStudentToken()
+  );
+  const [initialDataLoaded, setInitialDataLoaded] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const [dbSyncError, setDbSyncError] = useState<string | null>(null);
   const [examAccess, setExamAccess] = useState<ExamAccessConfig>(DEFAULT_EXAM_ACCESS);
   const [examAccessSaving, setExamAccessSaving] = useState(false);
   const seedStudentsSynced = useRef(false);
+  const mutationGenRef = useRef(0);
   const [legacyImported, setLegacyImported] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -134,7 +169,20 @@ export default function App() {
     return loadSavedSubject();
   });
 
-  // Persistent Student Roster (90 initial students + Demo Siswa; NIS removed)
+  // Clean one-time ?section=... query param after mounting
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('section')) {
+        url.searchParams.delete('section');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Persistent Student Roster
   const [students, setStudents] = useState<Student[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.STUDENTS);
@@ -166,8 +214,9 @@ export default function App() {
     return INITIAL_STUDENTS;
   });
 
-  // Persistent Quiz Attempts
+  // Persistent Quiz Attempts (only restored if there is an active session)
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => {
+    if (!getInitialSession()) return [];
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.ATTEMPTS);
       if (saved) return JSON.parse(saved);
@@ -177,8 +226,8 @@ export default function App() {
     return [];
   });
 
-  // Persistent Oral Setoran Checklist per Student
   const [setoranMap, setSetoranMap] = useState<Record<string, SetoranRecord>>(() => {
+    if (!getInitialSession()) return {};
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SETORAN);
       if (saved) return JSON.parse(saved);
@@ -188,10 +237,10 @@ export default function App() {
     return {};
   });
 
-  // Persistent Manual UTS & UAS Scores per Student (Input by Superadmin)
   const [manualScoresMap, setManualScoresMap] = useState<
     Record<string, ManualScoreRecord>
   >(() => {
+    if (!getInitialSession()) return {};
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.MANUAL_SCORES);
       if (saved) return JSON.parse(saved);
@@ -201,10 +250,10 @@ export default function App() {
     return {};
   });
 
-  // Persistent Manual Nahwu Reguler 1 Scores per Student (UTS 30%, UAS 40%, Tugas 10%, 4x Kuis 20%)
   const [nahwuScoresMap, setNahwuScoresMap] = useState<
     Record<string, NahwuScoreRecord>
   >(() => {
+    if (!getInitialSession()) return {};
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.NAHWU_SCORES);
       if (saved) return JSON.parse(saved);
@@ -214,132 +263,57 @@ export default function App() {
     return {};
   });
 
-  // Active cohort filter & selected student in Practice Sandbox
+  // Active cohort filter & selected student
   const [filterClass, setFilterClass] = useState<StudentClass>('Reguler 1');
-  const [filterGender, setFilterGender] = useState<StudentGender>('Ikhwan');
+  const [filterGender, setFilterGender] = useState<'Semua' | StudentGender>('Semua');
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     INITIAL_STUDENTS[0].id
   );
 
+  // Persist local caches only when relevant
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, [students]);
 
   useEffect(() => {
+    if (!session) return;
     try {
       localStorage.setItem(STORAGE_KEYS.ATTEMPTS, JSON.stringify(attempts));
     } catch {
-      // ignore storage errors
+      // ignore
     }
-  }, [attempts]);
+  }, [attempts, session]);
 
   useEffect(() => {
+    if (!session) return;
     try {
       localStorage.setItem(STORAGE_KEYS.SETORAN, JSON.stringify(setoranMap));
     } catch {
-      // ignore storage errors
+      // ignore
     }
-  }, [setoranMap]);
+  }, [setoranMap, session]);
 
   useEffect(() => {
+    if (!session) return;
     try {
       localStorage.setItem(STORAGE_KEYS.MANUAL_SCORES, JSON.stringify(manualScoresMap));
     } catch {
-      // ignore storage errors
+      // ignore
     }
-  }, [manualScoresMap]);
+  }, [manualScoresMap, session]);
 
   useEffect(() => {
+    if (!session) return;
     try {
       localStorage.setItem(STORAGE_KEYS.NAHWU_SCORES, JSON.stringify(nahwuScoresMap));
     } catch {
-      // ignore storage errors
+      // ignore
     }
-  }, [nahwuScoresMap]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        AUTH_STORAGE_KEYS.SUPERADMIN,
-        JSON.stringify(superadminConfig)
-      );
-    } catch {
-      // ignore storage errors
-    }
-  }, [superadminConfig]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const refresh = async () => {
-      const [accountsResult, dataResult] = await Promise.allSettled([
-        loadStudentCredentialStatus(),
-        loadStudentData(),
-      ]);
-      if (cancelled) return;
-      if (accountsResult.status === 'fulfilled') {
-        setStudentPasswords(accountsResult.value);
-      } else {
-        console.error(accountsResult.reason);
-      }
-      if (dataResult.status === 'fulfilled') {
-        const data = dataResult.value;
-        setAttempts((prev) => {
-          const cachedReviewById = new Map(
-            prev
-              .filter((a) => Array.isArray(a.reviewItems) && a.reviewItems.length > 0)
-              .map((a) => [a.id, a.reviewItems!])
-          );
-          return data.attempts.map((att) => {
-            const cached = cachedReviewById.get(att.id);
-            return cached ? { ...att, hasReview: true, reviewItems: cached } : att;
-          });
-        });
-        setSetoranMap(data.setoranMap);
-        if (data.manualScoresMap) {
-          setManualScoresMap(data.manualScoresMap);
-        }
-        if (data.nahwuScoresMap) {
-          setNahwuScoresMap(data.nahwuScoresMap);
-        }
-        setStudents(mergeStudentRecords(INITIAL_STUDENTS, data.studentRecords));
-        if (data.examAccess) {
-          setExamAccess(data.examAccess);
-        }
-        setDbSyncError(null);
-      } else {
-        console.error(dataResult.reason);
-        setDbSyncError(
-          dataResult.reason instanceof Error
-            ? dataResult.reason.message
-            : 'Gagal memuat data siswa dan riwayat ujian dari database.'
-        );
-      }
-    };
-    void refresh();
-    const interval = window.setInterval(refresh, 30000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void loadSuperadminUsername().then((username) => {
-      if (!cancelled) {
-        setSuperadminConfig((current) => ({ ...current, username }));
-        setSuperadminReady(true);
-      }
-    }).catch((error) => {
-      console.error(error);
-      if (!cancelled) setSuperadminReady(true);
-    });
-    return () => { cancelled = true; };
-  }, []);
+  }, [nahwuScoresMap, session]);
 
   useEffect(() => {
     try {
@@ -349,7 +323,7 @@ export default function App() {
         localStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
       }
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, [session]);
 
@@ -361,9 +335,151 @@ export default function App() {
         localStorage.removeItem(AUTH_STORAGE_KEYS.ADMIN_TOKEN);
       }
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, [adminToken]);
+
+  useEffect(() => {
+    try {
+      if (studentToken) {
+        localStorage.setItem(AUTH_STORAGE_KEYS.STUDENT_TOKEN, studentToken);
+      } else {
+        localStorage.removeItem(AUTH_STORAGE_KEYS.STUDENT_TOKEN);
+      }
+    } catch {
+      // ignore
+    }
+  }, [studentToken]);
+
+  // Escape closes logout confirmation modal
+  useEffect(() => {
+    if (!showLogoutConfirm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowLogoutConfirm(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showLogoutConfirm]);
+
+  // Sync data from PostgreSQL (re-runs immediately on login/token change; polls every 30s only while visible & logged in)
+  useEffect(() => {
+    let cancelled = false;
+    const activeToken =
+      session?.role === 'superadmin'
+        ? adminToken
+        : session?.role === 'student'
+        ? studentToken
+        : null;
+
+    const refresh = async () => {
+      const startGen = mutationGenRef.current;
+
+      const dataPromise = loadStudentData(activeToken);
+      const accountsPromise =
+        session?.role === 'superadmin' && adminToken
+          ? loadStudentCredentialStatus(adminToken)
+          : null;
+
+      const [dataResult, accountsResult] = await Promise.allSettled([
+        dataPromise,
+        accountsPromise ?? Promise.resolve(null),
+      ]);
+
+      if (cancelled) return;
+      setInitialDataLoaded(true);
+
+      if (startGen !== mutationGenRef.current) {
+        // A newer local mutation happened while this poll was in flight — skip overwriting state
+        return;
+      }
+
+      if (accountsResult.status === 'fulfilled' && accountsResult.value !== null) {
+        setStudentPasswords(accountsResult.value);
+      } else if (accountsResult.status === 'rejected') {
+        console.error(accountsResult.reason);
+      }
+
+      if (dataResult.status === 'fulfilled') {
+        const data = dataResult.value;
+        setStudents(mergeStudentRecords(INITIAL_STUDENTS, data.studentRecords));
+
+        // If user thought they were logged in, but server rejected expired/revoked session
+        if (session && data.authenticated === false) {
+          setSession(null);
+          setAdminToken(null);
+          setStudentToken(null);
+          setSelectedSubject(null);
+          setAttempts([]);
+          setSetoranMap({});
+          setManualScoresMap({});
+          setNahwuScoresMap({});
+          setStudentPasswords({});
+          setSessionNotice('Sesi Anda telah berakhir. Silakan masuk kembali.');
+          setDbSyncError(null);
+          return;
+        }
+
+        if (data.authenticated !== false) {
+          setAttempts((prev) => {
+            const cachedReviewById = new Map(
+              prev
+                .filter((a) => Array.isArray(a.reviewItems) && a.reviewItems.length > 0)
+                .map((a) => [a.id, a.reviewItems!])
+            );
+            return data.attempts.map((att) => {
+              const cached = cachedReviewById.get(att.id);
+              return cached ? { ...att, hasReview: true, reviewItems: cached } : att;
+            });
+          });
+          setSetoranMap(data.setoranMap);
+          if (data.manualScoresMap) {
+            setManualScoresMap(data.manualScoresMap);
+          }
+          if (data.nahwuScoresMap) {
+            setNahwuScoresMap(data.nahwuScoresMap);
+          }
+          if (data.examAccess) {
+            setExamAccess(data.examAccess);
+          }
+        }
+        setDbSyncError(null);
+      } else {
+        console.error(dataResult.reason);
+        setDbSyncError(
+          dataResult.reason instanceof Error
+            ? dataResult.reason.message
+            : 'Gagal memuat data siswa dan riwayat ujian dari database.'
+        );
+      }
+    };
+
+    void refresh();
+
+    if (!session) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const interval = window.setInterval(() => {
+      if (!document.hidden) {
+        void refresh();
+      }
+    }, 30000);
+
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        void refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [session, adminToken, studentToken]);
 
   const isSuperadmin = session?.role === 'superadmin';
   const adminScope: AdminScope | null = getSessionAdminScope(session);
@@ -374,7 +490,7 @@ export default function App() {
       ? students.find((s) => s.id === session.studentId)
       : undefined;
 
-  // Enforce subject scope for Admin Sorof / Admin Nahwu
+  // Enforce subject scope for Admin Shorof / Admin Nahwu
   useEffect(() => {
     if (!isSuperadmin || !adminScope || adminScope === 'all') return;
     if (selectedSubject !== adminScope) {
@@ -410,30 +526,40 @@ export default function App() {
     setSelectedSubject(null);
   };
 
+  // Sync seed students once when admin visits Access Control (without depending on `students`)
   useEffect(() => {
-    if (!isSuperadmin || activeSection !== 'access') return;
+    if (!isSuperadmin || activeSection !== 'access' || !adminToken) return;
     if (seedStudentsSynced.current) return;
     seedStudentsSynced.current = true;
     let cancelled = false;
     void fetch('/api/student-data', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
-        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({ action: 'sync-seed-students' }),
       signal: AbortSignal.timeout(15000),
-    }).then(async (response) => {
-      if (response.ok || cancelled) return;
-      seedStudentsSynced.current = false;
-      const result = await response.json().catch(() => null);
-      setDbSyncError(result?.error || 'Gagal menyinkronkan data siswa.');
-    }).catch((error) => {
-      seedStudentsSynced.current = false;
-      if (!cancelled) setDbSyncError(error instanceof Error ? error.message : 'Gagal menyinkronkan data siswa.');
-    });
-    return () => { cancelled = true; };
-  }, [isSuperadmin, activeSection, students, adminToken]);
+    })
+      .then(async (response) => {
+        if (response.ok || cancelled) return;
+        seedStudentsSynced.current = false;
+        const result = await response.json().catch(() => null);
+        setDbSyncError(result?.error || 'Gagal menyinkronkan data siswa.');
+      })
+      .catch((error) => {
+        seedStudentsSynced.current = false;
+        if (!cancelled) {
+          setDbSyncError(
+            error instanceof Error ? error.message : 'Gagal menyinkronkan data siswa.'
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSuperadmin, activeSection, adminToken]);
 
   // Keep cohort & selected student locked to logged-in student
   useEffect(() => {
@@ -444,10 +570,14 @@ export default function App() {
     }
   }, [loggedInStudent]);
 
-  const handleLoginSuperadmin = async (username: string, password: string): Promise<string | null> => {
-    if (!superadminReady) return 'Memuat akun admin. Silakan coba lagi.';
+  const handleLoginSuperadmin = async (
+    username: string,
+    password: string
+  ): Promise<string | null> => {
     const result = await verifySuperadmin(username, password);
     if (result.error) return result.error;
+    setSessionNotice(null);
+    setStudentToken(null);
     setAdminToken(result.token);
     const resolvedUsername = result.admin?.username || username;
     const resolvedScope: AdminScope =
@@ -455,23 +585,33 @@ export default function App() {
     const resolvedDisplayName =
       result.admin?.displayName ||
       (resolvedScope === 'shorof'
-        ? 'Admin Sorof Al-Barkah'
+        ? 'Admin Shorof Al-Barkah'
         : resolvedScope === 'nahwu'
         ? 'Admin Nahwu Al-Barkah'
-        : superadminConfig.displayName);
-    try {
-      const legacy = JSON.parse(localStorage.getItem('albarkah_shorof_student_passwords_v1') || '{}');
-      if (Object.keys(legacy).length && !legacyImported) {
-        await fetch('/api/student-auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${result.token}` },
-          body: JSON.stringify({ action: 'import-legacy', passwordHashes: legacy }),
-        });
-        setLegacyImported(true);
+        : 'Superadmin Al-Barkah');
+
+    if (resolvedScope === 'all' && result.token && !legacyImported) {
+      try {
+        const legacy = JSON.parse(
+          localStorage.getItem(AUTH_STORAGE_KEYS.STUDENT_PASSWORDS) || '{}'
+        );
+        if (Object.keys(legacy).length) {
+          await fetch('/api/student-auth', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${result.token}`,
+            },
+            body: JSON.stringify({ action: 'import-legacy', passwordHashes: legacy }),
+          });
+          setLegacyImported(true);
+        }
+      } catch (error) {
+        console.error('Legacy student account migration failed', error);
       }
-    } catch (error) {
-      console.error('Legacy student account migration failed', error);
     }
+
     setSession({
       role: 'superadmin',
       username: resolvedUsername,
@@ -496,12 +636,13 @@ export default function App() {
   ): Promise<string | null> => {
     const student = students.find((s) => s.id === studentId);
     if (!student) return 'Data siswa tidak ditemukan.';
-    if (studentPasswords[studentId]) {
-      return 'Siswa ini sudah memiliki password. Silakan login menggunakan password Anda.';
-    }
-    const error = await requestStudentCredential('register', studentId, { newPassword });
+    const { error, token } = await requestStudentCredential('register', studentId, {
+      newPassword,
+    });
     if (error) return error;
-    setStudentPasswords((prev) => ({ ...prev, [studentId]: true }));
+    setSessionNotice(null);
+    setAdminToken(null);
+    setStudentToken(token);
     setFilterClass(student.kelas);
     setFilterGender(student.gender);
     setSelectedStudentId(student.id);
@@ -516,11 +657,19 @@ export default function App() {
     return null;
   };
 
-  const handleLoginStudent = async (studentId: string, password: string): Promise<string | null> => {
+  const handleLoginStudent = async (
+    studentId: string,
+    password: string
+  ): Promise<string | null> => {
     const student = students.find((s) => s.id === studentId);
     if (!student) return 'Data siswa tidak ditemukan.';
-    const error = await requestStudentCredential('login', studentId, { password });
+    const { error, token } = await requestStudentCredential('login', studentId, {
+      password,
+    });
     if (error) return error;
+    setSessionNotice(null);
+    setAdminToken(null);
+    setStudentToken(token);
     setFilterClass(student.kelas);
     setFilterGender(student.gender);
     setSelectedStudentId(student.id);
@@ -535,15 +684,15 @@ export default function App() {
     return null;
   };
 
-  const handleResetStudentPassword = async (studentId: string) => {
-    if (session?.role !== 'superadmin') return 'Sesi superadmin diperlukan.';
-    const error = await requestStudentCredential('reset', studentId, {
+  const handleResetStudentPassword = async (
+    studentId: string
+  ): Promise<string | null> => {
+    if (session?.role !== 'superadmin') return 'Sesi admin diperlukan.';
+    mutationGenRef.current += 1;
+    const { error } = await requestStudentCredential('reset', studentId, {
       adminToken: adminToken || undefined,
     });
-    if (error) {
-      window.alert(error);
-      return error;
-    }
+    if (error) return error;
     setStudentPasswords((prev) => {
       const next = { ...prev };
       delete next[studentId];
@@ -558,123 +707,64 @@ export default function App() {
   ): Promise<string | null> => {
     if (!session) return 'Sesi tidak ditemukan.';
     if (session.role === 'superadmin') {
-      const error = await requestStudentCredential('change-admin-password', 'superadmin', {
-        password: oldPassword,
-        newPassword,
-        adminUsername: session.username,
-        adminToken: adminToken || undefined,
-      });
+      const { error, token } = await requestStudentCredential(
+        'change-admin-password',
+        '',
+        {
+          password: oldPassword,
+          newPassword,
+          adminUsername: session.username,
+          adminToken: adminToken || undefined,
+        }
+      );
       if (error) return error;
-      setSuperadminConfig((prev) => ({
-        ...prev,
-        passwordHash: 'server-managed',
-      }));
+      if (token) setAdminToken(token);
       return null;
     }
 
-    const error = await requestStudentCredential('change', session.studentId, {
-      password: oldPassword,
-      newPassword,
-    });
+    const { error, token } = await requestStudentCredential(
+      'change',
+      session.studentId,
+      {
+        password: oldPassword,
+        newPassword,
+      }
+    );
     if (error) return error;
-    setStudentPasswords((prev) => ({ ...prev, [session.studentId]: true }));
+    if (token) setStudentToken(token);
     return null;
   };
 
   const handleLogout = () => {
+    void logoutSession();
     setSession(null);
     setAdminToken(null);
+    setStudentToken(null);
+    setStudentPasswords({});
+    setAttempts([]);
+    setSetoranMap({});
+    setManualScoresMap({});
+    setNahwuScoresMap({});
     setShowAccountModal(false);
     setShowLogoutConfirm(false);
+    setSessionNotice(null);
     saveSubjectChoice(null);
     setSelectedSubject(null);
     setActiveSection('practice');
-  };
-
-  const handleLoadAttemptReview = async (
-    attemptId: string
-  ): Promise<QuizAttemptReviewItem[] | null> => {
-    const existing = attempts.find((a) => a.id === attemptId);
-    if (existing?.reviewItems && existing.reviewItems.length > 0) {
-      return existing.reviewItems;
-    }
-    const items = await loadAttemptReviewFromDb(attemptId);
-    if (items && items.length > 0) {
-      setAttempts((prev) =>
-        prev.map((a) =>
-          a.id === attemptId ? { ...a, hasReview: true, reviewItems: items } : a
-        )
-      );
-    }
-    return items;
-  };
-
-  const handleSaveAttempt = (newAttempt: Omit<QuizAttempt, 'id' | 'timestamp'>) => {
-    const now = new Date();
-    const formattedTime = now.toLocaleString('id-ID', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    const entry: QuizAttempt = {
-      subject: newAttempt.subject ?? (selectedSubject || 'shorof'),
-      ...newAttempt,
-      id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      timestamp: formattedTime,
-    };
-    setAttempts((prev) => [entry, ...prev]);
-    void saveQuizAttemptToDb(entry).then((err) => {
-      if (err) {
-        console.error('Gagal menyimpan hasil ujian ke database:', err);
-        setDbSyncError(err);
-      } else {
-        setDbSyncError(null);
-      }
-    });
-  };
-
-  const handleToggleSetoranBab = async (studentId: string, babCode: string) => {
-    const previous = setoranMap[studentId];
-    const existing = previous?.completedBabs || [];
-    const updated = existing.includes(babCode)
-      ? existing.filter((b) => b !== babCode)
-      : [...existing, babCode];
-
-    setSetoranMap((prev) => ({
-      ...prev,
-      [studentId]: {
-        studentId,
-        completedBabs: updated,
-        lastUpdated: new Date().toISOString(),
-      },
-    }));
-
-    const { record, error } = await toggleSetoranInDb(studentId, babCode, adminToken);
-    if (error) {
-      setSetoranMap((prev) => {
-        const next = { ...prev };
-        if (previous) {
-          next[studentId] = previous;
-        } else {
-          delete next[studentId];
-        }
-        return next;
-      });
-      setDbSyncError(error);
-      window.alert(error);
-      return;
-    }
-    if (record) {
-      setDbSyncError(null);
-      setSetoranMap((prev) => ({
-        ...prev,
-        [studentId]: record,
-      }));
+    try {
+      localStorage.removeItem(STORAGE_KEYS.ATTEMPTS);
+      localStorage.removeItem(STORAGE_KEYS.SETORAN);
+      localStorage.removeItem(STORAGE_KEYS.MANUAL_SCORES);
+      localStorage.removeItem(STORAGE_KEYS.NAHWU_SCORES);
+    } catch {
+      // ignore
     }
   };
 
-  const handleAddStudent = async (newSt: Omit<Student, 'id'>) => {
+  const handleAddStudent = async (
+    newSt: Omit<Student, 'id'>
+  ): Promise<string | null> => {
+    mutationGenRef.current += 1;
     const created: Student = {
       ...newSt,
       id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -684,19 +774,20 @@ export default function App() {
     if (error) {
       setStudents((prev) => prev.filter((s) => s.id !== created.id));
       setDbSyncError(error);
-      window.alert(error);
-    } else {
-      setDbSyncError(null);
+      return error;
     }
+    setDbSyncError(null);
+    return null;
   };
 
   const handleUpdateStudentGroup = async (
     studentId: string,
     kelas: StudentClass,
     gender: StudentGender
-  ) => {
+  ): Promise<string | null> => {
     const previous = students.find((s) => s.id === studentId);
-    if (!previous) return;
+    if (!previous) return 'Data siswa tidak ditemukan.';
+    mutationGenRef.current += 1;
     const updatedStudent: Student = { ...previous, kelas, gender };
     setStudents((prev) =>
       prev.map((s) => (s.id === studentId ? updatedStudent : s))
@@ -707,13 +798,14 @@ export default function App() {
         prev.map((s) => (s.id === studentId ? previous : s))
       );
       setDbSyncError(error);
-      window.alert(error);
-    } else {
-      setDbSyncError(null);
+      return error;
     }
+    setDbSyncError(null);
+    return null;
   };
 
   const handleClearHistory = async (): Promise<string | null> => {
+    mutationGenRef.current += 1;
     const error = await clearAttemptsInDb(adminToken);
     if (error) {
       setDbSyncError(error);
@@ -726,6 +818,7 @@ export default function App() {
   };
 
   const handleDeleteAttempt = async (attemptId: string): Promise<string | null> => {
+    mutationGenRef.current += 1;
     const target = attempts.find((a) => a.id === attemptId);
     const { error } = await deleteAttemptInDb(attemptId, adminToken);
     if (error) {
@@ -747,6 +840,7 @@ export default function App() {
   const handleResetStudentAttempts = async (
     params: ResetAttemptsParams
   ): Promise<string | null> => {
+    mutationGenRef.current += 1;
     const { error } = await resetStudentAttemptsInDb(params, adminToken);
     if (error) {
       setDbSyncError(error);
@@ -759,24 +853,27 @@ export default function App() {
   };
 
   const handleUpdateExamAccess = async (nextConfig: ExamAccessConfig) => {
+    mutationGenRef.current += 1;
     const previous = examAccess;
     setExamAccess(nextConfig);
     setExamAccessSaving(true);
     try {
-      const { examAccess: saved, error } = await updateExamAccessInDb(nextConfig, adminToken);
+      const { examAccess: saved, error } = await updateExamAccessInDb(
+        nextConfig,
+        adminToken
+      );
       if (error) {
         setExamAccess(previous);
         setDbSyncError(error);
-        window.alert(error);
         return;
       }
       if (saved) setExamAccess(saved);
       setDbSyncError(null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal menyimpan pengaturan akses.';
+      const message =
+        error instanceof Error ? error.message : 'Gagal menyimpan pengaturan akses.';
       setExamAccess(previous);
       setDbSyncError(message);
-      window.alert(message);
     } finally {
       setExamAccessSaving(false);
     }
@@ -785,7 +882,10 @@ export default function App() {
   const handleSaveManualScores = async (
     entries: ManualScoreInputEntry[]
   ): Promise<string | null> => {
-    const previous = manualScoresMap;
+    mutationGenRef.current += 1;
+    const previousSubset = new Map<string, ManualScoreRecord | undefined>(
+      entries.map((item) => [item.studentId, manualScoresMap[item.studentId]])
+    );
     const nowIso = new Date().toISOString();
     setManualScoresMap((prev) => {
       const next = { ...prev };
@@ -806,7 +906,14 @@ export default function App() {
 
     const { saved, error } = await saveManualScoresInDb(entries, adminToken);
     if (error) {
-      setManualScoresMap(previous);
+      setManualScoresMap((prev) => {
+        const next = { ...prev };
+        previousSubset.forEach((orig, studentId) => {
+          if (orig === undefined) delete next[studentId];
+          else next[studentId] = orig;
+        });
+        return next;
+      });
       setDbSyncError(error);
       return error;
     }
@@ -830,7 +937,10 @@ export default function App() {
   const handleSaveNahwuScores = async (
     entries: NahwuScoreInputEntry[]
   ): Promise<string | null> => {
-    const previous = nahwuScoresMap;
+    mutationGenRef.current += 1;
+    const previousSubset = new Map<string, NahwuScoreRecord | undefined>(
+      entries.map((item) => [item.studentId, nahwuScoresMap[item.studentId]])
+    );
     const nowIso = new Date().toISOString();
     setNahwuScoresMap((prev) => {
       const next = { ...prev };
@@ -864,7 +974,14 @@ export default function App() {
 
     const { saved, error } = await saveNahwuScoresInDb(entries, adminToken);
     if (error) {
-      setNahwuScoresMap(previous);
+      setNahwuScoresMap((prev) => {
+        const next = { ...prev };
+        previousSubset.forEach((orig, studentId) => {
+          if (orig === undefined) delete next[studentId];
+          else next[studentId] = orig;
+        });
+        return next;
+      });
       setDbSyncError(error);
       return error;
     }
@@ -885,17 +1002,21 @@ export default function App() {
     return null;
   };
 
-  // Counts for the 4 separated groups
-  const r1Ikhwan = students.filter(
+  // Real student counts (excluding demo accounts) for summary & 4-cohort cards
+  const realStudents = useMemo(
+    () => students.filter((s) => !s.id.startsWith('demo-')),
+    [students]
+  );
+  const r1Ikhwan = realStudents.filter(
     (s) => s.kelas === 'Reguler 1' && s.gender === 'Ikhwan'
   ).length;
-  const r1Akhwat = students.filter(
+  const r1Akhwat = realStudents.filter(
     (s) => s.kelas === 'Reguler 1' && s.gender === 'Akhwat'
   ).length;
-  const r2Ikhwan = students.filter(
+  const r2Ikhwan = realStudents.filter(
     (s) => s.kelas === 'Reguler 2' && s.gender === 'Ikhwan'
   ).length;
-  const r2Akhwat = students.filter(
+  const r2Akhwat = realStudents.filter(
     (s) => s.kelas === 'Reguler 2' && s.gender === 'Akhwat'
   ).length;
 
@@ -904,9 +1025,10 @@ export default function App() {
       <AccountModal
         isOpen={showAccountModal}
         onClose={() => setShowAccountModal(false)}
+        minLength={isSuperadmin ? 8 : 4}
         accountTitle={
           isSuperadmin
-            ? session.displayName || superadminConfig.displayName
+            ? session.displayName || 'Admin Al-Barkah'
             : loggedInStudent?.name || 'Akun Siswa'
         }
         accountSubtitle={
@@ -951,7 +1073,9 @@ export default function App() {
               </button>
             </div>
             <div className="space-y-4 p-5">
-              <p className="text-sm text-slate-600">Apakah Anda yakin ingin keluar dari akun ini?</p>
+              <p className="text-sm text-slate-600">
+                Apakah Anda yakin ingin keluar dari akun ini?
+              </p>
               <div className="flex gap-2.5">
                 <button
                   type="button"
@@ -975,7 +1099,21 @@ export default function App() {
     </>
   );
 
-  // Require login if no active session (or if student record is missing)
+  // Wait for initial roster fetch before redirecting a DB-only student session to LoginView
+  if (session?.role === 'student' && !loggedInStudent && !initialDataLoaded) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl px-6 py-8 text-center max-w-sm w-full space-y-2">
+          <div className="text-sm font-bold text-slate-900">Memuat data siswa...</div>
+          <div className="text-xs text-slate-500">
+            Menyinkronkan akun Anda dengan database Madrasah Al-Barkah.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Require login if no active session (or if student record is truly missing after load)
   if (!session || (session.role === 'student' && !loggedInStudent)) {
     return (
       <>
@@ -986,7 +1124,7 @@ export default function App() {
         )}
         <LoginView
           students={students}
-          studentPasswords={studentPasswords}
+          noticeMessage={sessionNotice}
           onLoginSuperadmin={handleLoginSuperadmin}
           onLoginStudent={handleLoginStudent}
           onRegisterStudentPassword={handleRegisterStudentPassword}
@@ -1023,7 +1161,7 @@ export default function App() {
           adminScope={adminScope}
           adminLabel={adminShortLabel}
           loggedInStudent={loggedInStudent ?? null}
-          totalStudents={students.length}
+          totalStudents={realStudents.length}
           shorofAttemptCount={visibleShorofCount}
           nahwuAttemptCount={visibleNahwuCount}
           onSelectSubject={handleSelectSubject}
@@ -1069,6 +1207,9 @@ export default function App() {
     : navItems[0].id;
   const activeNavLabel =
     navItems.find((item) => item.id === currentSection)?.label || '';
+
+  const concreteGender: StudentGender | undefined =
+    filterGender === 'Semua' ? undefined : filterGender;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
@@ -1118,11 +1259,15 @@ export default function App() {
           </div>
 
           {/* Zone 2: Navigation links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+          >
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
+                aria-current={currentSection === item.id ? 'page' : undefined}
                 onClick={() => setActiveSection(item.id)}
                 className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
                   currentSection === item.id
@@ -1152,6 +1297,7 @@ export default function App() {
               type="button"
               onClick={() => setShowAccountModal(true)}
               title="Ganti Password"
+              aria-label="Ganti Password"
               className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <KeyRound className="w-3.5 h-3.5" />
@@ -1172,7 +1318,10 @@ export default function App() {
       </header>
 
       {/* Mobile Navigation Strip (visible only below md) */}
-      <div className="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-2 overflow-x-auto">
+      <nav
+        aria-label="Navigasi mobile"
+        className="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-2 overflow-x-auto"
+      >
         {canSwitchSubject && (
           <button
             type="button"
@@ -1187,6 +1336,7 @@ export default function App() {
           <button
             key={item.id}
             type="button"
+            aria-current={currentSection === item.id ? 'page' : undefined}
             onClick={() => setActiveSection(item.id)}
             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
               currentSection === item.id
@@ -1197,15 +1347,19 @@ export default function App() {
             {item.mobileLabel}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {/* Main Content Container (1360px max width for 1440px desktop baseline) */}
+      {/* Main Content Container */}
       <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-8">
         {dbSyncError && (
-          <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+          >
             Sinkronisasi database terganggu: {dbSyncError}
           </div>
         )}
+
         {/* Page Header & 4-Cohort Quick Switcher Strip */}
         <section className="mb-8">
           {canSwitchSubject ? (
@@ -1311,18 +1465,20 @@ export default function App() {
 
             {isSuperadmin ? (
               <div className="text-xs text-slate-500 tabular-nums">
-                Total Terdaftar: <strong className="text-slate-900">{students.length} Siswa</strong> · Reguler 1 ({r1Ikhwan + r1Akhwat}) · Reguler 2 ({r2Ikhwan + r2Akhwat})
+                Total Terdaftar:{' '}
+                <strong className="text-slate-900">{realStudents.length} Siswa</strong> · Reguler 1 ({r1Ikhwan + r1Akhwat}) · Reguler 2 ({r2Ikhwan + r2Akhwat})
               </div>
             ) : (
               loggedInStudent && (
                 <div className="text-xs text-slate-600">
-                  Masuk sebagai <strong className="text-slate-900">{loggedInStudent.name}</strong> ({loggedInStudent.kelas} · {loggedInStudent.gender})
+                  Masuk sebagai{' '}
+                  <strong className="text-slate-900">{loggedInStudent.name}</strong> ({loggedInStudent.kelas} · {loggedInStudent.gender})
                 </div>
               )
             )}
           </div>
 
-          {/* 4-Cohort Selector Bar: Shown for Superadmin when in Shorof or shared Roster */}
+          {/* 4-Cohort Selector Bar: Shown for Admin when in Shorof or shared Roster */}
           {isSuperadmin && (isShorof || currentSection === 'roster') && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[
@@ -1357,13 +1513,18 @@ export default function App() {
                   <button
                     key={`${group.kelas}-${group.gender}`}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => {
-                      setFilterClass(group.kelas);
-                      setFilterGender(group.gender);
-                      const firstSt = students.find(
-                        (s) => s.kelas === group.kelas && s.gender === group.gender
-                      );
-                      if (firstSt) setSelectedStudentId(firstSt.id);
+                      if (isSelected) {
+                        setFilterGender('Semua');
+                      } else {
+                        setFilterClass(group.kelas);
+                        setFilterGender(group.gender);
+                        const firstSt = students.find(
+                          (s) => s.kelas === group.kelas && s.gender === group.gender
+                        );
+                        if (firstSt) setSelectedStudentId(firstSt.id);
+                      }
                     }}
                     className={`p-4 rounded-xl border text-left transition-colors ${
                       isSelected
@@ -1409,7 +1570,11 @@ export default function App() {
           <StudentRosterView
             students={students}
             attempts={activeSubjectAttempts}
+            nahwuScoresMap={nahwuScoresMap}
             subject="nahwu"
+            selectedClass={filterClass}
+            selectedGender={filterGender}
+            onChangeClass={setFilterClass}
             onAddStudent={handleAddStudent}
             onUpdateStudentGroup={handleUpdateStudentGroup}
             studentPasswords={studentPasswords}
@@ -1441,6 +1606,7 @@ export default function App() {
             <NahwuPlaceholderView
               sectionLabel="Nilai Nahwu Reguler 2"
               isSuperadmin={false}
+              canSwitchSubject={canSwitchSubject}
               onSwitchToShorof={() => handleSelectSubject('shorof')}
               onBackToSubjectSelect={handleBackToSubjectSelect}
             />
@@ -1458,9 +1624,12 @@ export default function App() {
           <NahwuPlaceholderView
             sectionLabel={activeNavLabel}
             isSuperadmin={isSuperadmin}
+            canSwitchSubject={canSwitchSubject}
             onSwitchToShorof={() => handleSelectSubject('shorof')}
             onBackToSubjectSelect={handleBackToSubjectSelect}
-            onOpenSharedRoster={isSuperadmin ? () => setActiveSection('roster') : undefined}
+            onOpenSharedRoster={
+              isSuperadmin ? () => setActiveSection('roster') : undefined
+            }
           />
         ) : (
           <>
@@ -1471,12 +1640,10 @@ export default function App() {
                 onSelectStudent={setSelectedStudentId}
                 filterClass={filterClass}
                 onChangeClass={setFilterClass}
-                filterGender={filterGender}
+                filterGender={concreteGender ?? 'Ikhwan'}
                 onChangeGender={setFilterGender}
                 attempts={shorofAttempts}
                 examAccess={examAccess}
-                onSaveAttempt={handleSaveAttempt}
-                onLoadAttemptReview={handleLoadAttemptReview}
                 lockedStudent={loggedInStudent}
                 requestedBabId={requestedBabId}
                 onClearRequestedBab={() => setRequestedBabId(null)}
@@ -1486,6 +1653,8 @@ export default function App() {
             {isSuperadmin && currentSection === 'access' && (
               <ExamAccessControlView
                 examAccess={examAccess}
+                selectedClass={filterClass}
+                onChangeClass={setFilterClass}
                 onUpdateExamAccess={handleUpdateExamAccess}
                 saving={examAccessSaving}
               />
@@ -1496,6 +1665,9 @@ export default function App() {
                 students={students}
                 attempts={shorofAttempts}
                 subject="shorof"
+                selectedClass={filterClass}
+                selectedGender={filterGender}
+                onChangeClass={setFilterClass}
                 onAddStudent={handleAddStudent}
                 onUpdateStudentGroup={handleUpdateStudentGroup}
                 studentPasswords={studentPasswords}
@@ -1510,6 +1682,9 @@ export default function App() {
                 attempts={shorofAttempts}
                 setoranMap={setoranMap}
                 manualScoresMap={manualScoresMap}
+                examAccess={examAccess}
+                selectedClass={filterClass}
+                selectedGender={filterGender}
                 onOpenManualScores={() => setActiveSection('uts_uas')}
                 onDeleteAttempt={handleDeleteAttempt}
                 onResetStudentAttempts={handleResetStudentAttempts}
@@ -1522,6 +1697,7 @@ export default function App() {
                 students={students}
                 attempts={shorofAttempts}
                 manualScoresMap={manualScoresMap}
+                examAccess={examAccess}
                 selectedGender={filterClass === 'Reguler 1' ? filterGender : undefined}
                 onSaveManualScores={handleSaveManualScores}
               />
@@ -1534,7 +1710,6 @@ export default function App() {
                 setoran={setoranMap[loggedInStudent.id]}
                 manualScore={manualScoresMap[loggedInStudent.id]}
                 examAccess={examAccess}
-                onLoadAttemptReview={handleLoadAttemptReview}
                 onStartBabExam={(babId) => {
                   setRequestedBabId(babId);
                   setActiveSection('practice');
@@ -1548,9 +1723,11 @@ export default function App() {
                 attempts={shorofAttempts}
                 setoranMap={setoranMap}
                 manualScoresMap={manualScoresMap}
+                examAccess={examAccess}
                 loggedInStudent={loggedInStudent}
                 isSuperadmin={isSuperadmin}
                 selectedClass={filterClass}
+                selectedGender={filterGender}
                 onChangeClass={setFilterClass}
               />
             )}

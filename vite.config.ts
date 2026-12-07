@@ -4,6 +4,9 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { defineConfig, type Connect, type Plugin, type ViteDevServer } from 'vite';
 
+const ROOT_DIR = import.meta.dirname;
+const MAX_LOCAL_BODY_BYTES = 2 * 1024 * 1024;
+
 function mountLocalApiRoute(server: ViteDevServer, route: string, modulePath: string) {
   server.middlewares.use(route, async (req: Connect.IncomingMessage, res) => {
     try {
@@ -16,11 +19,31 @@ function mountLocalApiRoute(server: ViteDevServer, route: string, modulePath: st
       let body: unknown = undefined;
       if (req.method === 'POST') {
         const chunks: Buffer[] = [];
+        let totalBytes = 0;
         for await (const chunk of req) {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          totalBytes += buf.length;
+          if (totalBytes > MAX_LOCAL_BODY_BYTES) {
+            res.statusCode = 413;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: 'Payload terlalu besar.' }));
+            return;
+          }
+          chunks.push(buf);
         }
         const raw = Buffer.concat(chunks).toString('utf8');
-        body = raw ? JSON.parse(raw) : {};
+        if (raw) {
+          try {
+            body = JSON.parse(raw);
+          } catch {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: 'Format JSON tidak valid.' }));
+            return;
+          }
+        } else {
+          body = {};
+        }
       }
 
       const vercelReq = Object.assign(req, { query, body });
@@ -83,23 +106,35 @@ export default defineConfig(() => {
     plugins: [react(), tailwindcss(), localApiPlugin()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(ROOT_DIR, '.'),
       },
     },
     build: {
       rollupOptions: {
         input: {
-          main: path.resolve(__dirname, 'index.html'),
-          ujian: path.resolve(__dirname, 'ujian.html'),
-          jawaban: path.resolve(__dirname, 'jawaban.html'),
+          main: path.resolve(ROOT_DIR, 'index.html'),
+          ujian: path.resolve(ROOT_DIR, 'ujian.html'),
+          jawaban: path.resolve(ROOT_DIR, 'jawaban.html'),
+        },
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('lucide-react')) return 'vendor-icons';
+              if (id.includes('react')) return 'vendor-react';
+              return 'vendor';
+            }
+            if (id.includes('/src/data/exams/') || id.includes('\\src\\data\\exams\\')) {
+              return 'shorof-exams';
+            }
+            if (id.includes('/src/data/babs/') || id.includes('\\src\\data\\babs\\')) {
+              return 'shorof-babs';
+            }
+          },
         },
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

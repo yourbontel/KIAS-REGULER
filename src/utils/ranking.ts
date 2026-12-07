@@ -7,9 +7,9 @@ import {
   StudentClass,
   StudentGender,
 } from '../data/students';
-import { getBabsForClass } from '../data/shorofData';
 import { summarizeBabAttempts } from './babScores';
 import { computeFinalGradeSummary } from './finalGrades';
+import { getActiveSemesterBabs, type ExamAccessConfig } from './examAccess';
 
 export type RankingSortMode = 'total_score' | 'final_grade';
 
@@ -41,6 +41,8 @@ export interface RankingFilterOptions {
   search?: string;
   manualScoresMap?: Record<string, ManualScoreRecord>;
   sortMode?: RankingSortMode;
+  examAccess?: ExamAccessConfig;
+  includeDemo?: boolean;
 }
 
 export function computeStudentRankings(
@@ -56,6 +58,8 @@ export function computeStudentRankings(
     search = '',
     manualScoresMap = {},
     sortMode = 'total_score',
+    examAccess,
+    includeDemo = false,
   } = options;
 
   const q = search.trim().toLowerCase();
@@ -69,18 +73,17 @@ export function computeStudentRankings(
     attemptsByStudent[att.studentId].push(att);
   });
 
-  const filtered = students.filter((s) => {
+  // Filter cohort first (excluding demo accounts by default); apply search AFTER ranking
+  const cohort = students.filter((s) => {
+    if (!includeDemo && s.id.startsWith('demo-')) return false;
     if (kelas !== 'Semua' && s.kelas !== kelas) return false;
     if (gender !== 'Semua' && s.gender !== gender) return false;
-    if (q && !s.name.toLowerCase().includes(q) && !s.kota.toLowerCase().includes(q)) {
-      return false;
-    }
     return true;
   });
 
-  const entries: RankedStudentEntry[] = filtered.map((student) => {
+  const entries: RankedStudentEntry[] = cohort.map((student) => {
     const stAttempts = attemptsByStudent[student.id] || [];
-    const classBabs = getBabsForClass(student.kelas);
+    const classBabs = getActiveSemesterBabs(examAccess, student.kelas);
 
     let totalScore = 0;
     let completedBabsCount = 0;
@@ -130,7 +133,6 @@ export function computeStudentRankings(
     };
   });
 
-  // Sort: students with score first, then unranked at the bottom alphabetically
   entries.sort((a, b) => {
     if (babId !== 'all') {
       const aHas = a.selectedBabScore !== null;
@@ -176,7 +178,7 @@ export function computeStudentRankings(
     return a.student.name.localeCompare(b.student.name, 'id');
   });
 
-  // Assign competition rank (1, 2, 2, 4...) for students who have a score
+  // Assign competition rank (1, 2, 2, 4...) BEFORE applying search filter
   let lastScoreKey: string | null = null;
   let lastRank = 0;
   let scoredCount = 0;
@@ -208,7 +210,12 @@ export function computeStudentRankings(
     }
   });
 
-  return entries;
+  if (!q) return entries;
+  return entries.filter(
+    (entry) =>
+      entry.student.name.toLowerCase().includes(q) ||
+      entry.student.kota.toLowerCase().includes(q)
+  );
 }
 
 export function isEntryPassing(

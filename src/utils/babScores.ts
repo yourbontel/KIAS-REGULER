@@ -17,8 +17,17 @@ export interface BabScoreSummary {
   sectionAttemptCount: Record<number, number>;
 }
 
+function getLatestAttempt(attempts: QuizAttempt[]): QuizAttempt | undefined {
+  if (attempts.length === 0) return undefined;
+  return attempts.reduce((latest, current) => {
+    const latestMs = Date.parse(latest.timestamp) || 0;
+    const currentMs = Date.parse(current.timestamp) || 0;
+    return currentMs > latestMs ? current : latest;
+  });
+}
+
 /**
- * Ringkasan nilai satu Bab dari daftar attempt milik satu siswa (urutan terbaru lebih dulu).
+ * Ringkasan nilai satu Bab dari daftar attempt milik satu siswa.
  */
 export function summarizeBabAttempts(
   bab: ShorofBab,
@@ -30,11 +39,12 @@ export function summarizeBabAttempts(
   if (!sectioned) {
     const bestScore =
       babAttempts.length > 0 ? Math.max(...babAttempts.map((a) => a.score)) : null;
+    const latest = getLatestAttempt(babAttempts);
     return {
       attemptCount: babAttempts.length,
       bestScore,
-      latestScore: babAttempts[0]?.score ?? null,
-      latestTime: babAttempts[0]?.timestamp ?? null,
+      latestScore: latest?.score ?? null,
+      latestTime: latest?.timestamp ?? null,
       passed: bestScore !== null && bestScore >= PASSING_SCORE,
       sectioned: false,
       completedSections: 0,
@@ -62,11 +72,13 @@ export function summarizeBabAttempts(
         )
       : null;
 
+  const latest = getLatestAttempt(sectionAttempts);
+
   return {
     attemptCount: sectionAttempts.length,
     bestScore,
-    latestScore: sectionAttempts[0]?.score ?? null,
-    latestTime: sectionAttempts[0]?.timestamp ?? null,
+    latestScore: latest?.score ?? null,
+    latestTime: latest?.timestamp ?? null,
     passed: bestScore !== null && bestScore >= PASSING_SCORE,
     sectioned: true,
     completedSections,

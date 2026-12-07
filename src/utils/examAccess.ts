@@ -1,5 +1,5 @@
 import type { StudentClass } from '../data/students';
-import { getBabsForClass } from '../data/shorofData';
+import { getBabsForClass, type ShorofBab } from '../data/shorofData';
 
 export interface ExamAccessConfig {
   /** Map of babId -> boolean (false = ditutup/terkunci, selain false = terbuka) */
@@ -38,12 +38,25 @@ export function isSectionOpen(
   return config.sections[sectionAccessKey(babId, sectionNumber)] !== false;
 }
 
-export function isBabWithinSemester1(config: ExamAccessConfig, kelas: StudentClass, babId: string): boolean {
+export function isBabWithinSemester1(
+  config: ExamAccessConfig,
+  kelas: StudentClass,
+  babId: string
+): boolean {
   if (kelas !== 'Reguler 1' || !config.semester1EndBabId) return true;
   const babs = getBabsForClass(kelas);
   const endIndex = babs.findIndex((bab) => bab.id === config.semester1EndBabId);
   const babIndex = babs.findIndex((bab) => bab.id === babId);
   return endIndex < 0 || (babIndex >= 0 && babIndex <= endIndex);
+}
+
+export function getActiveSemesterBabs(
+  config: ExamAccessConfig | undefined,
+  kelas: StudentClass
+): ShorofBab[] {
+  const babs = getBabsForClass(kelas);
+  if (!config) return babs;
+  return babs.filter((bab) => isBabWithinSemester1(config, kelas, bab.id));
 }
 
 export function tashrifAccessKey(kelas: StudentClass, type: TashrifType): string {
@@ -66,6 +79,7 @@ export function isExamSectionOpen(
   babId: string,
   sectionNumber?: number | null
 ): boolean {
+  if (!isBabWithinSemester1(config, kelas, babId)) return false;
   if (!isSectionOpen(config, babId, sectionNumber)) return false;
   if (sectionNumber && !isTashrifTypeOpen(config, kelas, sectionNumber)) return false;
   return true;
@@ -97,17 +111,20 @@ export function sanitizeExamAccessConfig(raw: unknown): ExamAccessConfig {
   if (obj.tashrifTypes && typeof obj.tashrifTypes === 'object' && !Array.isArray(obj.tashrifTypes)) {
     for (const [key, val] of Object.entries(obj.tashrifTypes)) {
       if (
-        (key === 'Reguler 1:istilahi' || key === 'Reguler 1:lughawi' ||
-          key === 'Reguler 2:istilahi' || key === 'Reguler 2:lughawi') &&
+        (key === 'Reguler 1:istilahi' ||
+          key === 'Reguler 1:lughawi' ||
+          key === 'Reguler 2:istilahi' ||
+          key === 'Reguler 2:lughawi') &&
         typeof val === 'boolean'
       ) {
         tashrifTypes[key] = val;
       }
     }
   }
-  const semester1EndBabId = typeof obj.semester1EndBabId === 'string' &&
+  const semester1EndBabId =
+    typeof obj.semester1EndBabId === 'string' &&
     getBabsForClass('Reguler 1').some((bab) => bab.id === obj.semester1EndBabId)
-    ? obj.semester1EndBabId
-    : undefined;
+      ? obj.semester1EndBabId
+      : undefined;
   return { babs, sections, tashrifTypes, semester1EndBabId };
 }

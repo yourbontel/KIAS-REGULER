@@ -23,6 +23,7 @@ import {
   computeNahwuRankings,
   formatNahwuNumber,
 } from '../utils/nahwuGrades';
+import { downloadCsv } from '../utils/csv';
 
 interface NahwuRankingViewProps {
   students: Student[];
@@ -97,6 +98,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     !isSuperadmin && loggedInStudent ? loggedInStudent.kelas : kelasFilter;
   const effectiveGender: 'Semua' | StudentGender =
     !isSuperadmin && loggedInStudent ? loggedInStudent.gender : genderFilter;
+  const includeDemo = Boolean(loggedInStudent?.id.startsWith('demo-'));
 
   useEffect(() => {
     if (!isSuperadmin || !selectedClass || selectedClass === kelasFilter) return;
@@ -107,8 +109,9 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     () =>
       computeNahwuRankings(students, nahwuScoresMap, {
         gender: effectiveGender,
+        includeDemo,
       }),
-    [students, nahwuScoresMap, effectiveGender]
+    [students, nahwuScoresMap, effectiveGender, includeDemo]
   );
 
   const visibleList = useMemo(() => {
@@ -139,6 +142,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     if (!loggedInStudent || loggedInStudent.kelas !== 'Reguler 1') return null;
     const classRankings = computeNahwuRankings(students, nahwuScoresMap, {
       gender: loggedInStudent.gender,
+      includeDemo,
     });
     const entry =
       classRankings.find((e) => e.student.id === loggedInStudent.id) || null;
@@ -147,7 +151,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
       totalInClass: classRankings.length,
       rankedInClass: classRankings.filter((e) => e.rank !== null).length,
     };
-  }, [loggedInStudent, students, nahwuScoresMap]);
+  }, [loggedInStudent, students, nahwuScoresMap, includeDemo]);
 
   const handleExportCSV = () => {
     const headers = [
@@ -179,10 +183,10 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
           : 'Di Bawah KKM';
       return [
         entry.rank ?? '-',
-        `"${entry.student.name}"`,
-        `"${entry.student.kelas}"`,
-        `"${entry.student.gender}"`,
-        `"${entry.student.kota}"`,
+        entry.student.name,
+        entry.student.kelas,
+        entry.student.gender,
+        entry.student.kota,
         s.utsScore ?? '-',
         s.uasScore ?? '-',
         s.tugasScore ?? '-',
@@ -192,17 +196,10 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
         s.quiz4Score ?? '-',
         s.quizTotal ?? '-',
         s.finalScore !== null ? formatNahwuNumber(s.finalScore) : '-',
-        `"${status}"`,
-      ].join(',');
+        status,
+      ];
     });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Ranking_Nahwu_Reguler_1.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv('Ranking_Nahwu_Reguler_1.csv', headers, rows);
   };
 
   if (effectiveKelas === 'Reguler 2') {
@@ -258,10 +255,14 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     return (
       <tr
         key={entry.student.id}
-        className={isMe ? 'bg-amber-50/70' : 'hover:bg-slate-50/80'}
+        className={isMe ? 'bg-amber-50/70' : 'group hover:bg-slate-50/80'}
       >
         <td className="py-3 px-4">{renderRankBadge(entry.rank)}</td>
-        <td className="py-3 px-4">
+        <td
+          className={`py-3 px-4 sticky left-0 z-10 ${
+            isMe ? 'bg-amber-50/90' : 'bg-white group-hover:bg-slate-50'
+          }`}
+        >
           <div className="flex items-center gap-3">
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border ${
@@ -297,7 +298,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                 <span className="text-[11px] text-slate-500">
                   {entry.student.gender}
                 </span>
-                {entry.student.kota && (
+                {entry.student.kota && entry.student.kota !== '-' && (
                   <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
                     <MapPin className="w-2.5 h-2.5" />
                     {entry.student.kota}
@@ -425,7 +426,9 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Kelulusan (KKM {PASSING_SCORE})</div>
+          <div className="text-xs font-medium text-slate-500">
+            Kelulusan (KKM {PASSING_SCORE})
+          </div>
           <div className="text-2xl font-bold text-emerald-700 tabular-nums mt-1">
             {stats.passedCount} Siswa
           </div>
@@ -495,6 +498,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Cari siswa di peringkat Nahwu"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari siswa..."
@@ -530,7 +534,9 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
             <thead>
               <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
                 <th className="py-3 px-4 w-20">Peringkat</th>
-                <th className="py-3 px-4 min-w-[220px]">Siswa</th>
+                <th className="py-3 px-4 min-w-[220px] sticky left-0 z-10 bg-[#F8FAFC]">
+                  Siswa
+                </th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">UTS (30)</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">UAS (40)</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">Tugas (10)</th>

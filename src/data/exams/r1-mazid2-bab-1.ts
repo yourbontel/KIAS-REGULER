@@ -131,7 +131,7 @@ export const R1_MAZID2_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
       { id: 'w3', textAr: 'مُتَبَرِّكٌ' },
     ],
     correctOptionId: 'correct',
-    explanation: 'Subjek الْـمُسْلِمُ diikuti kalimat lampau وَدَعَا memakai Fi’il Madhi wazan تَفَعَّلَ: تَبَرَّكَ.',
+    explanation: 'Subjek الْمُسْلِمُ diikuti kalimat lampau وَدَعَا memakai Fi’il Madhi wazan تَفَعَّلَ: تَبَرَّكَ.',
   },
   {
     id: 'r1m2b1-s4-9',
@@ -205,7 +205,7 @@ export const R1_MAZID2_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan penulisan Mashdar Mahmuz Lam dari تَوَضَّأَ berikut:',
     arabicHighlight: 'مِنْ شُرُوطِ الصَّلَاةِ التَّوَضِّئُ بِالْمَاءِ الطَّهُورِ',
-    arabicSubtext: 'Mashdar تَفَعَّلَ berpola تَفَعُّلٌ (Dhammah sebelum akhir), sehingga Hamzah ditulis di atas Wawu!',
+    arabicSubtext: 'Periksa pola Mashdar wazan تَفَعَّلَ serta penulisan Hamzahnya!',
     options: [
       { id: 'correct', textAr: 'التَّوَضُّؤُ', textSub: 'Pola تَفَعُّلٌ (ضُّ + Hamzah di atas Wawu)' },
       { id: 'w1', textAr: 'الْمُتَوَضِّئُ', textSub: 'Isim Fa’il (orang yang berwudhu)' },
@@ -236,7 +236,7 @@ export const R1_MAZID2_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     babId: 'mazid2-bab-1',
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan pola Mashdar wazan تَفَعَّلَ dari تَبَيَّنَ berikut:',
-    arabicHighlight: 'يَجِبُ التَّبْيِينُ فِي نَقْلِ الْأَخْبَارِ بَعْدَ التَّحَقُّقِ مِنْهَا',
+    arabicHighlight: 'يَجِبُ التَّبْيِينُ فِي نَقْلِ الْأَخْبَارِ قَبْلَ نَشْرِهَا',
     arabicSubtext: 'Kata kerjanya adalah تَبَيَّنَ (wazan تَفَعَّلَ), bukan بَيَّنَ (فَعَّلَ)! Apa Mashdarnya?',
     options: [
       { id: 'correct', textAr: 'التَّبَيُّنُ', textSub: 'Mashdar تَفَعَّلَ berpola تَفَعُّلٌ (Ya’ bertasydid Dhammah)' },
@@ -285,7 +285,7 @@ export const R1_MAZID2_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     sectionNumber: 5,
     promptId: 'Temukan perbaikan Fi’il Mudhari’ dari تَعَدَّدَ berikut:',
     arabicHighlight: 'تَتَعَدِّدُ الْآرَاءُ الْفِقْهِيَّةُ فِي هَذِهِ الْمَسْأَلَةِ',
-    arabicSubtext: 'Pada Mudhari’ wazan تَفَعَّلَ (يَتَفَعَّلُ), huruf ‘Ain Fi’il tetap berharakat Fathah, bukan Kasrah!',
+    arabicSubtext: 'Periksa harakat huruf ‘Ain Fi’il pada Fi’il Mudhari’ wazan تَفَعَّلَ!',
     options: [
       { id: 'correct', textAr: 'تَتَعَدَّدُ', textSub: 'Pola Mudhari’ تَتَفَعَّلُ (‘Ain Fi’il berharakat Fathah)' },
       { id: 'w1', textAr: 'تَتَعَدُّدُ', textSub: 'Dhammah hanya untuk Mashdar' },
@@ -301,7 +301,7 @@ export const R1_MAZID2_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan harakat Fi’il Amr dari تَبَرَّكَ berikut:',
     arabicHighlight: 'يَا أَخِي، تَبَرِّكْ بِالدُّعَاءِ عِنْدَ نُزُولِ الْمَطَرِ!',
-    arabicSubtext: 'Fi’il Amr wazan تَفَعَّلَ dibentuk dari Mudhari’ يَتَبَرَّكُ sehingga ‘Ain Fi’il berharakat Fathah (تَفَعَّلْ), bukan Kasrah!',
+    arabicSubtext: 'Periksa harakat ‘Ain Fi’il pada Fi’il Amr wazan تَفَعَّلَ!',
     options: [
       { id: 'correct', textAr: 'تَبَرَّكْ', textSub: 'Fi’il Amr wazan تَفَعَّلْ (Ra’ bertasydid Fathah)' },
       { id: 'w1', textAr: 'تَبَرُّكْ', textSub: 'Dhammah tidak ada pada Fi’il Amr' },
@@ -317,7 +317,7 @@ export const R1_MAZID2_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     sectionNumber: 5,
     promptId: 'Perbaiki kesalahan penulisan Isim Fa’il dari تَوَضَّأَ berikut:',
     arabicHighlight: 'نَامَ الرَّجُلُ وَهُوَ مُتَوَضَّئٌ عَلَى طَهَارَةٍ',
-    arabicSubtext: 'Isim Fa’il berpola مُتَفَعِّلٌ: huruf ‘Ain Fi’il (ضّ) harus berharakat Kasrah!',
+    arabicSubtext: 'Periksa harakat huruf ‘Ain Fi’il pada Isim Fa’il wazan تَفَعَّلَ!',
     options: [
       { id: 'correct', textAr: 'مُتَوَضِّئٌ', textSub: 'Kasrah pada ضِّ sehingga berarti orang yang berwudhu' },
       { id: 'w1', textAr: 'مُتَوَضَّأٌ', textSub: 'Fathah adalah Isim Maf’ul / Isim Makan' },
@@ -375,7 +375,7 @@ export const R1_MAZID2_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
       { id: 'w3', textAr: 'الْغَزِيرِ', textSub: 'Na’at / Sifat' },
     ],
     correctOptionId: 'correct',
-    explanation: 'تَأَخَّرَ adalah Fi’il Madhi yang diawali Ta’ tambahan dan Tasydid pada ‘Ain Fi’il (وazan تَفَعَّلَ).',
+    explanation: 'تَأَخَّرَ adalah Fi’il Madhi yang diawali Ta’ tambahan dan Tasydid pada ‘Ain Fi’il (wazan تَفَعَّلَ).',
   },
   {
     id: 'r1m2b1-s6-4',

@@ -153,9 +153,23 @@ async function main() {
     );
   }
 
+  const normalizedUrl = (() => {
+    try {
+      const parsed = new URL(databaseUrl);
+      if (!['localhost', '127.0.0.1', '::1'].includes(parsed.hostname)) {
+        const mode = parsed.searchParams.get('sslmode');
+        if (!mode || ['require', 'prefer', 'verify-ca'].includes(mode)) {
+          parsed.searchParams.set('sslmode', 'verify-full');
+        }
+      }
+      return parsed.toString();
+    } catch {
+      return databaseUrl;
+    }
+  })();
+
   const pool = new Pool({
-    connectionString: databaseUrl,
-    ssl: { rejectUnauthorized: false },
+    connectionString: normalizedUrl,
     max: 1,
   });
 

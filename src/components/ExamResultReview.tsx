@@ -137,7 +137,7 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
             )}
           </div>
 
-          <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
             {title}:{' '}
             <span
               className={`tabular-nums ${
@@ -147,7 +147,7 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
               {score}
             </span>
             <span className="text-base font-medium text-slate-500"> / 100</span>
-          </h3>
+          </h2>
 
           <p className="text-xs sm:text-sm text-slate-600">
             Jawaban benar:{' '}
@@ -355,7 +355,11 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
 
                   <div className="text-sm font-medium text-slate-800">
                     <div>{item.promptId}</div>
-                    <div className="font-arabic text-xl sm:text-2xl text-slate-900 mt-1.5 leading-relaxed">
+                    <div
+                      dir="rtl"
+                      lang="ar"
+                      className="font-arabic text-xl sm:text-2xl text-slate-900 mt-1.5 text-right"
+                    >
                       {item.arabicHighlight}
                     </div>
                     {item.arabicSubtext && (
@@ -401,14 +405,21 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                               </span>
                               <div className="min-w-0">
                                 <div
-                                  className={`font-semibold leading-snug ${
+                                  dir={hasArabicText(opt.textAr) ? 'auto' : undefined}
+                                  lang={hasArabicText(opt.textAr) ? 'ar' : undefined}
+                                  className={`font-semibold ${
                                     hasArabicText(opt.textAr)
                                       ? 'font-arabic text-lg'
-                                      : 'text-xs sm:text-sm'
+                                      : 'text-xs sm:text-sm leading-snug'
                                   }`}
                                 >
                                   {opt.textAr}
                                 </div>
+                                {opt.displaySub && (
+                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                    {opt.displaySub}
+                                  </div>
+                                )}
                               </div>
                             </div>
 

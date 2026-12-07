@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 
 export interface SuccessToastProps {
@@ -17,11 +17,14 @@ export const SuccessToast: React.FC<SuccessToastProps> = ({
   onClose,
   durationMs = 5500,
 }) => {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!message) return;
-    const timer = window.setTimeout(onClose, durationMs);
+    const timer = window.setTimeout(() => onCloseRef.current(), durationMs);
     return () => window.clearTimeout(timer);
-  }, [message, durationMs, onClose]);
+  }, [message, durationMs]);
 
   if (!message) return null;
 

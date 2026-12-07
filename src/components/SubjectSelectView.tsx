@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BookOpen,
   BookOpenCheck,
-  Clock,
   GraduationCap,
   KeyRound,
   Lock,
@@ -83,6 +82,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
               type="button"
               onClick={onOpenAccountModal}
               title="Ganti Password"
+              aria-label="Ganti Password"
               className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <KeyRound className="w-3.5 h-3.5" />
@@ -154,7 +154,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                       ) : isShorof ? (
                         <BookOpenCheck className="w-5 h-5" />
                       ) : (
-                        <Clock className="w-5 h-5" />
+                        <BookOpen className="w-5 h-5" />
                       )}
                     </div>
 
@@ -175,7 +175,11 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                     <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
                       Bagian {subj.label}
                     </h2>
-                    <span className="font-arabic text-xl text-slate-500" dir="rtl">
+                    <span
+                      className="font-arabic text-xl text-slate-500"
+                      dir="rtl"
+                      lang="ar"
+                    >
                       {subj.arabicTitle}
                     </span>
                   </div>

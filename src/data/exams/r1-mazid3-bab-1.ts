@@ -19,7 +19,7 @@ export const R1_MAZID3_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
       { id: 'w3', textAr: 'اِسْتِفْتَاحًا' },
     ],
     correctOptionId: 'correct',
-    explanation: 'Subjek الْـمُجَاهِدُ dalam kalimat lampau memakai Fi’il Madhi wazan اِسْتَفْعَلَ: اِسْتَفْتَحَ.',
+    explanation: 'Subjek الْمُجَاهِدُ dalam kalimat lampau memakai Fi’il Madhi wazan اِسْتَفْعَلَ: اِسْتَفْتَحَ.',
   },
   {
     id: 'r1m3b1-s4-2',

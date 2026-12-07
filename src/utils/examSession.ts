@@ -5,6 +5,7 @@ import {
   type Student,
 } from '../data/students';
 import type { QuizQuestion } from './quizGenerator';
+import type { ResetAttemptsParams } from './attemptFilter';
 
 const EXAM_DRAFT_PREFIX = 'albarkah_shorof_exam_draft_v2';
 
@@ -44,11 +45,15 @@ export function buildExamUrl(params: {
 export function buildReviewUrl(params: {
   attemptId: string;
   studentId?: string | null;
+  returnSection?: string | null;
 }): string {
   const search = new URLSearchParams();
   search.set('id', params.attemptId);
   if (params.studentId) {
     search.set('student', params.studentId);
+  }
+  if (params.returnSection) {
+    search.set('from', params.returnSection);
   }
   return `/jawaban.html?${search.toString()}`;
 }
@@ -110,23 +115,15 @@ function getDraftKey(
   babId: string,
   sectionNumber: number | null
 ): string {
-  return `${EXAM_DRAFT_PREFIX}:${studentId}:${babId}:${sectionNumber ?? 'full'}`;
+  return `${EXAM_DRAFT_PREFIX}:${encodeURIComponent(studentId)}:${encodeURIComponent(babId)}:${sectionNumber ?? 'full'}`;
 }
 
 function isDraftCompatible(questions: QuizQuestion[]): boolean {
-  const majhulPattern = /majhul|مجهول|مَجْهُول|kata kerja pasif/i;
+  const legacyMajhulIdPattern = /^s[123]-.*majhul/i;
   for (const q of questions) {
-    const combined = [
-      q.id,
-      q.promptId,
-      q.arabicHighlight,
-      q.arabicSubtext,
-      q.explanation,
-      ...(q.options || []).flatMap((o) => [o.textAr, o.textSub || '']),
-    ].join(' ');
-    if (majhulPattern.test(combined)) return false;
-    const textArs = (q.options || []).map((o) => o.textAr);
-    if (new Set(textArs).size !== textArs.length) return false;
+    if (legacyMajhulIdPattern.test(q.id || '')) return false;
+    const optionKeys = (q.options || []).map((o) => `${o.textAr}||${o.displaySub || ''}`);
+    if (new Set(optionKeys).size !== optionKeys.length) return false;
   }
   return true;
 }
@@ -181,8 +178,6 @@ export function clearExamDraft(
   }
 }
 
-import type { ResetAttemptsParams } from './attemptFilter';
-
 export function clearLocalExamDrafts(params: ResetAttemptsParams): void {
   try {
     const prefix = `${EXAM_DRAFT_PREFIX}:`;
@@ -195,7 +190,11 @@ export function clearLocalExamDrafts(params: ResetAttemptsParams): void {
       const key = localStorage.key(i);
       if (!key || !key.startsWith(prefix)) continue;
       const rest = key.slice(prefix.length);
-      const [keyStudentId, keyBabId, keySection] = rest.split(':');
+      const parts = rest.split(':');
+      if (parts.length !== 3) continue;
+      const keyStudentId = decodeURIComponent(parts[0]);
+      const keyBabId = decodeURIComponent(parts[1]);
+      const keySection = parts[2];
       if (!keyStudentId || !keyBabId || !keySection) continue;
 
       if (params.studentId && params.studentId !== 'all' && keyStudentId !== params.studentId) {

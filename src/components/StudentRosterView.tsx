@@ -1,19 +1,19 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Search,
   Download,
   UserPlus,
-  Check,
   ArrowLeftRight,
   KeyRound,
   RotateCcw,
 } from 'lucide-react';
 import {
+  NahwuScoreRecord,
   Student,
   StudentClass,
   StudentGender,
   QuizAttempt,
-  SetoranRecord,
 } from '../data/students';
 import { StudentPasswordMap } from '../utils/auth';
 import {
@@ -24,44 +24,74 @@ import {
   type ResetAttemptsParams,
 } from '../utils/attemptFilter';
 import { ALL_SHOROF_BABS } from '../data/shorofData';
+import { computeNahwuGradeSummary, formatNahwuNumber } from '../utils/nahwuGrades';
+import { downloadCsv } from '../utils/csv';
 import { ResetConfirmModal } from './ResetConfirmModal';
 import { SuccessToast } from './SuccessToast';
 
 interface StudentRosterViewProps {
   students: Student[];
   attempts: QuizAttempt[];
+  nahwuScoresMap?: Record<string, NahwuScoreRecord>;
   subject?: 'shorof' | 'nahwu';
-  onAddStudent: (newStudent: Omit<Student, 'id'>) => void;
+  selectedClass?: StudentClass;
+  selectedGender?: 'Semua' | StudentGender;
+  onChangeClass?: (kelas: StudentClass) => void;
+  onAddStudent: (newStudent: Omit<Student, 'id'>) => Promise<string | null>;
   onUpdateStudentGroup: (
     studentId: string,
     kelas: StudentClass,
     gender: StudentGender
-  ) => void;
+  ) => Promise<string | null>;
   studentPasswords?: StudentPasswordMap;
-  onResetStudentPassword?: (studentId: string) => Promise<unknown>;
+  onResetStudentPassword?: (studentId: string) => Promise<string | null>;
   onResetStudentAttempts?: (params: ResetAttemptsParams) => Promise<string | null>;
 }
 
 export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
   students,
   attempts,
+  nahwuScoresMap = {},
   subject = 'shorof',
+  selectedClass: controlledClass,
+  selectedGender: controlledGender,
+  onChangeClass,
   onAddStudent,
   onUpdateStudentGroup,
   studentPasswords = {},
   onResetStudentPassword,
   onResetStudentAttempts,
 }) => {
-  const [selectedClass, setSelectedClass] = useState<StudentClass>('Reguler 1');
+  const [selectedClass, setSelectedClass] = useState<StudentClass>(
+    controlledClass ?? 'Reguler 1'
+  );
   const [genderFilter, setGenderFilter] = useState<'Split' | StudentGender>('Split');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+
+  // Sync with parent cohort selector when changed
+  useEffect(() => {
+    if (controlledClass) {
+      setSelectedClass(controlledClass);
+    }
+  }, [controlledClass]);
+
+  useEffect(() => {
+    if (controlledGender === undefined) return;
+    setGenderFilter(controlledGender === 'Semua' ? 'Split' : controlledGender);
+  }, [controlledGender]);
 
   // New student form state
   const [newName, setNewName] = useState('');
   const [newKelas, setNewKelas] = useState<StudentClass>('Reguler 1');
   const [newGender, setNewGender] = useState<StudentGender>('Ikhwan');
   const [newKota, setNewKota] = useState('');
+  const [addingStudent, setAddingStudent] = useState(false);
+
+  // Action feedback state
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [toastTitle, setToastTitle] = useState('Berhasil');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Reset confirmation popup state
   const [pendingResetStudent, setPendingResetStudent] = useState<{
@@ -72,12 +102,22 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
   const [modalQuestionType, setModalQuestionType] = useState<QuestionTypeFilter>('all');
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
-  const [resetSuccessText, setResetSuccessText] = useState<string | null>(null);
+
+  // Pre-group attempts by studentId once (O(N))
+  const attemptsByStudent = useMemo(() => {
+    const map = new Map<string, QuizAttempt[]>();
+    attempts.forEach((a) => {
+      const list = map.get(a.studentId);
+      if (list) list.push(a);
+      else map.set(a.studentId, [a]);
+    });
+    return map;
+  }, [attempts]);
 
   const pendingStudentAttempts = useMemo(() => {
     if (!pendingResetStudent) return [];
-    return attempts.filter((a) => a.studentId === pendingResetStudent.student.id);
-  }, [attempts, pendingResetStudent]);
+    return attemptsByStudent.get(pendingResetStudent.student.id) || [];
+  }, [attemptsByStudent, pendingResetStudent]);
 
   const modalBabOptions = useMemo(() => {
     const counts = new Map<string, { kode: string; count: number }>();
@@ -126,7 +166,6 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
     if (!onResetStudentAttempts || !pendingResetStudent || !activeModalResetParams) return;
     setResetLoading(true);
     setResetError(null);
-    setResetSuccessText(null);
     const err = await onResetStudentAttempts(activeModalResetParams);
     setResetLoading(false);
     if (err) {
@@ -140,20 +179,22 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
     const typeLabel =
       modalQuestionTypeOptions.find((o) => o.value === modalQuestionType)?.shortLabel ||
       'Semua Jenis Soal';
-    setResetSuccessText(
+    setToastTitle('Reset Soal Berhasil');
+    setToastMessage(
       `Pengerjaan soal (${babLabel} · ${typeLabel}, ${modalMatchingCount} sesi) milik ${pendingResetStudent.student.name} berhasil direset.`
     );
     setPendingResetStudent(null);
   };
 
   const classStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return students.filter((s) => {
-      const matchClass = s.kelas === selectedClass;
-      const matchSearch =
-        !searchQuery.trim() ||
-        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.kota.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchClass && matchSearch;
+      if (s.kelas !== selectedClass) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.kota.toLowerCase().includes(q)
+      );
     });
   }, [students, selectedClass, searchQuery]);
 
@@ -168,7 +209,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
   );
 
   const getStudentStats = (studentId: string) => {
-    const stAttempts = attempts.filter((a) => a.studentId === studentId);
+    const stAttempts = attemptsByStudent.get(studentId) || [];
     const avgScore =
       stAttempts.length > 0
         ? Math.round(
@@ -182,47 +223,137 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
   };
 
   const handleExportCSV = () => {
+    const exportList =
+      genderFilter === 'Ikhwan'
+        ? ikhwanStudents
+        : genderFilter === 'Akhwat'
+        ? akhwatStudents
+        : classStudents;
+
+    if (subject === 'nahwu') {
+      const headers = [
+        'Nama Siswa',
+        'Kelas',
+        'Kelompok (Ikhwan/Akhwat)',
+        'Kota',
+        'UTS (30)',
+        'UAS (40)',
+        'Tugas (10)',
+        'Total Kuis (20)',
+        'Nilai Akhir Nahwu',
+      ];
+      const rows = exportList.map((s) => {
+        const n = computeNahwuGradeSummary(nahwuScoresMap[s.id]);
+        return [
+          s.name,
+          s.kelas,
+          s.gender,
+          s.kota,
+          n.utsScore ?? '-',
+          n.uasScore ?? '-',
+          n.tugasScore ?? '-',
+          n.quizTotal ?? '-',
+          n.finalScore !== null ? formatNahwuNumber(n.finalScore) : '-',
+        ];
+      });
+      downloadCsv(
+        `Rekap_Nahwu_${selectedClass.replace(/\s+/g, '_')}.csv`,
+        headers,
+        rows
+      );
+      return;
+    }
+
     const headers = [
       'Nama Siswa',
       'Kelas',
       'Kelompok (Ikhwan/Akhwat)',
       'Kota',
-      'Jumlah Latihan',
+      'Jumlah Sesi Ujian',
       'Rata-rata Skor',
     ];
-    const rows = students.map((s) => {
+    const rows = exportList.map((s) => {
       const stats = getStudentStats(s.id);
       return [
-        `"${s.name}"`,
-        `"${s.kelas}"`,
-        `"${s.gender}"`,
-        `"${s.kota}"`,
+        s.name,
+        s.kelas,
+        s.gender,
+        s.kota,
         stats.attemptCount,
-        stats.avgScore !== null ? `${stats.avgScore}` : '-',
-      ].join(',');
+        stats.avgScore !== null ? stats.avgScore : '-',
+      ];
     });
-    const csvContent = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Rekap_Shorof_${selectedClass.replace(/\s+/g, '_')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(
+      `Rekap_Shorof_${selectedClass.replace(/\s+/g, '_')}.csv`,
+      headers,
+      rows
+    );
   };
 
-  const handleCreateStudent = (e: React.FormEvent) => {
+  const handleCreateStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim()) return;
-    onAddStudent({
+    if (!newName.trim() || addingStudent) return;
+    setActionError(null);
+    setAddingStudent(true);
+    const err = await onAddStudent({
       name: newName.trim(),
       kelas: newKelas,
       gender: newGender,
       kota: newKota.trim() || 'Indonesia',
     });
+    setAddingStudent(false);
+    if (err) {
+      setActionError(err);
+      return;
+    }
+    setToastTitle('Siswa Ditambahkan');
+    setToastMessage(`${newName.trim()} (${newKelas} · ${newGender}) berhasil ditambahkan.`);
     setNewName('');
     setNewKota('');
     setShowAddForm(false);
+  };
+
+  const handleSwapGender = async (st: Student) => {
+    const nextGender: StudentGender = st.gender === 'Ikhwan' ? 'Akhwat' : 'Ikhwan';
+    if (
+      !window.confirm(
+        `Pindahkan ${st.name} dari kelompok ${st.gender} ke kelompok ${nextGender}?`
+      )
+    ) {
+      return;
+    }
+    setActionError(null);
+    const err = await onUpdateStudentGroup(st.id, st.kelas, nextGender);
+    if (err) {
+      setActionError(err);
+      return;
+    }
+    setToastTitle('Kelompok Diperbarui');
+    setToastMessage(`${st.name} dipindahkan ke kelompok ${nextGender}.`);
+  };
+
+  const handleResetPassword = async (st: Student) => {
+    if (!onResetStudentPassword) return;
+    if (
+      !window.confirm(
+        `Reset password untuk ${st.name}? Siswa perlu membuat password baru saat login berikutnya.`
+      )
+    ) {
+      return;
+    }
+    setActionError(null);
+    const err = await onResetStudentPassword(st.id);
+    if (err) {
+      setActionError(err);
+      return;
+    }
+    setToastTitle('Password Direset');
+    setToastMessage(`Password akun ${st.name} berhasil direset.`);
+  };
+
+  const handleSelectClassTab = (cls: StudentClass) => {
+    setSelectedClass(cls);
+    onChangeClass?.(cls);
   };
 
   const renderGroupCard = (title: string, groupGender: StudentGender, list: Student[]) => (
@@ -250,15 +381,22 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
               <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
                 <th className="py-3 px-4 w-10 tabular-nums">No</th>
                 <th className="py-3 px-4">Nama Siswa</th>
-                <th className="py-3 px-4"></th>
-                <th className="py-3 px-4 text-right">Nilai Kuis</th>
+                <th className="py-3 px-4 text-right">
+                  {subject === 'nahwu' ? 'Nilai Nahwu' : 'Nilai Kuis'}
+                </th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs">
               {list.map((st, idx) => {
                 const stats = getStudentStats(st.id);
+                const nahwuSummary =
+                  subject === 'nahwu'
+                    ? computeNahwuGradeSummary(nahwuScoresMap[st.id])
+                    : null;
                 const hasPassword = Boolean(studentPasswords[st.id]);
+                const isDemo = st.id.startsWith('demo-');
+                const nextGender = st.gender === 'Ikhwan' ? 'Akhwat' : 'Ikhwan';
                 return (
                   <tr
                     key={st.id}
@@ -272,6 +410,11 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                         <span className="font-semibold text-slate-900 text-sm">
                           {st.name}
                         </span>
+                        {isDemo && (
+                          <span className="text-[9px] font-bold tracking-wide px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                            DEMO
+                          </span>
+                        )}
                         <span
                           className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
                             hasPassword
@@ -284,8 +427,10 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                       </div>
                       {(st.kota || st.catatan) && (
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
-                          {st.kota && <span>{st.kota}</span>}
-                          {st.kota && st.catatan && <span aria-hidden="true">·</span>}
+                          {st.kota && st.kota !== '-' && <span>{st.kota}</span>}
+                          {st.kota && st.kota !== '-' && st.catatan && (
+                            <span aria-hidden="true">·</span>
+                          )}
                           {st.catatan && (
                             <span className="text-slate-600">{st.catatan}</span>
                           )}
@@ -293,10 +438,25 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                       )}
                     </td>
                     <td className="py-3 px-4 text-right tabular-nums">
-                      {stats.avgScore !== null ? (
+                      {subject === 'nahwu' ? (
+                        st.kelas !== 'Reguler 1' ? (
+                          <span className="text-slate-400">Segera hadir</span>
+                        ) : nahwuSummary && nahwuSummary.finalScore !== null ? (
+                          <div>
+                            <span className="font-bold text-slate-900 text-sm">
+                              {formatNahwuNumber(nahwuSummary.finalScore)}
+                            </span>
+                            <div className="text-[11px] text-slate-500">
+                              {nahwuSummary.isComplete ? 'Lengkap' : 'Sementara'}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">Belum dinilai</span>
+                        )
+                      ) : stats.avgScore !== null ? (
                         <div>
                           <span className="font-bold text-slate-900 text-sm">
-                            {stats.avgScore}%
+                            {stats.avgScore}
                           </span>
                           <div className="text-[11px] text-slate-500">
                             {stats.attemptCount} sesi
@@ -321,6 +481,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                               });
                             }}
                             title="Reset pengerjaan soal siswa"
+                            aria-label={`Reset pengerjaan soal ${st.name}`}
                             className="p-2 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -329,16 +490,9 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                         {hasPassword && onResetStudentPassword && (
                           <button
                             type="button"
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  `Reset password untuk ${st.name}? Siswa perlu membuat password baru saat login berikutnya.`
-                                )
-                              ) {
-                                void onResetStudentPassword(st.id);
-                              }
-                            }}
+                            onClick={() => void handleResetPassword(st)}
                             title="Reset password siswa"
+                            aria-label={`Reset password ${st.name}`}
                             className="p-2 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition-colors"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
@@ -346,16 +500,9 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                         )}
                         <button
                           type="button"
-                          onClick={() =>
-                            onUpdateStudentGroup(
-                              st.id,
-                              st.kelas,
-                              st.gender === 'Ikhwan' ? 'Akhwat' : 'Ikhwan'
-                            )
-                          }
-                          title={`Pindahkan ke ${
-                            st.gender === 'Ikhwan' ? 'Akhwat' : 'Ikhwan'
-                          }`}
+                          onClick={() => void handleSwapGender(st)}
+                          title={`Pindahkan ke ${nextGender}`}
+                          aria-label={`Pindahkan ${st.name} ke ${nextGender}`}
                           className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                         >
                           <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -382,9 +529,10 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
           <strong>Data Siswa &amp; Akun Terpadu:</strong> Daftar siswa, kelas, kelompok, dan password akun berlaku bersama untuk Bagian <strong>Shorof</strong> dan <strong>Nahwu</strong>.
         </span>
         <span className="text-[11px] font-semibold text-slate-500">
-          Statistik nilai di tabel ini menampilkan riwayat {subject === 'nahwu' ? 'Nahwu' : 'Shorof'}
+          Statistik nilai di tabel ini menampilkan data {subject === 'nahwu' ? 'Nahwu' : 'Shorof'}
         </span>
       </div>
+
       {/* Control Toolbar: Separation of Reguler 1 vs Reguler 2 and Ikhwan vs Akhwat */}
       <div className="bg-white border border-slate-200 rounded-xl p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -394,7 +542,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
             <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
               <button
                 type="button"
-                onClick={() => setSelectedClass('Reguler 1')}
+                onClick={() => handleSelectClassTab('Reguler 1')}
                 className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   selectedClass === 'Reguler 1'
                     ? 'bg-slate-900 text-white shadow-xs'
@@ -405,7 +553,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedClass('Reguler 2')}
+                onClick={() => handleSelectClassTab('Reguler 2')}
                 className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   selectedClass === 'Reguler 2'
                     ? 'bg-slate-900 text-white shadow-xs'
@@ -460,6 +608,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Cari nama atau asal kota"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama atau asal kota..."
@@ -469,7 +618,10 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
 
             <button
               type="button"
-              onClick={() => setShowAddForm((prev) => !prev)}
+              onClick={() => {
+                setShowAddForm((prev) => !prev);
+                setActionError(null);
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -494,10 +646,14 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
             className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
           >
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label
+                htmlFor="roster-new-name"
+                className="block text-xs font-medium text-slate-600 mb-1"
+              >
                 Nama Lengkap Siswa
               </label>
               <input
+                id="roster-new-name"
                 type="text"
                 required
                 value={newName}
@@ -507,10 +663,14 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label
+                htmlFor="roster-new-city"
+                className="block text-xs font-medium text-slate-600 mb-1"
+              >
                 Asal Kota
               </label>
               <input
+                id="roster-new-city"
                 type="text"
                 value={newKota}
                 onChange={(e) => setNewKota(e.target.value)}
@@ -519,10 +679,14 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label
+                htmlFor="roster-new-class"
+                className="block text-xs font-medium text-slate-600 mb-1"
+              >
                 Kelas
               </label>
               <select
+                id="roster-new-class"
                 value={newKelas}
                 onChange={(e) => setNewKelas(e.target.value as StudentClass)}
                 className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
@@ -532,10 +696,14 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label
+                htmlFor="roster-new-gender"
+                className="block text-xs font-medium text-slate-600 mb-1"
+              >
                 Kelompok
               </label>
               <select
+                id="roster-new-gender"
                 value={newGender}
                 onChange={(e) => setNewGender(e.target.value as StudentGender)}
                 className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
@@ -547,28 +715,29 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="w-full py-2 px-4 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                disabled={addingStudent || !newName.trim()}
+                className="w-full py-2 px-4 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
-                Simpan Siswa
+                {addingStudent ? 'Menyimpan...' : 'Simpan Siswa'}
               </button>
             </div>
           </form>
         )}
       </div>
 
-      {resetSuccessText && (
+      {actionError && (
         <div
-          role="status"
-          className="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between gap-3"
+          role="alert"
+          className="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2 font-medium">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{resetSuccessText}</span>
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{actionError}</span>
           </div>
           <button
             type="button"
-            onClick={() => setResetSuccessText(null)}
-            className="text-emerald-700 hover:text-emerald-900 font-semibold shrink-0"
+            onClick={() => setActionError(null)}
+            className="text-rose-700 hover:text-rose-900 font-semibold shrink-0"
           >
             Tutup
           </button>
@@ -684,9 +853,9 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
       </ResetConfirmModal>
 
       <SuccessToast
-        title="Reset Soal Berhasil"
-        message={resetSuccessText}
-        onClose={() => setResetSuccessText(null)}
+        title={toastTitle}
+        message={toastMessage}
+        onClose={() => setToastMessage(null)}
       />
     </div>
   );

@@ -67,7 +67,7 @@ export const R1_MAZID2_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
       { id: 'w3', textAr: 'تَنَافُسًا' },
     ],
     correctOptionId: 'correct',
-    explanation: 'Subjek الْـمُؤْمِنُ menggunakan Fi’il Mudhari’ wazan يَتَفَاعَلُ: يَتَنَافَسُ.',
+    explanation: 'Subjek الْمُؤْمِنُ menggunakan Fi’il Mudhari’ wazan يَتَفَاعَلُ: يَتَنَافَسُ.',
   },
   {
     id: 'r1m2b2-s4-5',

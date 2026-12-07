@@ -1,4 +1,4 @@
-import type { AdminAccountMeta, AdminScope } from './auth';
+import type { AdminScope } from './auth';
 
 export interface VerifiedAdminInfo {
   username: string;
@@ -6,25 +6,47 @@ export interface VerifiedAdminInfo {
   scope: AdminScope;
 }
 
+export interface CredentialRequestResult {
+  error: string | null;
+  token: string | null;
+}
+
 export async function requestStudentCredential(
   action: 'register' | 'login' | 'change' | 'reset' | 'change-admin-password',
   studentId: string,
   values: { password?: string; newPassword?: string; adminUsername?: string; adminToken?: string } = {}
-): Promise<string | null> {
+): Promise<CredentialRequestResult> {
   try {
+    const { adminToken, ...bodyValues } = values;
     const response = await fetch('/api/student-auth', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
-        ...(values.adminToken ? { Authorization: `Bearer ${values.adminToken}` } : {}),
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
       },
-      body: JSON.stringify({ action, studentId, ...values }),
+      body: JSON.stringify({
+        action,
+        ...(studentId ? { studentId } : {}),
+        ...bodyValues,
+      }),
     });
-    if (response.ok) return null;
     const result = await response.json().catch(() => null);
-    return result?.error || 'Layanan akun siswa sedang bermasalah. Silakan coba lagi.';
+    if (response.ok) {
+      return {
+        error: null,
+        token: typeof result?.token === 'string' ? result.token : null,
+      };
+    }
+    return {
+      error: result?.error || 'Layanan akun siswa sedang bermasalah. Silakan coba lagi.',
+      token: null,
+    };
   } catch {
-    return 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.';
+    return {
+      error: 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.',
+      token: null,
+    };
   }
 }
 
@@ -35,6 +57,7 @@ export async function verifySuperadmin(
   try {
     const response = await fetch('/api/student-auth?action=admin-login', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     });
@@ -61,29 +84,43 @@ export async function verifySuperadmin(
   }
 }
 
-export async function loadStudentCredentialStatus(): Promise<Record<string, boolean>> {
-  const response = await fetch('/api/student-auth', { cache: 'no-store' });
+export async function logoutSession(): Promise<void> {
+  try {
+    await fetch('/api/student-auth', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'logout' }),
+    });
+  } catch {
+    // Best-effort cookie clear
+  }
+}
+
+export async function checkStudentHasPassword(studentId: string): Promise<boolean> {
+  const response = await fetch(
+    `/api/student-auth?action=status&studentId=${encodeURIComponent(studentId)}`,
+    { cache: 'no-store', credentials: 'same-origin' }
+  );
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new Error(result?.error || 'Gagal memeriksa status akun siswa.');
+  }
+  const result = await response.json();
+  return Boolean(result?.hasPassword);
+}
+
+export async function loadStudentCredentialStatus(
+  adminToken?: string | null
+): Promise<Record<string, boolean>> {
+  const response = await fetch('/api/student-auth', {
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: {
+      ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+    },
+  });
   if (!response.ok) throw new Error('Gagal memuat status akun siswa.');
   const result = await response.json();
   return Object.fromEntries(result.activeStudentIds.map((id: string) => [id, true]));
-}
-
-export async function loadSuperadminUsername(): Promise<string> {
-  const response = await fetch('/api/student-auth?action=admin', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Gagal memuat akun admin.');
-  const result = await response.json();
-  return result.username;
-}
-
-export async function loadAdminAccounts(): Promise<{
-  username: string;
-  admins: Pick<AdminAccountMeta, 'username' | 'displayName' | 'scope'>[];
-}> {
-  const response = await fetch('/api/student-auth?action=admin', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Gagal memuat akun admin.');
-  const result = await response.json();
-  return {
-    username: result.username,
-    admins: Array.isArray(result.admins) ? result.admins : [],
-  };
 }

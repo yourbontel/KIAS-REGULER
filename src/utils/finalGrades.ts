@@ -4,8 +4,8 @@ import {
   QuizAttempt,
   Student,
 } from '../data/students';
-import { getBabsForClass } from '../data/shorofData';
 import { summarizeBabAttempts } from './babScores';
+import { getActiveSemesterBabs, type ExamAccessConfig } from './examAccess';
 
 export const GRADE_WEIGHTS = {
   WEB: 0.5,
@@ -39,12 +39,13 @@ export function formatGradeNumber(value: number | null | undefined): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-/** Hitung rata-rata nilai terbaik Ujian Website dari Bab yang sudah selesai penuh oleh siswa. */
+/** Hitung rata-rata nilai terbaik Ujian Website dari Bab aktif Semester 1 yang sudah selesai penuh oleh siswa. */
 export function computeStudentWebAverage(
   student: Student,
-  studentAttempts: QuizAttempt[]
+  studentAttempts: QuizAttempt[],
+  examAccess?: ExamAccessConfig
 ): number | null {
-  const classBabs = getBabsForClass(student.kelas);
+  const classBabs = getActiveSemesterBabs(examAccess, student.kelas);
   let total = 0;
   let completedCount = 0;
   for (const bab of classBabs) {
@@ -85,12 +86,9 @@ export function computeFinalGradeSummary(
   const hasAny = webScore !== null || utsScore !== null || uasScore !== null;
   const isComplete = webScore !== null && utsScore !== null && uasScore !== null;
 
+  // Sum rounded weighted components so displayed breakdown always equals finalScore exactly
   const finalScore = hasAny
-    ? roundOneDecimal(
-        (webScore ?? 0) * GRADE_WEIGHTS.WEB +
-          (utsScore ?? 0) * GRADE_WEIGHTS.UTS +
-          (uasScore ?? 0) * GRADE_WEIGHTS.UAS
-      )
+    ? roundOneDecimal((webWeighted ?? 0) + (utsWeighted ?? 0) + (uasWeighted ?? 0))
     : null;
 
   return {

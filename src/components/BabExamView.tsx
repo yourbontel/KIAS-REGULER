@@ -5,7 +5,6 @@ import {
   BookOpenCheck,
   Check,
   ChevronDown,
-  Clock,
   Eye,
   Lock,
   Play,
@@ -16,7 +15,6 @@ import {
 import {
   PASSING_SCORE,
   QuizAttempt,
-  QuizAttemptReviewItem,
   Student,
   StudentClass,
   StudentGender,
@@ -32,7 +30,6 @@ import {
   DEFAULT_EXAM_ACCESS,
   type ExamAccessConfig,
   isBabOpen,
-  isSectionOpen,
   isExamSectionOpen,
   isBabWithinSemester1,
 } from '../utils/examAccess';
@@ -40,7 +37,13 @@ import { buildExamUrl, buildReviewUrl } from '../utils/examSession';
 
 const CLASS_OPTIONS: StudentClass[] = ['Reguler 1', 'Reguler 2'];
 
-const ClassDropdown = ({ value, onChange }: { value: StudentClass; onChange: (value: StudentClass) => void }) => {
+const ClassDropdown = ({
+  value,
+  onChange,
+}: {
+  value: StudentClass;
+  onChange: (value: StudentClass) => void;
+}) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -54,22 +57,52 @@ const ClassDropdown = ({ value, onChange }: { value: StudentClass; onChange: (va
 
   return (
     <div ref={containerRef} className="relative">
-      <button type="button" aria-label="Kelas" aria-haspopup="listbox" aria-expanded={open}
+      <button
+        type="button"
+        aria-label="Kelas"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+      >
         <span>{value}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? 'rotate-180 text-emerald-600' : ''}`} />
+        <ChevronDown
+          className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+            open ? 'rotate-180 text-emerald-600' : ''
+          }`}
+        />
       </button>
-      {open && <div role="listbox" aria-label="Pilih kelas" className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
-        {CLASS_OPTIONS.map((option) => {
-          const selected = option === value;
-          return <button key={option} type="button" role="option" aria-selected={selected}
-            onClick={() => { onChange(option); setOpen(false); }}
-            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${selected ? 'bg-emerald-50 font-semibold text-emerald-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
-            {option}{selected && <Check className="h-3.5 w-3.5 text-emerald-600" />}
-          </button>;
-        })}
-      </div>}
+      {open && (
+        <div
+          role="listbox"
+          aria-label="Pilih kelas"
+          className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10"
+        >
+          {CLASS_OPTIONS.map((option) => {
+            const selected = option === value;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(option);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                  selected
+                    ? 'bg-emerald-50 font-semibold text-emerald-800'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                {option}
+                {selected && <Check className="h-3.5 w-3.5 text-emerald-600" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
@@ -84,8 +117,6 @@ interface BabExamViewProps {
   onChangeGender: (g: StudentGender) => void;
   attempts: QuizAttempt[];
   examAccess?: ExamAccessConfig;
-  onSaveAttempt: (attempt: Omit<QuizAttempt, 'id' | 'timestamp'>) => void;
-  onLoadAttemptReview?: (attemptId: string) => Promise<QuizAttemptReviewItem[] | null>;
   lockedStudent?: Student;
   requestedBabId?: string | null;
   onClearRequestedBab?: () => void;
@@ -136,7 +167,10 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
 
   const activeClass: StudentClass = activeStudent?.kelas || filterClass;
   const activeBabs = useMemo(
-    () => getBabsForClass(activeClass).filter((bab) => isBabWithinSemester1(examAccess, activeClass, bab.id)),
+    () =>
+      getBabsForClass(activeClass).filter((bab) =>
+        isBabWithinSemester1(examAccess, activeClass, bab.id)
+      ),
     [activeClass, examAccess]
   );
 
@@ -153,7 +187,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
     return groups;
   }, [activeBabs]);
 
-  // Sync selected student in Superadmin mode if cohort changes
+  // Sync selected student in admin mode if cohort changes
   useEffect(() => {
     if (lockedStudent) return;
     if (
@@ -204,11 +238,23 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
     const targetUrl = buildReviewUrl({
       attemptId: attempt.id,
       studentId: !lockedStudent ? activeStudent?.id : null,
+      returnSection: 'practice',
     });
     window.location.assign(targetUrl);
   };
 
-  // Support launching a specific bab exam directly from another tab (e.g. Nilai Saya)
+  // Escape closes start-section verification modal
+  useEffect(() => {
+    if (!pendingStartSection) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingStartSection(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingStartSection]);
+
+  // Jump to a specific bab from another tab (e.g. Nilai Saya):
+  // Expand the 12-section picker instead of bypassing the 1-attempt verification modal.
   useEffect(() => {
     if (!requestedBabId) return;
     const targetBab =
@@ -216,43 +262,24 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
       ALL_SHOROF_BABS.find((b) => b.id === requestedBabId);
     if (targetBab) {
       if (targetBab.sectionedExam) {
-        const sections = [...ISTILAHI_SECTIONS, ...LUGHAWI_SECTIONS];
-        const nextSection = sections.find(
-            (section) =>
-              isExamSectionOpen(examAccess, activeClass, targetBab.id, section.number) &&
-            !attempts.some(
-              (attempt) =>
-                attempt.studentId === activeStudent?.id &&
-                attempt.babId === targetBab.id && attempt.sectionNumber === section.number
-            )
-        );
-
-        if (nextSection) {
-          startExamForBab(targetBab, nextSection.number);
-        } else {
-          setOpenSectionDropdown(targetBab.id);
-        }
-      } else {
+        setOpenSectionDropdown(targetBab.id);
+        window.requestAnimationFrame(() => {
+          document
+            .getElementById(`bab-card-${targetBab.id}`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      } else if (isExamSectionOpen(examAccess, activeClass, targetBab.id, null)) {
         startExamForBab(targetBab);
       }
     }
     onClearRequestedBab?.();
-  }, [
-    requestedBabId,
-    activeBabs,
-    activeClass,
-    attempts,
-    examAccess,
-    onClearRequestedBab,
-    activeStudent,
-  ]);
+  }, [requestedBabId, activeBabs, activeClass, examAccess, onClearRequestedBab]);
 
   const studentAttempts = useMemo(
     () => attempts.filter((a) => a.studentId === activeStudent?.id),
     [attempts, activeStudent]
   );
 
-  // Per-bab summary for the active student
   const babStatsMap = useMemo(() => {
     const map: Record<string, BabScoreSummary> = {};
     activeBabs.forEach((bab) => {
@@ -283,9 +310,6 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
     };
   }, [activeBabs, babStatsMap]);
 
-  // =========================================================================
-  // VIEW B: BAB LIST & SCORE OVERVIEW (MAIN LANDING FOR UJIAN PER BAB)
-  // =========================================================================
   return (
     <div className="space-y-8">
       {/* Top Student Context & Score Summary */}
@@ -303,7 +327,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>Kelompok {activeStudent?.gender}</span>
-                {activeStudent?.kota && (
+                {activeStudent?.kota && activeStudent.kota !== '-' && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span>{activeStudent.kota}</span>
@@ -318,7 +342,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-center">
                 <div className="text-[11px] text-slate-500">Bab Dikerjakan</div>
                 <div className="text-base font-bold text-slate-900 tabular-nums">
@@ -343,12 +367,12 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
           </div>
         </div>
 
-        {/* Superadmin-only Student Switcher */}
+        {/* Admin-only Student Switcher */}
         {!lockedStudent && (
           <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
-                Pilih Peserta Ujian (Superadmin)
+                Pilih Peserta Ujian (Admin)
               </h3>
               <span className="text-[11px] text-slate-500 tabular-nums">
                 {filteredGroupStudents.length} Siswa
@@ -405,7 +429,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
             </h3>
           </div>
           <span className="text-xs text-slate-500">
-            12 Bagian Soal: 6 Tashrif Istilahi (Transformasi, Reverse Tasrif, Deret Rumpang, Kontekstual, Koreksi Wazan, Ekstraksi) + 6 Tashrif Lughawi (Madhi, Dhamir, Deret, Mudhari', Deret, Amr)
+            12 Bagian Soal: 6 Tashrif Istilahi (Transformasi, Reverse Tasrif, Deret Rumpang, Kontekstual, Koreksi Wazan, Ekstraksi) + 6 Tashrif Lughawi (Madhi, Dhamir, Deret, Mudhari&apos;, Deret, Amr)
           </span>
         </div>
 
@@ -420,391 +444,411 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
           </div>
         ) : (
           groupedBabs.map((group) => (
-          <div key={group.kategori} className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-              <h4 className="text-sm font-bold text-slate-800">{group.kategori}</h4>
-              <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                {group.items.length} Bab
-              </span>
-            </div>
+            <div key={group.kategori} className="space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h4 className="text-sm font-bold text-slate-800">{group.kategori}</h4>
+                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  {group.items.length} Bab
+                </span>
+              </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {group.items.map((bab) => {
-                const stat: BabScoreSummary = babStatsMap[bab.id] ?? {
-                  attemptCount: 0,
-                  bestScore: null,
-                  latestScore: null,
-                  latestTime: null,
-                  passed: false,
-                  sectioned: false,
-                  completedSections: 0,
-                  totalSections: 0,
-                  sectionBest: {},
-                  sectionAttemptCount: {},
-                };
-                const hasAttempt = stat.attemptCount > 0;
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {group.items.map((bab) => {
+                  const stat: BabScoreSummary = babStatsMap[bab.id] ?? {
+                    attemptCount: 0,
+                    bestScore: null,
+                    latestScore: null,
+                    latestTime: null,
+                    passed: false,
+                    sectioned: false,
+                    completedSections: 0,
+                    totalSections: 0,
+                    sectionBest: {},
+                    sectionAttemptCount: {},
+                  };
+                  const hasAttempt = stat.attemptCount > 0;
 
-                // Bab dengan 12 Bagian yang dikerjakan satu per satu
-                if (bab.sectionedExam) {
-                  const perSection = bab.questionsPerSection ?? 2;
+                  // Bab dengan 12 Bagian yang dikerjakan satu per satu
+                  if (bab.sectionedExam) {
+                    const perSection = bab.questionsPerSection ?? 10;
+                    return (
+                      <div
+                        key={bab.id}
+                        id={`bab-card-${bab.id}`}
+                        className="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-xl p-5 space-y-5 scroll-mt-24"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="space-y-2 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                {bab.kode}
+                              </span>
+                              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                Dikerjakan per Bagian
+                              </span>
+                              {stat.bestScore !== null ? (
+                                <span
+                                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                                    stat.passed
+                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                                  }`}
+                                >
+                                  {stat.passed ? 'Lulus' : 'Belum Lulus'}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                                  {stat.completedSections === 0
+                                    ? 'Belum Ujian'
+                                    : `${stat.completedSections}/${stat.totalSections} Bagian selesai`}
+                                </span>
+                              )}
+                              {!isBabOpen(examAccess, bab.id) && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                  <Lock className="w-3 h-3" />
+                                  Akses Ditutup
+                                </span>
+                              )}
+                            </div>
+                            <div>
+                              <div
+                                dir="rtl"
+                                lang="ar"
+                                className="font-arabic text-2xl font-bold text-slate-900 text-right"
+                              >
+                                {bab.wazanAr}
+                              </div>
+                              <div className="text-xs font-semibold text-slate-700 mt-0.5">
+                                {bab.namaBab}
+                              </div>
+                              <div className="text-[11px] text-slate-500 mt-1">
+                                {bab.kaidahAinFiil}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-center shrink-0">
+                            <div className="text-[11px] text-slate-500">
+                              Nilai Bab (Rata-rata 12 Bagian)
+                            </div>
+                            <div
+                              className={`text-xl font-bold tabular-nums ${
+                                stat.bestScore === null
+                                  ? 'text-slate-400'
+                                  : stat.passed
+                                  ? 'text-emerald-700'
+                                  : 'text-amber-700'
+                              }`}
+                            >
+                              {stat.bestScore ?? '—'}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              {stat.bestScore === null
+                                ? 'Selesaikan ke-12 Bagian'
+                                : `KKM ${PASSING_SCORE}`}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <button
+                            type="button"
+                            aria-expanded={openSectionDropdown === bab.id}
+                            onClick={() =>
+                              setOpenSectionDropdown((prev) =>
+                                prev === bab.id ? null : bab.id
+                              )
+                            }
+                            className={`w-full flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
+                              openSectionDropdown === bab.id
+                                ? 'bg-white border-emerald-600 ring-2 ring-emerald-500/15'
+                                : 'bg-[#F8FAFC] border-slate-200 hover:border-slate-300 hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                                <BookOpenCheck className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900">
+                                  Daftar 12 Bagian (Istilahi &amp; Lughawi)
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  Buka untuk memilih Bagian yang ingin dikerjakan
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full tabular-nums">
+                                {stat.completedSections}/{stat.totalSections} Bagian selesai
+                              </span>
+                              <ChevronDown
+                                className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                                  openSectionDropdown === bab.id
+                                    ? 'rotate-180 text-emerald-700'
+                                    : ''
+                                }`}
+                              />
+                            </div>
+                          </button>
+
+                          {openSectionDropdown === bab.id && (
+                            <div className="space-y-4">
+                              {[
+                                {
+                                  key: 'istilahi',
+                                  label: 'Tashrif Istilahi (Bagian 1–6)',
+                                  sections: ISTILAHI_SECTIONS,
+                                },
+                                {
+                                  key: 'lughawi',
+                                  label: 'Tashrif Lughawi (Bagian 1–6)',
+                                  sections: LUGHAWI_SECTIONS,
+                                },
+                              ].map((secGroup) => (
+                                <div key={secGroup.key} className="space-y-2">
+                                  <div className="text-[11px] font-bold text-emerald-800">
+                                    {secGroup.label}
+                                  </div>
+                                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                                    {secGroup.sections.map((sec) => {
+                                      const sectionNo = sec.number;
+                                      const best = stat.sectionBest[sectionNo];
+                                      const tries = stat.sectionAttemptCount[sectionNo] ?? 0;
+                                      const done = best !== undefined;
+                                      const sectionPassed = done && best >= PASSING_SCORE;
+                                      const sectionAttempt = studentAttempts.find(
+                                        (a) =>
+                                          a.babId === bab.id &&
+                                          a.sectionNumber === sectionNo
+                                      );
+                                      return (
+                                        <div
+                                          key={sectionNo}
+                                          className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 bg-slate-50/50"
+                                        >
+                                          <div className="space-y-1.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <span className="text-[11px] font-bold text-slate-700">
+                                                Bagian {sec.localNumber}
+                                              </span>
+                                              {done ? (
+                                                <span
+                                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                                    sectionPassed
+                                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                                                  }`}
+                                                >
+                                                  Nilai {best}
+                                                </span>
+                                              ) : (
+                                                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                                                  Belum dikerjakan
+                                                </span>
+                                              )}
+                                            </div>
+                                            <div className="text-xs font-semibold text-slate-800 leading-snug">
+                                              {sec.title.replace(/^Bagian \d+:\s*/, '')}
+                                            </div>
+                                            <div className="text-[11px] text-slate-500 tabular-nums">
+                                              {perSection} soal
+                                              {tries > 0 ? ' · Sudah dikerjakan' : ''}
+                                            </div>
+                                          </div>
+                                          {done ? (
+                                            <button
+                                              type="button"
+                                              disabled={!sectionAttempt}
+                                              onClick={() =>
+                                                sectionAttempt &&
+                                                openAttemptReview(sectionAttempt)
+                                              }
+                                              className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white transition-colors"
+                                            >
+                                              <Eye className="w-3.5 h-3.5" />
+                                              Lihat Jawaban
+                                            </button>
+                                          ) : !isExamSectionOpen(
+                                              examAccess,
+                                              activeClass,
+                                              bab.id,
+                                              sectionNo
+                                            ) ? (
+                                            <button
+                                              type="button"
+                                              disabled
+                                              className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+                                            >
+                                              <Lock className="w-3.5 h-3.5" />
+                                              Soal Ditutup
+                                            </button>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setPendingStartSection({
+                                                  bab,
+                                                  sectionNumber: sectionNo,
+                                                  sectionTitle: sec.title.replace(
+                                                    /^Bagian \d+:\s*/,
+                                                    ''
+                                                  ),
+                                                  groupName: sec.groupName,
+                                                  localNumber: sec.localNumber,
+                                                  questionCount: perSection,
+                                                })
+                                              }
+                                              className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors bg-emerald-700 hover:bg-emerald-800 text-white"
+                                            >
+                                              <Play className="w-3.5 h-3.5" />
+                                              Mulai Bagian {sec.localNumber}
+                                            </button>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={bab.id}
-                      className="md:col-span-2 xl:col-span-3 bg-white border border-slate-200 rounded-xl p-5 space-y-5"
+                      id={`bab-card-${bab.id}`}
+                      className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-5 hover:border-slate-300 transition-colors scroll-mt-24"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="space-y-2 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                              {bab.kode}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                            {bab.kode}
+                          </span>
+                          {hasAttempt ? (
+                            <span
+                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                                stat.passed
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                              }`}
+                            >
+                              {stat.passed ? 'Lulus' : 'Belum Lulus'}
                             </span>
-                            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                              Dikerjakan per Bagian
+                          ) : (
+                            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                              Belum Ujian
                             </span>
-                            {stat.bestScore !== null ? (
-                              <span
-                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                                  stat.passed
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                                }`}
-                              >
-                                {stat.passed ? 'Lulus' : 'Belum Lulus'}
-                              </span>
-                            ) : (
-                              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                                {stat.completedSections === 0
-                                  ? 'Belum Ujian'
-                                  : `${stat.completedSections}/${stat.totalSections} Bagian selesai`}
-                              </span>
-                            )}
-                            {!isBabOpen(examAccess, bab.id) && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                                <Lock className="w-3 h-3" />
-                                Akses Ditutup
-                              </span>
-                            )}
-                          </div>
-                          <div>
-                            <div className="font-arabic text-2xl font-bold text-slate-900">
-                              {bab.wazanAr}
-                            </div>
-                            <div className="text-xs font-semibold text-slate-700 mt-0.5">
-                              {bab.namaBab}
-                            </div>
-                            <div className="text-[11px] text-slate-500 mt-1">
-                              {bab.kaidahAinFiil}
-                            </div>
-                          </div>
+                          )}
                         </div>
 
-                        <div className="px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-center shrink-0">
-                          <div className="text-[11px] text-slate-500">Nilai Bab (Rata-rata 12 Bagian)</div>
+                        <div>
                           <div
-                            className={`text-xl font-bold tabular-nums ${
-                              stat.bestScore === null
-                                ? 'text-slate-400'
-                                : stat.passed
-                                ? 'text-emerald-700'
-                                : 'text-amber-700'
-                            }`}
+                            dir="rtl"
+                            lang="ar"
+                            className="font-arabic text-2xl font-bold text-slate-900 text-right"
                           >
-                            {stat.bestScore ?? '—'}
+                            {bab.wazanAr}
                           </div>
-                          <div className="text-[10px] text-slate-400">
-                            {stat.bestScore === null
-                              ? 'Selesaikan ke-12 Bagian'
-                              : `KKM ${PASSING_SCORE}`}
+                          <div className="text-xs font-semibold text-slate-700 mt-0.5">
+                            {bab.namaBab}
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                            {bab.kaidahAinFiil}
                           </div>
                         </div>
                       </div>
 
-                      <div className="space-y-3">
-                        <button
-                          type="button"
-                          aria-expanded={openSectionDropdown === bab.id}
-                          onClick={() =>
-                            setOpenSectionDropdown((prev) =>
-                              prev === bab.id ? null : bab.id
-                            )
-                          }
-                          className={`w-full flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
-                            openSectionDropdown === bab.id
-                              ? 'bg-white border-emerald-600 ring-2 ring-emerald-500/15'
-                              : 'bg-[#F8FAFC] border-slate-200 hover:border-slate-300 hover:bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
-                              <BookOpenCheck className="w-3.5 h-3.5" />
+                      <div className="pt-4 border-t border-slate-100 space-y-3">
+                        {hasAttempt ? (
+                          <div className="flex items-center justify-between text-xs">
+                            <div>
+                              <span className="text-slate-500">Nilai Terbaik: </span>
+                              <strong
+                                className={`text-sm tabular-nums ${
+                                  stat.passed ? 'text-emerald-700' : 'text-amber-700'
+                                }`}
+                              >
+                                {stat.bestScore}
+                              </strong>
+                              <span className="text-slate-400"> / 100</span>
                             </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-900">
-                                Daftar 12 Bagian (Istilahi &amp; Lughawi)
-                              </div>
-                              <div className="text-[11px] text-slate-500">
-                                Buka untuk memilih Bagian yang ingin dikerjakan
-                              </div>
+                            <div className="text-[11px] text-slate-500 tabular-nums">
+                              {stat.attemptCount}x ujian
                             </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full tabular-nums">
-                              {stat.completedSections}/{stat.totalSections} Bagian selesai
+                        ) : (
+                          <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <span>{getExamQuestionCount(bab.id)} Soal Pilihan Ganda</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Award className="w-3.5 h-3.5 text-slate-400" />
+                              KKM {PASSING_SCORE}
                             </span>
-                            <ChevronDown
-                              className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
-                                openSectionDropdown === bab.id
-                                  ? 'rotate-180 text-emerald-700'
-                                  : ''
-                              }`}
-                            />
-                          </div>
-                        </button>
-
-                        {openSectionDropdown === bab.id && (
-                          <div className="space-y-4">
-                            {[
-                              {
-                                key: 'istilahi',
-                                label: 'Tashrif Istilahi (Bagian 1–6)',
-                                sections: ISTILAHI_SECTIONS,
-                              },
-                              {
-                                key: 'lughawi',
-                                label: 'Tashrif Lughawi (Bagian 1–6)',
-                                sections: LUGHAWI_SECTIONS,
-                              },
-                            ].map((group) => (
-                              <div key={group.key} className="space-y-2">
-                                <div className="text-[11px] font-bold text-emerald-800">
-                                  {group.label}
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                                  {group.sections.map((sec) => {
-                                    const sectionNo = sec.number;
-                                    const best = stat.sectionBest[sectionNo];
-                                    const tries = stat.sectionAttemptCount[sectionNo] ?? 0;
-                                    const done = best !== undefined;
-                                    const sectionPassed = done && best >= PASSING_SCORE;
-                                    const sectionAttempt = studentAttempts.find(
-                                      (a) =>
-                                        a.babId === bab.id &&
-                                        a.sectionNumber === sectionNo
-                                    );
-                                    return (
-                                      <div
-                                        key={sectionNo}
-                                        className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 bg-slate-50/50"
-                                      >
-                                        <div className="space-y-1.5">
-                                          <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[11px] font-bold text-slate-700">
-                                              Bagian {sec.localNumber}
-                                            </span>
-                                            {done ? (
-                                              <span
-                                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                                                  sectionPassed
-                                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                                                }`}
-                                              >
-                                                Nilai {best}
-                                              </span>
-                                            ) : (
-                                              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                                                Belum dikerjakan
-                                              </span>
-                                            )}
-                                          </div>
-                                          <div className="text-xs font-semibold text-slate-800 leading-snug">
-                                            {sec.title.replace(/^Bagian \d+:\s*/, '')}
-                                          </div>
-                                          <div className="text-[11px] text-slate-500 tabular-nums">
-                                            {perSection} soal
-                                            {tries > 0 ? ' · Sudah dikerjakan' : ''}
-                                          </div>
-                                        </div>
-                                        {done ? (
-                                          <button
-                                            type="button"
-                                            disabled={!sectionAttempt}
-                                            onClick={() =>
-                                              sectionAttempt &&
-                                              openAttemptReview(sectionAttempt)
-                                            }
-                                            className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white transition-colors"
-                                          >
-                                            <Eye className="w-3.5 h-3.5" />
-                                            Lihat Jawaban
-                                          </button>
-                                        ) : !isExamSectionOpen(examAccess, activeClass, bab.id, sectionNo) ? (
-                                          <button
-                                            type="button"
-                                            disabled
-                                            className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
-                                          >
-                                            <Lock className="w-3.5 h-3.5" />
-                                            Soal Ditutup
-                                          </button>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setPendingStartSection({
-                                                bab,
-                                                sectionNumber: sectionNo,
-                                                sectionTitle: sec.title.replace(/^Bagian \d+:\s*/, ''),
-                                                groupName: sec.groupName,
-                                                localNumber: sec.localNumber,
-                                                questionCount: perSection,
-                                              })
-                                            }
-                                            className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors bg-emerald-700 hover:bg-emerald-800 text-white"
-                                          >
-                                            <Play className="w-3.5 h-3.5" />
-                                            Mulai Bagian {sec.localNumber}
-                                          </button>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            ))}
                           </div>
                         )}
+
+                        <div className="flex flex-col gap-2">
+                          {!isExamSectionOpen(examAccess, activeClass, bab.id, null) ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold rounded-lg bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+                            >
+                              <Lock className="w-3.5 h-3.5" />
+                              Soal Ditutup Admin
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => startExamForBab(bab)}
+                              className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold rounded-lg transition-colors ${
+                                hasAttempt
+                                  ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                                  : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                              }`}
+                            >
+                              {hasAttempt ? (
+                                <>
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  Ujian Ulang {bab.kode}
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="w-3.5 h-3.5" />
+                                  Mulai Ujian {bab.kode}
+                                </>
+                              )}
+                            </button>
+                          )}
+                          {hasAttempt &&
+                            (() => {
+                              const latestAttempt = studentAttempts.find(
+                                (a) => a.babId === bab.id
+                              );
+                              if (!latestAttempt) return null;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => openAttemptReview(latestAttempt)}
+                                  className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  Lihat Jawaban Terakhir
+                                </button>
+                              );
+                            })()}
+                        </div>
                       </div>
                     </div>
                   );
-                }
-                return (
-                  <div
-                    key={bab.id}
-                    className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-5 hover:border-slate-300 transition-colors"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                          {bab.kode}
-                        </span>
-                        {hasAttempt ? (
-                          <span
-                            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                              stat.passed
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
-                            }`}
-                          >
-                            {stat.passed ? 'Lulus' : 'Belum Lulus'}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                            Belum Ujian
-                          </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="font-arabic text-2xl font-bold text-slate-900">
-                          {bab.wazanAr}
-                        </div>
-                        <div className="text-xs font-semibold text-slate-700 mt-0.5">
-                          {bab.namaBab}
-                        </div>
-                        <div className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                          {bab.kaidahAinFiil}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-100 space-y-3">
-                      {hasAttempt ? (
-                        <div className="flex items-center justify-between text-xs">
-                          <div>
-                            <span className="text-slate-500">Nilai Terbaik: </span>
-                            <strong
-                              className={`text-sm tabular-nums ${
-                                stat.passed ? 'text-emerald-700' : 'text-amber-700'
-                              }`}
-                            >
-                              {stat.bestScore}
-                            </strong>
-                            <span className="text-slate-400"> / 100</span>
-                          </div>
-                          <div className="text-[11px] text-slate-500 tabular-nums">
-                            {stat.attemptCount}x ujian
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between text-[11px] text-slate-500">
-                          <span>{getExamQuestionCount(bab.id)} Soal Pilihan Ganda</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Award className="w-3.5 h-3.5 text-slate-400" />
-                            KKM {PASSING_SCORE}
-                          </span>
-                        </div>
-                      )}
-
-                      <div className="flex flex-col gap-2">
-                        {!isBabOpen(examAccess, bab.id) ? (
-                          <button
-                            type="button"
-                            disabled
-                            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold rounded-lg bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
-                          >
-                            <Lock className="w-3.5 h-3.5" />
-                            Soal Ditutup Admin
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => startExamForBab(bab)}
-                            className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold rounded-lg transition-colors ${
-                              hasAttempt
-                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
-                                : 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                            }`}
-                          >
-                            {hasAttempt ? (
-                              <>
-                                <RotateCcw className="w-3.5 h-3.5" />
-                                Ujian Ulang {bab.kode}
-                              </>
-                            ) : (
-                              <>
-                                <Play className="w-3.5 h-3.5" />
-                                Mulai Ujian {bab.kode}
-                              </>
-                            )}
-                          </button>
-                        )}
-                        {hasAttempt && (() => {
-                          const latestAttempt = studentAttempts.find(
-                            (a) => a.babId === bab.id
-                          );
-                          if (!latestAttempt) return null;
-                          return (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openAttemptReview(latestAttempt)
-                              }
-                              className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              Lihat Jawaban Terakhir
-                            </button>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+                })}
+              </div>
             </div>
-          </div>
-        ))
+          ))
         )}
       </div>
 

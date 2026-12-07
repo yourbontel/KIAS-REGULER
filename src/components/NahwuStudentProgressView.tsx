@@ -83,7 +83,7 @@ export const NahwuStudentProgressView: React.FC<NahwuStudentProgressViewProps> =
               Komposisi Nilai Nahwu Reguler 1 (30% UTS · 40% UAS · 10% Tugas · 20% Kuis)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Seluruh komponen nilai Nahwu Reguler 1 diinput oleh pengajar/superadmin sesuai skala poin masing-masing.
+              Seluruh komponen nilai Nahwu Reguler 1 diinput oleh pengajar/admin sesuai skala poin masing-masing.
             </p>
           </div>
           <span

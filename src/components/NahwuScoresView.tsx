@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calculator,
   CheckCircle2,
@@ -20,12 +20,13 @@ import {
   computeNahwuGradeSummary,
   formatNahwuNumber,
 } from '../utils/nahwuGrades';
+import { downloadCsv } from '../utils/csv';
 import type { NahwuScoreInputEntry } from '../utils/studentData';
 
 interface NahwuScoresViewProps {
   students: Student[];
   nahwuScoresMap: Record<string, NahwuScoreRecord>;
-  selectedGender?: StudentGender;
+  selectedGender?: 'Semua' | StudentGender;
   onSaveNahwuScores: (entries: NahwuScoreInputEntry[]) => Promise<string | null>;
 }
 
@@ -69,6 +70,18 @@ function recordToDraft(rec?: NahwuScoreRecord): FormDraft {
   };
 }
 
+function draftsEqual(a: FormDraft, b: FormDraft): boolean {
+  return (
+    a.uts === b.uts &&
+    a.uas === b.uas &&
+    a.tugas === b.tugas &&
+    a.quiz1 === b.quiz1 &&
+    a.quiz2 === b.quiz2 &&
+    a.quiz3 === b.quiz3 &&
+    a.quiz4 === b.quiz4
+  );
+}
+
 function parseBoundedScoreInput(
   raw: string,
   max: number
@@ -88,6 +101,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
   selectedGender,
   onSaveNahwuScores,
 }) => {
+  const formRef = useRef<HTMLFormElement>(null);
   const [genderFilter, setGenderFilter] = useState<'Semua' | StudentGender>(
     selectedGender ?? 'Semua'
   );
@@ -102,7 +116,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
   const [savingForm, setSavingForm] = useState(false);
 
   useEffect(() => {
-    if (selectedGender) {
+    if (selectedGender !== undefined) {
       setGenderFilter(selectedGender);
     }
   }, [selectedGender]);
@@ -110,6 +124,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
   const classStudents = useMemo(
     () =>
       students.filter((s) => {
+        if (s.id.startsWith('demo-')) return false;
         if (s.kelas !== 'Reguler 1') return false;
         if (genderFilter !== 'Semua' && s.gender !== genderFilter) return false;
         return true;
@@ -141,7 +156,17 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
     }
   }, [formFilteredStudents, formStudentId, nahwuScoresMap]);
 
-  const handleSelectStudentForForm = (studentId: string) => {
+  const isDraftDirty = useMemo(() => {
+    if (!formStudentId) return false;
+    return !draftsEqual(draft, recordToDraft(nahwuScoresMap[formStudentId]));
+  }, [formStudentId, draft, nahwuScoresMap]);
+
+  const handleSelectStudentForForm = (studentId: string, scrollToForm = false) => {
+    if (studentId !== formStudentId && isDraftDirty) {
+      if (!window.confirm('Perubahan nilai di form belum disimpan. Ganti siswa?')) {
+        return;
+      }
+    }
     if (
       formStudentSearch.trim() &&
       !formFilteredStudents.some((s) => s.id === studentId)
@@ -152,6 +177,9 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
     setDraft(recordToDraft(nahwuScoresMap[studentId]));
     setFormError(null);
     setFormSuccess(null);
+    if (scrollToForm) {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const selectedFormStudent = useMemo(
@@ -245,7 +273,11 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
   const filteredTableStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return classStudents.filter((st) => {
-      if (q && !st.name.toLowerCase().includes(q) && !st.kota.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !st.name.toLowerCase().includes(q) &&
+        !st.kota.toLowerCase().includes(q)
+      ) {
         return false;
       }
       const summary = computeNahwuGradeSummary(nahwuScoresMap[st.id]);
@@ -299,9 +331,9 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
         ? 'Lulus'
         : 'Di Bawah KKM';
       return [
-        `"${st.name}"`,
-        `"${st.kelas}"`,
-        `"${st.gender}"`,
+        st.name,
+        st.kelas,
+        st.gender,
         s.utsScore ?? '-',
         s.uasScore ?? '-',
         s.tugasScore ?? '-',
@@ -312,17 +344,10 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
         s.quizTotal ?? '-',
         s.finalScore !== null ? formatNahwuNumber(s.finalScore) : '-',
         s.isComplete ? 'Lengkap' : 'Sementara',
-        `"${statusKkm}"`,
-      ].join(',');
+        statusKkm,
+      ];
     });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Nilai_Nahwu_Reguler_1.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv('Nilai_Nahwu_Reguler_1.csv', headers, rows);
   };
 
   return (
@@ -366,8 +391,9 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
 
       {/* Single-Student Form */}
       <form
+        ref={formRef}
         onSubmit={handleSubmitForm}
-        className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+        className="bg-white border border-slate-200 rounded-xl overflow-hidden scroll-mt-24"
       >
         <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC]">
           <div>
@@ -392,9 +418,9 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
           {/* Class + Gender + Student search & selector */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <div className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Mata Pelajaran
-              </label>
+              </div>
               <div className="w-full px-3 py-2.5 text-xs font-semibold text-amber-900 bg-amber-50/80 border border-amber-200 rounded-lg whitespace-nowrap">
                 Nahwu · Reg. 1
               </div>
@@ -410,7 +436,9 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
               <select
                 id="nahwu-form-gender-filter"
                 value={genderFilter}
-                onChange={(e) => setGenderFilter(e.target.value as 'Semua' | StudentGender)}
+                onChange={(e) =>
+                  setGenderFilter(e.target.value as 'Semua' | StudentGender)
+                }
                 className="w-full px-3 py-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-amber-600"
               >
                 <option value="Semua">Ikhwan &amp; Akhwat</option>
@@ -516,7 +544,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                     type="number"
                     min={0}
                     max={NAHWU_SCORE_LIMITS.UTS}
-                    step="0.5"
+                    step="0.01"
                     value={draft.uts}
                     onChange={(e) => updateDraftField('uts', e.target.value)}
                     placeholder={`0 - ${NAHWU_SCORE_LIMITS.UTS}`}
@@ -551,7 +579,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                     type="number"
                     min={0}
                     max={NAHWU_SCORE_LIMITS.UAS}
-                    step="0.5"
+                    step="0.01"
                     value={draft.uas}
                     onChange={(e) => updateDraftField('uas', e.target.value)}
                     placeholder={`0 - ${NAHWU_SCORE_LIMITS.UAS}`}
@@ -586,7 +614,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                     type="number"
                     min={0}
                     max={NAHWU_SCORE_LIMITS.TUGAS}
-                    step="0.5"
+                    step="0.01"
                     value={draft.tugas}
                     onChange={(e) => updateDraftField('tugas', e.target.value)}
                     placeholder={`0 - ${NAHWU_SCORE_LIMITS.TUGAS}`}
@@ -637,7 +665,9 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                     </div>
                     <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">
                       {formatNahwuNumber(parsedDraft.summary.finalScore)}
-                      <span className="text-xs font-medium text-slate-500 ml-1">/ 100</span>
+                      <span className="text-xs font-medium text-slate-500 ml-1">
+                        / 100
+                      </span>
                     </div>
                   </div>
                   <div className="text-[11px] text-amber-950/80 mt-2 tabular-nums">
@@ -675,7 +705,10 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                       { key: 'quiz4', label: 'Kuis 4', parsed: parsedDraft.quiz4 },
                     ] as const
                   ).map((item) => (
-                    <div key={item.key} className="bg-white p-3 rounded-lg border border-slate-200">
+                    <div
+                      key={item.key}
+                      className="bg-white p-3 rounded-lg border border-slate-200"
+                    >
                       <label
                         htmlFor={`nahwu-input-${item.key}`}
                         className="block text-[11px] font-semibold text-slate-700 mb-1"
@@ -687,7 +720,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                         type="number"
                         min={0}
                         max={NAHWU_SCORE_LIMITS.QUIZ_EACH}
-                        step="0.5"
+                        step="0.01"
                         value={draft[item.key]}
                         onChange={(e) => updateDraftField(item.key, e.target.value)}
                         placeholder="0 - 5"
@@ -710,12 +743,18 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
           )}
 
           {formError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+            >
               {formError}
             </div>
           )}
           {formSuccess && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2">
+            <div
+              role="status"
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2"
+            >
               <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>{formSuccess}</span>
             </div>
@@ -772,6 +811,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Cari siswa di daftar nilai Nahwu"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari siswa..."
@@ -805,7 +845,9 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
             <thead>
               <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
                 <th className="py-3 px-4 w-10 tabular-nums">No</th>
-                <th className="py-3 px-4 min-w-[200px]">Nama Siswa</th>
+                <th className="py-3 px-4 min-w-[200px] sticky left-0 z-10 bg-[#F8FAFC]">
+                  Nama Siswa
+                </th>
                 <th className="py-3 px-2.5 text-center whitespace-nowrap">UTS (30)</th>
                 <th className="py-3 px-2.5 text-center whitespace-nowrap">UAS (40)</th>
                 <th className="py-3 px-2.5 text-center whitespace-nowrap">Tugas (10)</th>
@@ -834,12 +876,20 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                   return (
                     <tr
                       key={st.id}
-                      className={isFocused ? 'bg-amber-50/50' : 'hover:bg-slate-50/80'}
+                      className={
+                        isFocused ? 'bg-amber-50/50' : 'group hover:bg-slate-50/80'
+                      }
                     >
                       <td className="py-2.5 px-4 text-slate-400 tabular-nums">
                         {String(idx + 1).padStart(2, '0')}
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td
+                        className={`py-2.5 px-4 sticky left-0 z-10 ${
+                          isFocused
+                            ? 'bg-amber-50/90'
+                            : 'bg-white group-hover:bg-slate-50'
+                        }`}
+                      >
                         <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           <span>{st.name}</span>
                           {isFocused && (
@@ -916,7 +966,7 @@ export const NahwuScoresView: React.FC<NahwuScoresViewProps> = ({
                       <td className="py-2.5 px-4 text-right">
                         <button
                           type="button"
-                          onClick={() => handleSelectStudentForForm(st.id)}
+                          onClick={() => handleSelectStudentForForm(st.id, true)}
                           className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
                             isFocused
                               ? 'bg-amber-100 text-amber-900 border border-amber-300'

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, GraduationCap, ShieldCheck } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ChevronLeft, GraduationCap, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   INITIAL_STUDENTS,
   PASSING_SCORE,
@@ -13,14 +13,13 @@ import { canAdminAccessSubject, getInitialSession, getShortAdminLabel } from '..
 import {
   DEFAULT_EXAM_ACCESS,
   type ExamAccessConfig,
-  isBabOpen,
+  isExamSectionOpen,
 } from '../utils/examAccess';
 import {
   buildExamUrl,
   loadLocalAttempts,
   loadLocalStudents,
   mergeStudentRecords,
-  saveLocalAttempts,
 } from '../utils/examSession';
 import { loadAttemptReviewFromDb, loadStudentData } from '../utils/studentData';
 import { ExamResultReview } from './ExamResultReview';
@@ -29,38 +28,57 @@ export const AttemptReviewPage: React.FC = () => {
   const [session] = useState(() => getInitialSession());
   const urlParams = useMemo(() => new URLSearchParams(window.location.search), []);
   const attemptId = urlParams.get('id') || '';
+  const returnSection = urlParams.get('from') || '';
 
   const [students, setStudents] = useState<Student[]>(() => loadLocalStudents());
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadLocalAttempts());
   const [examAccess, setExamAccess] = useState<ExamAccessConfig>(DEFAULT_EXAM_ACCESS);
   const [loadingData, setLoadingData] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [reviewItems, setReviewItems] = useState<QuizAttemptReviewItem[] | null>(null);
   const [loadingReview, setLoadingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadStudentData()
-      .then((data) => {
-        if (cancelled) return;
-        setAttempts(data.attempts);
-        setStudents(mergeStudentRecords(INITIAL_STUDENTS, data.studentRecords));
-        if (data.examAccess) {
-          setExamAccess(data.examAccess);
-        }
-        saveLocalAttempts(data.attempts);
-      })
-      .catch((err) => {
-        console.error('Gagal memuat riwayat ujian:', err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingData(false);
+  const fetchedReviewForIdRef = useRef<string | null>(null);
+
+  const fetchSnapshot = useCallback(async () => {
+    setLoadingData(true);
+    setLoadError(null);
+    try {
+      const data = await loadStudentData();
+      if (data.authenticated === false) {
+        setLoadError('Sesi login Anda telah berakhir. Silakan login kembali di halaman utama.');
+        return;
+      }
+      // Preserve locally cached reviewItems when refreshing attempt summaries
+      setAttempts((prev) => {
+        const cachedById = new Map(
+          prev.filter((a) => a.reviewItems?.length).map((a) => [a.id, a.reviewItems])
+        );
+        return data.attempts.map((a) => {
+          const cached = cachedById.get(a.id);
+          return cached ? { ...a, reviewItems: cached } : a;
+        });
       });
-    return () => {
-      cancelled = true;
-    };
+      setStudents(mergeStudentRecords(INITIAL_STUDENTS, data.studentRecords));
+      if (data.examAccess) {
+        setExamAccess(data.examAccess);
+      }
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat data riwayat ujian dari server.'
+      );
+    } finally {
+      setLoadingData(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void fetchSnapshot();
+  }, [fetchSnapshot]);
 
   const targetAttempt = useMemo(() => {
     if (!session || !attemptId) return undefined;
@@ -82,7 +100,10 @@ export const AttemptReviewPage: React.FC = () => {
     return ALL_SHOROF_BABS.find((b) => b.id === targetAttempt.babId);
   }, [targetAttempt]);
 
-  const fetchReview = useCallback(async (attempt: QuizAttempt) => {
+  const fetchReview = useCallback(async (attempt: QuizAttempt, force = false) => {
+    if (!force && fetchedReviewForIdRef.current === attempt.id) return;
+    fetchedReviewForIdRef.current = attempt.id;
+
     if (attempt.reviewItems && attempt.reviewItems.length > 0) {
       setReviewItems(attempt.reviewItems);
       setLoadingReview(false);
@@ -102,6 +123,7 @@ export const AttemptReviewPage: React.FC = () => {
       const loaded = await loadAttemptReviewFromDb(attempt.id);
       setReviewItems(loaded);
     } catch (err) {
+      fetchedReviewForIdRef.current = null;
       setReviewError(
         err instanceof Error ? err.message : 'Gagal memuat rincian jawaban ujian.'
       );
@@ -116,6 +138,10 @@ export const AttemptReviewPage: React.FC = () => {
   }, [targetAttempt, fetchReview]);
 
   const navigateBackToHome = () => {
+    if (returnSection && /^[a-z0-9_]+$/i.test(returnSection)) {
+      window.location.assign(`/?section=${encodeURIComponent(returnSection)}`);
+      return;
+    }
     window.location.assign('/');
   };
 
@@ -126,7 +152,7 @@ export const AttemptReviewPage: React.FC = () => {
           href="/"
           className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap"
         >
-          Madrasah Shorof Al-Barkah
+          Madrasah Al-Barkah
         </a>
 
         {session && (
@@ -190,6 +216,40 @@ export const AttemptReviewPage: React.FC = () => {
     );
   }
 
+  if (loadError && !targetAttempt) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+        {renderHeader()}
+        <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
+          <div className="w-full bg-white border border-amber-200 rounded-2xl p-6 text-center space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <h1 className="text-lg font-bold text-slate-900">Gagal Memuat Data Ujian</h1>
+            <p className="text-xs sm:text-sm text-slate-600">{loadError}</p>
+            <div className="flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => void fetchSnapshot()}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Coba Lagi
+              </button>
+              <button
+                type="button"
+                onClick={navigateBackToHome}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+              >
+                Halaman Utama
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   if (!targetAttempt) {
     return (
       <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
@@ -205,7 +265,7 @@ export const AttemptReviewPage: React.FC = () => {
               onClick={navigateBackToHome}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
             >
-              Kembali ke Daftar Bab
+              Kembali ke Halaman Utama
             </button>
           </div>
         </main>
@@ -216,6 +276,10 @@ export const AttemptReviewPage: React.FC = () => {
   const sectionMeta = targetAttempt.sectionNumber
     ? EXAM_SECTIONS.find((s) => s.number === targetAttempt.sectionNumber)
     : undefined;
+
+  const canRetryNonSectioned =
+    Boolean(targetBab && !targetBab.sectionedExam && targetStudent) &&
+    isExamSectionOpen(examAccess, targetStudent!.kelas, targetBab!.id, null);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
@@ -247,7 +311,7 @@ export const AttemptReviewPage: React.FC = () => {
               <span>Hasil Ujian {targetBab?.kode || targetAttempt.babLabel}</span>
               {targetBab && (
                 <>
-                  <span className="font-arabic text-2xl text-emerald-800">
+                  <span dir="rtl" lang="ar" className="font-arabic text-2xl text-emerald-800">
                     {targetBab.wazanAr}
                   </span>
                   <span className="text-sm font-medium text-slate-500">
@@ -269,7 +333,7 @@ export const AttemptReviewPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
-            Kembali ke Daftar Bab
+            Kembali
           </button>
         </div>
 
@@ -288,9 +352,9 @@ export const AttemptReviewPage: React.FC = () => {
           reviewItems={reviewItems}
           loadingReview={loadingReview}
           reviewError={reviewError}
-          onRetryLoadReview={() => void fetchReview(targetAttempt)}
+          onRetryLoadReview={() => void fetchReview(targetAttempt, true)}
           onRetryExam={
-            targetBab && !targetBab.sectionedExam && isBabOpen(examAccess, targetBab.id)
+            canRetryNonSectioned && targetBab
               ? () =>
                   window.location.assign(
                     buildExamUrl({
@@ -303,9 +367,7 @@ export const AttemptReviewPage: React.FC = () => {
           }
           retryLabel="Ujian Ulang Bab Ini"
           onBack={navigateBackToHome}
-          backLabel={
-            targetAttempt.sectionNumber ? 'Kembali ke Daftar Bagian' : 'Kembali ke Daftar Bab'
-          }
+          backLabel="Kembali"
         />
       </main>
     </div>

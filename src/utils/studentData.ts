@@ -8,6 +8,8 @@ import type {
   QuestionIssue,
 } from '../data/students';
 import type { ExamAccessConfig } from './examAccess';
+import type { ResetAttemptsParams } from './attemptFilter';
+import { getActiveAuthToken } from './auth';
 
 export interface StudentDataSnapshot {
   attempts: QuizAttempt[];
@@ -17,10 +19,23 @@ export interface StudentDataSnapshot {
   manualScoresMap?: Record<string, ManualScoreRecord>;
   nahwuScoresMap?: Record<string, NahwuScoreRecord>;
   questionIssues?: Record<string, QuestionIssue>;
+  authenticated?: boolean;
 }
 
-export async function loadStudentData(): Promise<StudentDataSnapshot> {
-  const response = await fetch('/api/student-data', { cache: 'no-store' });
+function buildAuthHeaders(explicitToken?: string | null): Record<string, string> {
+  const token = explicitToken !== undefined ? explicitToken : getActiveAuthToken();
+  if (!token) return {};
+  return { Authorization: `Bearer ${token}` };
+}
+
+export async function loadStudentData(
+  authToken?: string | null
+): Promise<StudentDataSnapshot> {
+  const response = await fetch('/api/student-data', {
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: buildAuthHeaders(authToken),
+  });
   if (!response.ok) {
     const rawBody = await response.text().catch(() => '');
     let result: { error?: string; code?: string } | null = null;
@@ -49,16 +64,22 @@ export async function registerUnlistedStudent(
 ): Promise<{ student: Student | null; error: string | null }> {
   const { data, error } = await postStudentData<{ ok: boolean; student: Student }>(
     { action: 'register-unlisted-student', student },
+    null
   );
   return { student: data?.student ?? null, error };
 }
 
 export async function loadAttemptReviewFromDb(
-  attemptId: string
+  attemptId: string,
+  authToken?: string | null
 ): Promise<QuizAttemptReviewItem[] | null> {
   const response = await fetch(
     `/api/student-data?attemptId=${encodeURIComponent(attemptId)}`,
-    { cache: 'no-store' }
+    {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: buildAuthHeaders(authToken),
+    }
   );
   if (!response.ok) {
     const result = await response.json().catch(() => null);
@@ -73,29 +94,34 @@ export async function loadAttemptReviewFromDb(
 
 async function postStudentData<T = { ok: boolean }>(
   payload: Record<string, unknown>,
-  adminToken?: string | null
-): Promise<{ data: T | null; error: string | null }> {
+  authToken?: string | null
+): Promise<{ data: T | null; error: string | null; status?: number }> {
   try {
     const response = await fetch('/api/student-data', {
       method: 'POST',
+      credentials: 'same-origin',
       signal: AbortSignal.timeout(15000),
       headers: {
         'Content-Type': 'application/json',
-        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        ...buildAuthHeaders(authToken),
       },
       body: JSON.stringify(payload),
     });
     const result = await response.json().catch(() => null);
     if (response.ok) {
-      return { data: result as T, error: null };
+      return { data: result as T, error: null, status: response.status };
     }
     return {
       data: null,
       error: result?.error || 'Gagal menyimpan data ke database.',
+      status: response.status,
     };
   } catch (error) {
     if (error instanceof DOMException && error.name === 'TimeoutError') {
-      return { data: null, error: 'Server terlalu lama merespons. Periksa koneksi database lalu coba lagi.' };
+      return {
+        data: null,
+        error: 'Server terlalu lama merespons. Periksa koneksi database lalu coba lagi.',
+      };
     }
     return {
       data: null,
@@ -104,21 +130,27 @@ async function postStudentData<T = { ok: boolean }>(
   }
 }
 
-export async function saveQuizAttemptToDb(attempt: QuizAttempt): Promise<string | null> {
-  const { error } = await postStudentData({ action: 'save-attempt', attempt });
-  return error;
-}
-
-export async function toggleSetoranInDb(
-  studentId: string,
-  babCode: string,
-  adminToken: string | null
-): Promise<{ record: SetoranRecord | null; error: string | null }> {
-  const { data, error } = await postStudentData<{ ok: boolean; record: SetoranRecord }>(
-    { action: 'toggle-setoran', studentId, babCode },
-    adminToken
-  );
-  return { record: data?.record ?? null, error };
+export async function saveQuizAttemptToDb(
+  attempt: QuizAttempt,
+  authToken?: string | null
+): Promise<{
+  error: string | null;
+  score?: number;
+  correctCount?: number;
+  totalQuestions?: number;
+}> {
+  const { data, error } = await postStudentData<{
+    ok: boolean;
+    score?: number;
+    correctCount?: number;
+    totalQuestions?: number;
+  }>({ action: 'save-attempt', attempt }, authToken);
+  return {
+    error,
+    score: data?.score,
+    correctCount: data?.correctCount,
+    totalQuestions: data?.totalQuestions,
+  };
 }
 
 export async function upsertStudentInDb(
@@ -144,8 +176,6 @@ export async function deleteAttemptInDb(
   }>({ action: 'delete-attempt', attemptId }, adminToken);
   return { deletedIds: data?.deletedIds ?? [], error };
 }
-
-import type { ResetAttemptsParams } from './attemptFilter';
 
 export async function resetStudentAttemptsInDb(
   params: ResetAttemptsParams,
@@ -233,7 +263,10 @@ export async function saveNahwuScoresInDb(
 }
 
 export async function saveQuestionIssueInDb(issue: QuestionIssue, adminToken: string | null) {
-  return postStudentData<{ ok: boolean; issue: QuestionIssue }>({ action: 'upsert-question-issue', issue }, adminToken);
+  return postStudentData<{ ok: boolean; issue: QuestionIssue }>(
+    { action: 'upsert-question-issue', issue },
+    adminToken
+  );
 }
 
 export async function deleteQuestionIssueInDb(questionId: string, adminToken: string | null) {

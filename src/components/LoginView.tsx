@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck,
   GraduationCap,
@@ -16,9 +16,10 @@ import {
   Users,
   X,
   UserPlus,
+  RotateCcw,
 } from 'lucide-react';
 import { Student, StudentClass, StudentGender } from '../data/students';
-import { DEFAULT_ADMIN_ACCOUNTS, StudentPasswordMap } from '../utils/auth';
+import { checkStudentHasPassword } from '../utils/studentCredentials';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -29,22 +30,25 @@ function getInitials(name: string): string {
 
 interface LoginViewProps {
   students: Student[];
-  studentPasswords: StudentPasswordMap;
   onLoginSuperadmin: (username: string, password: string) => Promise<string | null>;
   onLoginStudent: (studentId: string, password: string) => Promise<string | null>;
   onRegisterStudentPassword: (studentId: string, newPassword: string) => Promise<string | null>;
-  onRegisterUnlistedStudent: (student: Omit<Student, 'id'>) => Promise<{ student: Student | null; error: string | null }>;
+  onRegisterUnlistedStudent: (
+    student: Omit<Student, 'id'>
+  ) => Promise<{ student: Student | null; error: string | null }>;
+  noticeMessage?: string | null;
 }
 
 type LoginTab = 'student' | 'superadmin';
+type PasswordStatus = 'idle' | 'loading' | 'active' | 'unregistered' | 'error';
 
 export const LoginView: React.FC<LoginViewProps> = ({
   students,
-  studentPasswords,
   onLoginSuperadmin,
   onLoginStudent,
   onRegisterStudentPassword,
   onRegisterUnlistedStudent,
+  noticeMessage,
 }) => {
   const [activeTab, setActiveTab] = useState<LoginTab>('student');
 
@@ -53,6 +57,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [filterGender, setFilterGender] = useState<'Semua' | StudentGender>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  const [passwordStatus, setPasswordStatus] = useState<PasswordStatus>('idle');
+  const [passwordStatusError, setPasswordStatusError] = useState<string | null>(null);
+  const [statusRetryKey, setStatusRetryKey] = useState(0);
   const [studentPassword, setStudentPassword] = useState('');
   const [studentConfirmPassword, setStudentConfirmPassword] = useState('');
   const [identityConfirmed, setIdentityConfirmed] = useState(false);
@@ -67,12 +74,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [unlistedCity, setUnlistedCity] = useState('');
   const [unlistedError, setUnlistedError] = useState<string | null>(null);
 
-  // Superadmin login state
+  // Admin login state
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPass, setShowAdminPass] = useState(false);
   const [adminError, setAdminError] = useState<string | null>(null);
   const [adminBusy, setAdminBusy] = useState(false);
+
+  const realStudentCount = useMemo(
+    () => students.filter((s) => !s.id.startsWith('demo-')).length,
+    [students]
+  );
 
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -97,9 +109,46 @@ export const LoginView: React.FC<LoginViewProps> = ({
     [students, selectedStudentId]
   );
 
-  const hasExistingPassword = selectedStudent
-    ? Boolean(studentPasswords[selectedStudent.id])
-    : false;
+  // Check single-student activation status on demand (never leaks bulk status)
+  useEffect(() => {
+    if (!selectedStudentId) {
+      setPasswordStatus('idle');
+      setPasswordStatusError(null);
+      return;
+    }
+    let cancelled = false;
+    setPasswordStatus('loading');
+    setPasswordStatusError(null);
+    void checkStudentHasPassword(selectedStudentId)
+      .then((hasPw) => {
+        if (!cancelled) {
+          setPasswordStatus(hasPw ? 'active' : 'unregistered');
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPasswordStatus('error');
+          setPasswordStatusError(
+            err instanceof Error ? err.message : 'Gagal memeriksa status akun siswa.'
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStudentId, statusRetryKey]);
+
+  // Escape closes identity confirmation modal
+  useEffect(() => {
+    if (!showIdentityConfirmPopup) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowIdentityConfirmPopup(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showIdentityConfirmPopup]);
+
+  const hasExistingPassword = passwordStatus === 'active';
 
   const handleSelectStudent = (studentId: string) => {
     setSelectedStudentId(studentId);
@@ -108,6 +157,40 @@ export const LoginView: React.FC<LoginViewProps> = ({
     setIdentityConfirmed(false);
     setShowIdentityConfirmPopup(false);
     setStudentError(null);
+  };
+
+  const resetSelectedStudent = () => {
+    setSelectedStudentId('');
+    setPasswordStatus('idle');
+    setPasswordStatusError(null);
+    setStudentPassword('');
+    setStudentConfirmPassword('');
+    setIdentityConfirmed(false);
+    setShowIdentityConfirmPopup(false);
+    setStudentError(null);
+  };
+
+  const handleUnlistedSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unlistedName.trim() || studentBusy) return;
+    setStudentBusy(true);
+    setUnlistedError(null);
+    const result = await onRegisterUnlistedStudent({
+      name: unlistedName.trim(),
+      kelas: unlistedClass,
+      gender: unlistedGender,
+      kota: unlistedCity.trim() || '-',
+    });
+    if (result.error || !result.student) {
+      setUnlistedError(result.error || 'Pendaftaran belum berhasil.');
+    } else {
+      setShowUnlistedForm(false);
+      setUnlistedName('');
+      setUnlistedCity('');
+      setSearchQuery('');
+      handleSelectStudent(result.student.id);
+    }
+    setStudentBusy(false);
   };
 
   const handleConfirmIdentityAndRegister = async () => {
@@ -125,6 +208,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
     if (!selectedStudent) {
       setStudentError('Silakan pilih nama Anda terlebih dahulu dari daftar siswa.');
+      return;
+    }
+
+    if (passwordStatus !== 'active' && passwordStatus !== 'unregistered') {
       return;
     }
 
@@ -188,7 +275,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
           </div>
           <div className="text-xs text-slate-500 hidden sm:block tabular-nums">
-            {students.length} Siswa Terdaftar · Reguler 1 &amp; 2
+            {realStudentCount} Siswa Terdaftar · Reguler 1 &amp; 2
           </div>
         </div>
       </header>
@@ -209,11 +296,27 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </p>
           </div>
 
+          {noticeMessage && (
+            <div
+              role="status"
+              className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
+              <span>{noticeMessage}</span>
+            </div>
+          )}
+
           <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
             {/* Role Tabs */}
-            <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5">
+            <div
+              role="tablist"
+              aria-label="Pilih peran masuk"
+              className="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'student'}
                 onClick={() => {
                   setActiveTab('student');
                   setAdminError(null);
@@ -229,6 +332,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'superadmin'}
                 onClick={() => {
                   setActiveTab('superadmin');
                   setStudentError(null);
@@ -246,7 +351,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
             {/* STUDENT LOGIN TAB */}
             {activeTab === 'student' && (
-              <form onSubmit={handleStudentSubmit} className="p-6 sm:p-7 space-y-5">
+              <div className="p-6 sm:p-7 space-y-5">
                 {!selectedStudent ? (
                   <>
                     {demoStudents.length > 0 && (
@@ -274,7 +379,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <label
+                          htmlFor="student-search-input"
+                          className="text-xs font-bold text-slate-800 flex items-center gap-1.5"
+                        >
                           <Users className="w-3.5 h-3.5 text-emerald-700" />
                           1. Cari &amp; Pilih Nama Anda
                         </label>
@@ -302,6 +410,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                               <button
                                 key={opt.value}
                                 type="button"
+                                aria-pressed={active}
                                 onClick={() => setFilterClass(opt.value)}
                                 className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap ${
                                   active
@@ -332,6 +441,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                               <button
                                 key={opt.value}
                                 type="button"
+                                aria-pressed={active}
                                 onClick={() => setFilterGender(opt.value)}
                                 className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap ${
                                   active
@@ -350,6 +460,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       <div className="relative">
                         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
+                          id="student-search-input"
                           type="text"
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
@@ -384,7 +495,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
                           </div>
                         ) : (
                           filteredStudents.map((st) => {
-                            const hasPw = Boolean(studentPasswords[st.id]);
                             const isDemo = st.id.startsWith('demo-');
                             const isReg1 = st.kelas === 'Reguler 1';
                             return (
@@ -431,7 +541,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                       <span className="text-[11px] text-slate-500">
                                         {st.gender}
                                       </span>
-                                      {st.kota && (
+                                      {st.kota && st.kota !== '-' && (
                                         <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
                                           <MapPin className="w-2.5 h-2.5" />
                                           {st.kota}
@@ -441,23 +551,16 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                   </div>
                                 </div>
 
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <span
-                                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                                      hasPw
-                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                        : 'bg-amber-50 text-amber-800 border-amber-200'
-                                    }`}
-                                  >
-                                    {hasPw ? 'Aktif' : 'Buat Password'}
-                                  </span>
-                                  <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-emerald-700 group-hover:translate-x-0.5 transition-all" />
+                                <div className="flex items-center gap-1 shrink-0 text-[11px] font-semibold text-slate-400 group-hover:text-emerald-700">
+                                  <span>Pilih</span>
+                                  <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                                 </div>
                               </button>
                             );
                           })
                         )}
                       </div>
+
                       <button
                         type="button"
                         onClick={() => {
@@ -469,87 +572,148 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         <UserPlus className="h-4 w-4" />
                         Nama saya belum terdaftar
                       </button>
+
                       {showUnlistedForm && (
-                        <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
+                        <form
+                          onSubmit={handleUnlistedSubmit}
+                          className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm"
+                        >
                           <div className="flex items-start gap-3 border-b border-emerald-100 bg-emerald-50/70 px-4 py-3.5">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
                               <UserPlus className="h-4 w-4" />
                             </div>
                             <div>
-                              <h3 className="text-sm font-bold text-slate-900">Daftar sebagai siswa baru</h3>
-                              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">Isi data sesuai identitas Anda. Pastikan nama belum tersedia di daftar siswa.</p>
+                              <h3 className="text-sm font-bold text-slate-900">
+                                Daftar sebagai siswa baru
+                              </h3>
+                              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+                                Isi data sesuai identitas Anda. Pastikan nama belum tersedia di daftar siswa.
+                              </p>
                             </div>
                           </div>
 
                           <div className="space-y-3.5 p-4">
                             <div>
-                              <label htmlFor="unlisted-student-name" className="mb-1.5 block text-xs font-semibold text-slate-700">Nama lengkap</label>
-                              <input id="unlisted-student-name" value={unlistedName} onChange={(event) => setUnlistedName(event.target.value)} maxLength={200} placeholder="Contoh: Ahmad Fauzan" autoComplete="name" className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100" />
+                              <label
+                                htmlFor="unlisted-student-name"
+                                className="mb-1.5 block text-xs font-semibold text-slate-700"
+                              >
+                                Nama lengkap
+                              </label>
+                              <input
+                                id="unlisted-student-name"
+                                value={unlistedName}
+                                onChange={(event) => setUnlistedName(event.target.value)}
+                                maxLength={200}
+                                required
+                                placeholder="Contoh: Ahmad Fauzan"
+                                autoComplete="name"
+                                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                              />
                             </div>
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <div>
-                                <label htmlFor="unlisted-student-class" className="mb-1.5 block text-xs font-semibold text-slate-700">Kelas</label>
+                                <label
+                                  htmlFor="unlisted-student-class"
+                                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                                >
+                                  Kelas
+                                </label>
                                 <div className="relative">
-                                  <select id="unlisted-student-class" value={unlistedClass} onChange={(event) => setUnlistedClass(event.target.value as StudentClass)} className="w-full appearance-none rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-700 shadow-sm outline-none transition hover:border-emerald-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100">
+                                  <select
+                                    id="unlisted-student-class"
+                                    value={unlistedClass}
+                                    onChange={(event) =>
+                                      setUnlistedClass(event.target.value as StudentClass)
+                                    }
+                                    className="w-full appearance-none rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-700 shadow-sm outline-none transition hover:border-emerald-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                                  >
                                     <option value="Reguler 1">Reguler 1</option>
                                     <option value="Reguler 2">Reguler 2</option>
                                   </select>
-                                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700" />
+                                  <ChevronDown
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700"
+                                  />
                                 </div>
                               </div>
                               <div>
-                                <label htmlFor="unlisted-student-gender" className="mb-1.5 block text-xs font-semibold text-slate-700">Kelompok</label>
+                                <label
+                                  htmlFor="unlisted-student-gender"
+                                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                                >
+                                  Kelompok
+                                </label>
                                 <div className="relative">
-                                  <select id="unlisted-student-gender" value={unlistedGender} onChange={(event) => setUnlistedGender(event.target.value as StudentGender)} className="w-full appearance-none rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-700 shadow-sm outline-none transition hover:border-emerald-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100">
+                                  <select
+                                    id="unlisted-student-gender"
+                                    value={unlistedGender}
+                                    onChange={(event) =>
+                                      setUnlistedGender(event.target.value as StudentGender)
+                                    }
+                                    className="w-full appearance-none rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-700 shadow-sm outline-none transition hover:border-emerald-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                                  >
                                     <option value="Ikhwan">Ikhwan (Putra)</option>
                                     <option value="Akhwat">Akhwat (Putri)</option>
                                   </select>
-                                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700" />
+                                  <ChevronDown
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700"
+                                  />
                                 </div>
                               </div>
                             </div>
 
                             <div>
-                              <label htmlFor="unlisted-student-city" className="mb-1.5 block text-xs font-semibold text-slate-700">Kota asal <span className="font-normal text-slate-400">(opsional)</span></label>
-                              <input id="unlisted-student-city" value={unlistedCity} onChange={(event) => setUnlistedCity(event.target.value)} maxLength={120} placeholder="Contoh: Bekasi" autoComplete="address-level2" className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100" />
+                              <label
+                                htmlFor="unlisted-student-city"
+                                className="mb-1.5 block text-xs font-semibold text-slate-700"
+                              >
+                                Kota asal{' '}
+                                <span className="font-normal text-slate-400">(opsional)</span>
+                              </label>
+                              <input
+                                id="unlisted-student-city"
+                                value={unlistedCity}
+                                onChange={(event) => setUnlistedCity(event.target.value)}
+                                maxLength={120}
+                                placeholder="Contoh: Bekasi"
+                                autoComplete="address-level2"
+                                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                              />
                             </div>
 
-                            {unlistedError && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{unlistedError}</span></div>}
+                            {unlistedError && (
+                              <div
+                                role="alert"
+                                className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
+                              >
+                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                <span>{unlistedError}</span>
+                              </div>
+                            )}
                           </div>
 
                           <button
-                            type="button"
+                            type="submit"
                             disabled={studentBusy || !unlistedName.trim()}
-                            onClick={async () => {
-                              setStudentBusy(true);
-                              setUnlistedError(null);
-                              const result = await onRegisterUnlistedStudent({
-                                name: unlistedName.trim(),
-                                kelas: unlistedClass,
-                                gender: unlistedGender,
-                                kota: unlistedCity.trim() || '-',
-                              });
-                              if (result.error || !result.student) {
-                                setUnlistedError(result.error || 'Pendaftaran belum berhasil.');
-                              } else {
-                                setShowUnlistedForm(false);
-                                setUnlistedName('');
-                                setSearchQuery('');
-                                handleSelectStudent(result.student.id);
-                              }
-                              setStudentBusy(false);
-                            }}
                             className="mx-4 mb-4 flex w-[calc(100%-2rem)] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            {studentBusy ? 'Mendaftarkan...' : <><UserPlus className="h-4 w-4" /> Daftarkan & Lanjutkan</>}
+                            {studentBusy ? (
+                              'Mendaftarkan...'
+                            ) : (
+                              <>
+                                <UserPlus className="h-4 w-4" /> Daftarkan &amp; Lanjutkan
+                              </>
+                            )}
                           </button>
-                        </div>
+                        </form>
                       )}
                     </div>
                   </>
                 ) : (
-                  <>
+                  <form onSubmit={handleStudentSubmit} className="space-y-5">
                     {/* Selected Student Card */}
                     <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -562,27 +726,52 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         </div>
                         <div className="text-xs text-slate-600 mt-0.5">
                           {selectedStudent.kelas} · Kelompok {selectedStudent.gender}
-                          {selectedStudent.kota ? ` · ${selectedStudent.kota}` : ''}
+                          {selectedStudent.kota && selectedStudent.kota !== '-'
+                            ? ` · ${selectedStudent.kota}`
+                            : ''}
                         </div>
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedStudentId('');
-                          setStudentPassword('');
-                          setStudentConfirmPassword('');
-                          setIdentityConfirmed(false);
-                          setShowIdentityConfirmPopup(false);
-                          setStudentError(null);
-                        }}
+                        onClick={resetSelectedStudent}
                         className="shrink-0 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
                       >
                         Ganti Nama
                       </button>
                     </div>
 
-                    {/* First-time Password Creation vs Existing Password Login */}
-                    {!hasExistingPassword ? (
+                    {/* Checking account status */}
+                    {passwordStatus === 'loading' || passwordStatus === 'idle' ? (
+                      <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1.5">
+                        <div className="text-xs font-semibold text-slate-700">
+                          Memeriksa status akun...
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          Mohon tunggu sebentar sebelum memasukkan password.
+                        </div>
+                      </div>
+                    ) : passwordStatus === 'error' ? (
+                      <div
+                        role="alert"
+                        className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-3"
+                      >
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                          <div>
+                            <div className="font-semibold">Gagal memeriksa status akun</div>
+                            <div className="mt-0.5">{passwordStatusError}</div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setStatusRetryKey((k) => k + 1)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-800 font-semibold hover:bg-rose-100/50 transition-colors"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Coba Lagi
+                        </button>
+                      </div>
+                    ) : !hasExistingPassword ? (
                       <div className="space-y-4">
                         <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
                           <KeyRound className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
@@ -595,14 +784,19 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                          <label
+                            htmlFor="student-new-password"
+                            className="block text-xs font-semibold text-slate-700 mb-1.5"
+                          >
                             Buat Password Baru
                           </label>
                           <div className="relative">
                             <input
+                              id="student-new-password"
                               type={showStudentPass ? 'text' : 'password'}
                               value={studentPassword}
                               onChange={(e) => setStudentPassword(e.target.value)}
+                              autoComplete="new-password"
                               placeholder="Minimal 4 karakter..."
                               autoFocus
                               className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600"
@@ -623,13 +817,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                          <label
+                            htmlFor="student-confirm-password"
+                            className="block text-xs font-semibold text-slate-700 mb-1.5"
+                          >
                             Ulangi Password Baru
                           </label>
                           <input
+                            id="student-confirm-password"
                             type={showStudentPass ? 'text' : 'password'}
                             value={studentConfirmPassword}
                             onChange={(e) => setStudentConfirmPassword(e.target.value)}
+                            autoComplete="new-password"
                             placeholder="Ketik ulang password yang sama..."
                             className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600"
                           />
@@ -655,21 +854,32 @@ export const LoginView: React.FC<LoginViewProps> = ({
                             className="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 shrink-0"
                           />
                           <span>
-                            Saya memastikan bahwa nama <strong className="text-slate-900">{selectedStudent.name}</strong> ({selectedStudent.kelas} · Kelompok {selectedStudent.gender}{selectedStudent.kota ? ` · ${selectedStudent.kota}` : ''}) adalah benar-benar nama saya sendiri, bukan milik siswa lain.
+                            Saya memastikan bahwa nama{' '}
+                            <strong className="text-slate-900">{selectedStudent.name}</strong> (
+                            {selectedStudent.kelas} · Kelompok {selectedStudent.gender}
+                            {selectedStudent.kota && selectedStudent.kota !== '-'
+                              ? ` · ${selectedStudent.kota}`
+                              : ''}
+                            ) adalah benar-benar nama saya sendiri, bukan milik siswa lain.
                           </span>
                         </label>
                       </div>
                     ) : (
                       <div className="space-y-3">
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                          <label
+                            htmlFor="student-login-password"
+                            className="block text-xs font-semibold text-slate-700 mb-1.5"
+                          >
                             Masukkan Password Anda
                           </label>
                           <div className="relative">
                             <input
+                              id="student-login-password"
                               type={showStudentPass ? 'text' : 'password'}
                               value={studentPassword}
                               onChange={(e) => setStudentPassword(e.target.value)}
+                              autoComplete="current-password"
                               placeholder="Password akun Anda..."
                               autoFocus
                               className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600"
@@ -688,98 +898,75 @@ export const LoginView: React.FC<LoginViewProps> = ({
                             </button>
                           </div>
                           <p className="text-[11px] text-slate-500 mt-1.5">
-                            Lupa password? Hubungi Superadmin untuk mereset password Anda.
+                            Lupa password? Hubungi Admin untuk mereset password Anda.
                           </p>
                         </div>
                       </div>
                     )}
 
                     {studentError && (
-                      <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+                      <div
+                        role="alert"
+                        className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2"
+                      >
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         <span>{studentError}</span>
                       </div>
                     )}
 
-                    <button
-                      type="submit"
-                      disabled={studentBusy}
-                      className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
-                    >
-                      {studentBusy ? 'Memproses...' : hasExistingPassword
-                        ? 'Masuk sebagai Siswa'
-                        : 'Simpan Password & Masuk'}
-                    </button>
-                  </>
+                    {(passwordStatus === 'active' || passwordStatus === 'unregistered') && (
+                      <button
+                        type="submit"
+                        disabled={studentBusy}
+                        className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl transition-colors"
+                      >
+                        {studentBusy
+                          ? 'Memproses...'
+                          : hasExistingPassword
+                          ? 'Masuk sebagai Siswa'
+                          : 'Simpan Password & Masuk'}
+                      </button>
+                    )}
+                  </form>
                 )}
-              </form>
+              </div>
             )}
 
             {/* ADMIN / PENGELOLA LOGIN TAB */}
             {activeTab === 'superadmin' && (
               <form onSubmit={handleAdminSubmit} className="p-6 sm:p-7 space-y-4">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs text-slate-600">
-                  <div>
-                    Pilih peran atau masukkan username akun pengelola (<strong className="text-slate-900">Superadmin</strong>, <strong className="text-emerald-800">Admin Sorof</strong>, atau <strong className="text-amber-800">Admin Nahwu</strong>):
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                    {DEFAULT_ADMIN_ACCOUNTS.map((acc) => {
-                      const isPicked =
-                        adminUsername.trim().toLowerCase() === acc.username.toLowerCase();
-                      return (
-                        <button
-                          key={acc.username}
-                          type="button"
-                          onClick={() => {
-                            setAdminUsername(acc.username);
-                            setAdminError(null);
-                          }}
-                          className={`text-left px-2.5 py-2 rounded-lg border transition-colors ${
-                            isPicked
-                              ? acc.scope === 'shorof'
-                                ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
-                                : acc.scope === 'nahwu'
-                                ? 'bg-amber-50 border-amber-500 text-amber-950'
-                                : 'bg-slate-900 border-slate-900 text-white'
-                              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="text-[11px] font-bold">{acc.badgeLabel}</div>
-                          <div
-                            className={`text-[10px] truncate ${
-                              isPicked && acc.scope === 'all'
-                                ? 'text-slate-300'
-                                : 'text-slate-500'
-                            }`}
-                          >
-                            @{acc.username}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+                  Masuk menggunakan kredensial pengelola (<strong className="text-slate-900">Superadmin</strong>, <strong className="text-emerald-800">Admin Shorof</strong>, atau <strong className="text-amber-800">Admin Nahwu</strong>) yang telah diberikan.
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="admin-username-input"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
                     Username Admin
                   </label>
                   <input
+                    id="admin-username-input"
                     type="text"
                     value={adminUsername}
                     onChange={(e) => setAdminUsername(e.target.value)}
-                    placeholder="superadmin / adminsorof / adminnahwu..."
+                    placeholder="Masukkan username admin..."
                     autoComplete="username"
                     className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="admin-password-input"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
                     Password
                   </label>
                   <div className="relative">
                     <input
+                      id="admin-password-input"
                       type={showAdminPass ? 'text' : 'password'}
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}
@@ -803,7 +990,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </div>
 
                 {adminError && (
-                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+                  <div
+                    role="alert"
+                    className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2"
+                  >
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{adminError}</span>
                   </div>
@@ -812,7 +1002,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 <button
                   type="submit"
                   disabled={adminBusy}
-                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-xl transition-colors"
                 >
                   {adminBusy ? 'Memproses...' : 'Masuk sebagai Admin'}
                 </button>
@@ -823,7 +1013,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
-        Madrasah Al-Barkah · Sistem Latihan Tashrif Kelas Reguler 1 &amp; Reguler 2
+        Madrasah Al-Barkah · Portal Ujian &amp; Evaluasi Shorof &amp; Nahwu Kelas Reguler 1 &amp; Reguler 2
       </footer>
 
       {/* Popup Konfirmasi Akhir Verifikasi Nama */}
@@ -877,7 +1067,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </div>
                 <div className="text-xs text-slate-600">
                   {selectedStudent.kelas} · Kelompok {selectedStudent.gender}
-                  {selectedStudent.kota ? ` · Asal ${selectedStudent.kota}` : ''}
+                  {selectedStudent.kota && selectedStudent.kota !== '-'
+                    ? ` · Asal ${selectedStudent.kota}`
+                    : ''}
                 </div>
               </div>
 
@@ -888,14 +1080,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <div className="flex items-center gap-2.5 pt-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowIdentityConfirmPopup(false);
-                    setSelectedStudentId('');
-                    setStudentPassword('');
-                    setStudentConfirmPassword('');
-                    setIdentityConfirmed(false);
-                    setStudentError(null);
-                  }}
+                  onClick={resetSelectedStudent}
                   className="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
                 >
                   Bukan, Ganti Nama
@@ -904,7 +1089,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   type="button"
                   onClick={handleConfirmIdentityAndRegister}
                   disabled={studentBusy}
-                  className="flex-1 py-2.5 px-4 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+                  className="flex-1 py-2.5 px-4 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl transition-colors"
                 >
                   Ya, Benar Nama Saya
                 </button>

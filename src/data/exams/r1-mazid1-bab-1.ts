@@ -306,7 +306,7 @@ export const R1_MAZID1_BAB1_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
       { id: 'correct', textAr: 'تَصْدِيقُ', textSub: 'Mashdar صَدَّقَ berwazan تَفْعِيلٌ (تَصْدِيقٌ)' },
       { id: 'w1', textAr: 'صِدْقُ', textSub: 'Mashdar Tsulatsi Mujarrod صَدَقَ' },
       { id: 'w2', textAr: 'مُصَدِّقُ', textSub: 'Isim Fa’il (yang membenarkan)' },
-      { id: 'w3', textAr: 'تَصْدَقُ', textSub: 'Bentuk Fi’il Mudhari’' },
+      { id: 'w3', textAr: 'تَصْدُقُ', textSub: 'Fi’il Mudhari’ Tsulatsi Mujarrod (صَدَقَ - يَصْدُقُ)' },
     ],
     correctOptionId: 'correct',
     explanation: 'Mashdar qiyasi dari صَدَّقَ (فَعَّلَ) adalah تَصْدِيقٌ (تَصْدِيقُ = membenarkan), sedangkan تَصَدُّقٌ adalah Mashdar dari تَصَدَّقَ.',

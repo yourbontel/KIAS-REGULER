@@ -11,6 +11,7 @@ import {
   computeNahwuGradeSummary,
   formatNahwuNumber,
 } from '../utils/nahwuGrades';
+import { downloadCsv } from '../utils/csv';
 
 interface NahwuRecapViewProps {
   students: Student[];
@@ -27,9 +28,14 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
   const [genderFilter, setGenderFilter] = useState<'Semua' | StudentGender>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const realStudents = useMemo(
+    () => students.filter((s) => !s.id.startsWith('demo-')),
+    [students]
+  );
+
   const r1Cohorts = useMemo(() => {
     return (['Ikhwan', 'Akhwat'] as StudentGender[]).map((gender) => {
-      const cohortStudents = students.filter(
+      const cohortStudents = realStudents.filter(
         (s) => s.kelas === 'Reguler 1' && s.gender === gender
       );
       const summaries = cohortStudents.map((st) =>
@@ -55,24 +61,28 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
         avg,
       };
     });
-  }, [students, nahwuScoresMap]);
+  }, [realStudents, nahwuScoresMap]);
 
   const r2Count = useMemo(
-    () => students.filter((s) => s.kelas === 'Reguler 2').length,
-    [students]
+    () => realStudents.filter((s) => s.kelas === 'Reguler 2').length,
+    [realStudents]
   );
 
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return students.filter((s) => {
+    return realStudents.filter((s) => {
       if (s.kelas !== 'Reguler 1') return false;
       if (genderFilter !== 'Semua' && s.gender !== genderFilter) return false;
-      if (q && !s.name.toLowerCase().includes(q) && !s.kota.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !s.name.toLowerCase().includes(q) &&
+        !s.kota.toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
     });
-  }, [students, genderFilter, searchQuery]);
+  }, [realStudents, genderFilter, searchQuery]);
 
   const handleExportCSV = () => {
     const headers = [
@@ -101,9 +111,9 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
           ? 'Lulus'
           : 'Di Bawah KKM';
       return [
-        `"${st.name}"`,
-        `"${st.kelas}"`,
-        `"${st.gender}"`,
+        st.name,
+        st.kelas,
+        st.gender,
         s.utsScore ?? '-',
         s.uasScore ?? '-',
         s.tugasScore ?? '-',
@@ -113,17 +123,10 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
         s.quiz4Score ?? '-',
         s.quizTotal ?? '-',
         s.finalScore !== null ? formatNahwuNumber(s.finalScore) : '-',
-        `"${status}"`,
-      ].join(',');
+        status,
+      ];
     });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Rekap_Nilai_Nahwu_Reguler_1.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv('Rekap_Nilai_Nahwu_Reguler_1.csv', headers, rows);
   };
 
   return (
@@ -251,6 +254,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    aria-label="Cari siswa di rekap Nahwu"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari siswa..."
@@ -297,7 +301,9 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
               <thead>
                 <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
                   <th className="py-3 px-4 w-10 tabular-nums">No</th>
-                  <th className="py-3 px-4 min-w-[200px]">Nama Siswa</th>
+                  <th className="py-3 px-4 min-w-[200px] sticky left-0 z-10 bg-[#F8FAFC]">
+                    Nama Siswa
+                  </th>
                   <th className="py-3 px-3 text-center whitespace-nowrap">UTS (30)</th>
                   <th className="py-3 px-3 text-center whitespace-nowrap">UAS (40)</th>
                   <th className="py-3 px-3 text-center whitespace-nowrap">Tugas (10)</th>
@@ -321,11 +327,11 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
                   filteredStudents.map((st, idx) => {
                     const s = computeNahwuGradeSummary(nahwuScoresMap[st.id]);
                     return (
-                      <tr key={st.id} className="hover:bg-slate-50/80">
+                      <tr key={st.id} className="group hover:bg-slate-50/80">
                         <td className="py-2.5 px-4 text-slate-400 tabular-nums">
                           {String(idx + 1).padStart(2, '0')}
                         </td>
-                        <td className="py-2.5 px-4">
+                        <td className="py-2.5 px-4 sticky left-0 z-10 bg-white group-hover:bg-slate-50">
                           <div className="font-semibold text-slate-900">{st.name}</div>
                           <div className="text-[11px] text-slate-500">
                             {st.kelas} · {st.gender} · {st.kota}

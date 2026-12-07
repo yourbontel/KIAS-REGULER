@@ -121,7 +121,7 @@ export const R1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     id: 'r1b2-s4-8',
     babId: 'r1-bab-2',
     sectionNumber: 4,
-    promptId: "Pilih Fi'il Madhi dari حَمَلَ untuk melengkapi kalimat berikut:",
+    promptId: "Pilih Fi'il Madhi (membawa) dari akar ح - م - ل untuk melengkapi kalimat berikut:",
     arabicHighlight: 'اَلْعَامِلُ [ ... ] الصُّنْدُوقَ إِلَى الشَّاحِنَةِ بِسُرْعَةٍ',
     arabicSubtext: 'Arti: Pekerja itu telah membawa kotak ke dalam truk dengan cepat.',
     options: [
@@ -204,7 +204,7 @@ export const R1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     babId: 'r1-bab-2',
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan pola Isim Makan (tempat kembali) dari رَجَعَ berikut:',
-    arabicHighlight: 'إِلَى اللَّهِ مَرْجَعُكُمْ جَمِيعًا (الْمَفْعِلُ)',
+    arabicHighlight: 'إِلَى اللَّهِ مَرْجَعُكُمْ جَمِيعًا',
     arabicSubtext: 'Apa harakat ‘Ain pada wazan Isim Zaman/Makan untuk Fi’il Bab 2 (يَفْعِلُ)?',
     options: [
       { id: 'correct', textAr: 'مَرْجِعُكُمْ', textSub: 'Isim Zaman/Makan Bab 2 berpola مَفْعِلٌ (Kasrah)' },
@@ -219,7 +219,7 @@ export const R1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     id: 'r1b2-s5-4',
     babId: 'r1-bab-2',
     sectionNumber: 5,
-    promptId: 'Koreksi kesalahan harakat ‘Ain Fi’il pada Mudhari’ dan Nahyi dari صَبَرَ:',
+    promptId: 'Koreksi kesalahan harakat ‘Ain Fi’il pada Mudhari’ dari صَبَرَ dan Nahyi dari ضَرَبَ:',
     arabicHighlight: 'أَنْتَ تَصْبُرُ عَلَى الشَّدَائِدِ وَلَا تَضْرَبْ ضَعِيفًا',
     arabicSubtext: 'صَبَرَ dan ضَرَبَ keduanya Bab 2 (فَعَلَ - يَفْعِلُ). Perbaiki kedua kesalahannya!',
     options: [
@@ -268,8 +268,8 @@ export const R1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     babId: 'r1-bab-2',
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan Isim Alat (alat pemisah) dari فَصَلَ pada kalimat berikut:',
-    arabicHighlight: 'فَصَلَ النَّجَّارُ الْخَشَبَ بِالْمَفْصِلِ الْحَادِّ (أداة الفصل)',
-    arabicSubtext: 'Bedakan harakat Mim antara Isim Makan (مَـ) dan Isim Alat (مِـ) pada Tsulatsi Mujarrod!',
+    arabicHighlight: 'فَصَلَ النَّجَّارُ الْخَشَبَ بِالْمَفْصِلِ الْحَادِّ (أَدَاةُ الْفَصْلِ)',
+    arabicSubtext: 'Bedakan harakat Mim antara Isim Makan dan Isim Alat pada Tsulatsi Mujarrod!',
     options: [
       { id: 'correct', textAr: 'مِفْصَلِ', textSub: 'Isim Alat berpola مِفْعَلٌ (Mim Kasrah, ‘Ain Fathah)' },
       { id: 'w1', textAr: 'مَفْصُولِ', textSub: 'Isim Maf’ul (yang dipisahkan)' },
@@ -316,7 +316,7 @@ export const R1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     babId: 'r1-bab-2',
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan Isim Fa’il & Isim Maf’ul dari حَذَفَ pada kalimat berikut:',
-    arabicHighlight: 'هَذَا الْحَرْفُ حَاذِفٌ مِنَ الْكَلِمَةِ بِسَبَبِ الْجَزْمِ (وقع عليه الحذف)',
+    arabicHighlight: 'هَذَا الْحَرْفُ حَاذِفٌ مِنَ الْكَلِمَةِ بِسَبَبِ الْجَزْمِ (وَقَعَ عَلَيْهِ الْحَذْفُ)',
     arabicSubtext: 'Yang terkena pekerjaan “dihapus” adalah objek (Isim Maf’ul), bukan pelaku (Isim Fa’il)!',
     options: [
       { id: 'correct', textAr: 'مَحْذُوفٌ', textSub: 'Isim Maf’ul (yang dihapus) berpola مَفْعُولٌ' },
@@ -370,7 +370,7 @@ export const R1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     arabicSubtext: 'Terjemahan: Kedua orang tua merasa gembira saat kepulangan putra mereka dari ma’had.',
     options: [
       { id: 'correct', textAr: 'رُجُوعِ', textSub: 'Wazan فُعُولٌ (Mashdar dari رَجَعَ)' },
-      { id: 'w1', textAr: 'يَسُرُّ', textSub: "Fi'il Mudhari' Mujarrod (سَرَّ)" },
+      { id: 'w1', textAr: 'يُسَرُّ', textSub: "Fi'il Mudhari' Majhul (سَرَّ)" },
       { id: 'w2', textAr: 'الْوَالِدَانِ', textSub: 'Isim Mutsanna (kedua orang tua)' },
       { id: 'w3', textAr: 'الْمَعْهَدِ', textSub: 'Isim Makan (ma’had)' },
     ],
@@ -478,10 +478,10 @@ export const R1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     babId: 'r1-bab-2',
     sectionNumber: 6,
     promptId: 'Dari kalimat sehari-hari berikut, ekstrak kata yang merupakan Fi’il Mudhari’ dari غَسَلَ dan Fi’il Amr dari حَذَفَ:',
-    arabicHighlight: 'يَغْسِلُ زَيْدٌ يَدَيْهِ، ثُمَّ احْذِفْ أَيَّ تَعْلِيقٍ غَيْرِ مُنَاسِبٍ!',
-    arabicSubtext: 'Terjemahan: Zaid mencuci kedua tangannya, lalu hapuslah komentar apa pun yang tidak pantas!',
+    arabicHighlight: 'يَغْسِلُ زَيْدٌ يَدَيْهِ، وَيَا أَخِي اِحْذِفْ أَيَّ تَعْلِيقٍ غَيْرِ مُنَاسِبٍ!',
+    arabicSubtext: 'Terjemahan: Zaid mencuci kedua tangannya, dan wahai saudaraku hapuslah komentar apa pun yang tidak pantas!',
     options: [
-      { id: 'correct', textAr: 'يَغْسِلُ dan احْذِفْ', textSub: "Mudhari' غَسَلَ & Amr حَذَفَ" },
+      { id: 'correct', textAr: 'يَغْسِلُ dan اِحْذِفْ', textSub: "Mudhari' غَسَلَ & Amr حَذَفَ" },
       { id: 'w1', textAr: 'يَدَيْهِ dan تَعْلِيقٍ', textSub: 'Isim Mutsanna & Mashdar Mazid' },
       { id: 'w2', textAr: 'زَيْدٌ dan مُنَاسِبٍ', textSub: 'Nama orang & Isim Fa’il' },
       { id: 'w3', textAr: 'يَغْسِلُ dan زَيْدٌ', textSub: 'زَيْدٌ adalah Fa’il' },

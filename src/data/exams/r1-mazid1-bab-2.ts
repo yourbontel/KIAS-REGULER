@@ -257,7 +257,7 @@ export const R1_MAZID1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     options: [
       { id: 'correct', textAr: 'شَاوِرْ', textSub: 'Wazan Fi’il Amr فَاعِلْ mempertahankan Wawu: شَاوِرْ' },
       { id: 'w1', textAr: 'شِرْ', textSub: 'Menghilangkan Alif dan Wawu' },
-      { id: 'w2', textAr: 'أَشْوِرْ', textSub: 'Pola Fi’il Amr wazan أَفْعَلَ' },
+      { id: 'w2', textAr: 'أَشِرْ', textSub: 'Fi’il Amr wazan أَفْعَلَ (أَشَارَ)' },
       { id: 'w3', textAr: 'شَاوَرَ', textSub: 'Bentuk Fi’il Madhi' },
     ],
     correctOptionId: 'correct',
@@ -271,7 +271,7 @@ export const R1_MAZID1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     arabicHighlight: 'يَنْبَغِي تَجَنُّبُ الْمُبَالِغَةِ فِي الْمَدْحِ وَالذَّمِّ (Mashdar بَالَغَ)',
     arabicSubtext: 'Perhatikan harakat ‘Ain Fi’il (ل) pada pola Mashdar مُفَاعَلَةٌ!',
     options: [
-      { id: 'correct', textAr: 'الْمُبَالَغَةِ', textSub: 'Wazan مُفَاعَلَةٌ berharakat Fathah sebelum Ta’ Marbuthah (لَ)' },
+      { id: 'correct', textAr: 'الْمُبَالَغَةِ', textSub: 'Wazan مُفَاعَلَةٌ berharakat Fathah pada ‘Ain Fi’il (لَ)' },
       { id: 'w1', textAr: 'الْمَبْلَغَةِ', textSub: 'Menghilangkan Alif tambahan' },
       { id: 'w2', textAr: 'الْبَلَاغَةِ', textSub: 'Mashdar Tsulatsi Mujarrod بَلُغَ' },
       { id: 'w3', textAr: 'الْمُبَلِّغَةِ', textSub: 'Isim Fa’il muannats wazan فَعَّلَ' },
@@ -285,7 +285,7 @@ export const R1_MAZID1_BAB2_EXAM_QUESTIONS: CuratedExamQuestionSpec[] = [
     sectionNumber: 5,
     promptId: 'Koreksi kesalahan pola Fi’il Mudhari’ dan Isim Fa’il dari عَاوَنَ berikut:',
     arabicHighlight: 'يَعَاوِنُ الصَّادِقُ أَخَاهُ وَهُوَ مُعَاوَنٌ عَلَى الْخَيْرِ',
-    arabicSubtext: 'Pada wazan فَاعَلَ (يُفَاعِلُ dan مُفَاعِلٌ), huruf Mudhara’ah dan Mim Isim Fa’il berharakat Dhammah, sedangkan sebelum akhir Isim Fa’il berharakat Kasrah!',
+    arabicSubtext: 'Periksa harakat huruf Mudhara’ah serta harakat sebelum akhir Isim Fa’il pada wazan فَاعَلَ!',
     options: [
       { id: 'correct', textAr: 'يُعَاوِنُ dan مُعَاوِنٌ', textSub: 'Mudhara’ah يُـ & Mim مُـ Dhammah, serta Kasrah sebelum akhir' },
       { id: 'w1', textAr: 'يَعَاوَنُ dan مُعَاوَنٌ', textSub: 'Fathah sebelum akhir bukan pola aktif/Isim Fa’il' },

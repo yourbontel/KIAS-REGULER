@@ -1,31 +1,47 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
-import { resolveAdminActor } from './_adminAuth.js';
+import {
+  checkRateLimit,
+  normalizeDatabaseUrl,
+  resolveAdminActor,
+  resolveStudentActor,
+} from './_adminAuth.js';
 import { SHOROF_BABS_REGULER_1 } from '../src/data/babs/reguler1.js';
+import { SHOROF_BABS_REGULER_2 } from '../src/data/babs/reguler2.js';
 import { INITIAL_STUDENTS } from '../src/data/students.js';
+import { CURATED_EXAM_QUESTIONS } from '../src/data/babExamBank.js';
 
-const databaseUrl =
+const rawDatabaseUrl =
   process.env.DATABASE_URL_POOLED ||
   process.env.DATABASE_URL ||
   process.env.POSTGRES_URL ||
   process.env.POSTGRES_PRISMA_URL ||
   process.env.POSTGRES_URL_NON_POOLING;
 
-let pool: Pool;
+const databaseUrl = normalizeDatabaseUrl(rawDatabaseUrl);
 
-function initializePool() {
-  if (pool) return;
-  pool = new Pool({
-    connectionString: databaseUrl,
-    ssl: { rejectUnauthorized: false },
-    max: 1,
-    connectionTimeoutMillis: 10000,
-    idleTimeoutMillis: 10000,
-  });
-  pool.on('error', (err) => {
-    console.error('PostgreSQL idle client error (student-data):', err.message);
-  });
+const REGULER_1_BAB_ID_SET = new Set(SHOROF_BABS_REGULER_1.map((b) => b.id));
+const CURATED_CORRECT_BY_ID = new Map(
+  CURATED_EXAM_QUESTIONS.map((q) => [q.id, q.correctOptionId])
+);
+
+let pool: Pool | null = null;
+
+function initializePool(): Pool {
+  if (!pool) {
+    pool = new Pool({
+      connectionString: databaseUrl,
+      max: 5,
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 10000,
+      allowExitOnIdle: true,
+    });
+    pool.on('error', (err) => {
+      console.error('PostgreSQL idle client error (student-data):', err.message);
+    });
+  }
+  return pool;
 }
 
 const VALID_MODES = new Set([
@@ -38,13 +54,14 @@ const VALID_MODES = new Set([
 
 const VALID_CLASSES = new Set(['Reguler 1', 'Reguler 2']);
 const VALID_GENDERS = new Set(['Ikhwan', 'Akhwat']);
+const VALID_SUBJECTS = new Set(['shorof', 'nahwu']);
 
 let tablesReadyPromise: Promise<void> | null = null;
 
-function ensureTables(): Promise<void> {
+function ensureTables(db: Pool): Promise<void> {
   if (!tablesReadyPromise) {
     tablesReadyPromise = (async () => {
-      await pool.query(`
+      await db.query(`
         CREATE TABLE IF NOT EXISTS quiz_attempts (
           id TEXT PRIMARY KEY,
           student_id TEXT NOT NULL,
@@ -57,30 +74,57 @@ function ensureTables(): Promise<void> {
           correct_count INTEGER NOT NULL,
           total_questions INTEGER NOT NULL,
           review_items JSONB,
+          subject TEXT NOT NULL DEFAULT 'shorof',
+          marked_question_count INTEGER NOT NULL DEFAULT 0,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
-      await pool.query(`
+      await db.query(`
         ALTER TABLE quiz_attempts
         ADD COLUMN IF NOT EXISTS review_items JSONB
       `);
-      await pool.query(`
+      await db.query(`
+        ALTER TABLE quiz_attempts
+        ADD COLUMN IF NOT EXISTS subject TEXT NOT NULL DEFAULT 'shorof'
+      `);
+      await db.query(`
+        ALTER TABLE quiz_attempts
+        ADD COLUMN IF NOT EXISTS marked_question_count INTEGER
+      `);
+      // One-time backfill for historical rows lacking precomputed marked_question_count
+      await db.query(`
+        UPDATE quiz_attempts
+        SET marked_question_count = COALESCE((
+          SELECT COUNT(*)
+          FROM jsonb_array_elements(
+            CASE
+              WHEN jsonb_typeof(review_items) = 'array' THEN review_items
+              ELSE '[]'::jsonb
+            END
+          ) AS review_item
+          WHERE review_item->>'markedAsProblem' = 'true'
+        ), 0)
+        WHERE marked_question_count IS NULL
+      `);
+      await db.query(`
+        ALTER TABLE quiz_attempts
+        ALTER COLUMN marked_question_count SET DEFAULT 0
+      `);
+      await db.query(`
         CREATE INDEX IF NOT EXISTS idx_quiz_attempts_created_at
         ON quiz_attempts (created_at DESC)
       `);
       try {
-        await pool.query(`
+        await db.query(`
           CREATE UNIQUE INDEX IF NOT EXISTS idx_quiz_attempts_unique_section
           ON quiz_attempts (student_id, bab_id, section_number)
           WHERE section_number IS NOT NULL
         `);
       } catch (error) {
-        // Existing databases may contain duplicate historical attempts. Keep reads available
-        // and let the save route report a conflict until the duplicate rows are cleaned up.
         if ((error as { code?: string })?.code !== '23505') throw error;
         console.error('Skipped unique quiz-attempt index because duplicate historical rows exist.');
       }
-      await pool.query(`
+      await db.query(`
         CREATE TABLE IF NOT EXISTS student_setoran (
           student_id TEXT PRIMARY KEY,
           completed_babs JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -88,7 +132,7 @@ function ensureTables(): Promise<void> {
           notes TEXT
         )
       `);
-      await pool.query(`
+      await db.query(`
         CREATE TABLE IF NOT EXISTS student_records (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
@@ -99,14 +143,14 @@ function ensureTables(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
-      await pool.query(`
+      await db.query(`
         CREATE TABLE IF NOT EXISTS exam_access_config (
           id TEXT PRIMARY KEY,
           config JSONB NOT NULL DEFAULT '{"babs":{},"sections":{}}'::jsonb,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
-      await pool.query(`
+      await db.query(`
         CREATE TABLE IF NOT EXISTS student_manual_scores (
           student_id TEXT PRIMARY KEY,
           uts_score DOUBLE PRECISION,
@@ -114,7 +158,7 @@ function ensureTables(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
-      await pool.query(`
+      await db.query(`
         CREATE TABLE IF NOT EXISTS nahwu_manual_scores (
           student_id TEXT PRIMARY KEY,
           uts_score DOUBLE PRECISION,
@@ -127,10 +171,17 @@ function ensureTables(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
-      await pool.query(`CREATE TABLE IF NOT EXISTS question_issues (
-        question_id TEXT PRIMARY KEY, bab_id TEXT NOT NULL, bab_kode TEXT NOT NULL,
-        prompt_id TEXT NOT NULL, note TEXT, marked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), marked_by TEXT NOT NULL
-      )`);
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS question_issues (
+          question_id TEXT PRIMARY KEY,
+          bab_id TEXT NOT NULL,
+          bab_kode TEXT NOT NULL,
+          prompt_id TEXT NOT NULL,
+          note TEXT,
+          marked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          marked_by TEXT NOT NULL
+        )
+      `);
     })().catch((err) => {
       tablesReadyPromise = null;
       throw err;
@@ -138,8 +189,6 @@ function ensureTables(): Promise<void> {
   }
   return tablesReadyPromise;
 }
-
-// Admin authentication & per-subject scope verification handled by ./_adminAuth.js
 
 function validateStudentPayload(raw: unknown) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -167,7 +216,10 @@ function validateStudentPayload(raw: unknown) {
     kelas,
     gender,
     kota: kota.trim() || '-',
-    catatan: typeof catatan === 'string' && catatan.trim() ? catatan.trim() : null,
+    catatan:
+      typeof catatan === 'string' && catatan.trim()
+        ? catatan.trim().slice(0, 1000)
+        : null,
   };
 }
 
@@ -203,23 +255,28 @@ function sanitizeExamAccess(raw: unknown) {
       }
     }
   }
-  const semester1EndBabId = typeof obj.semester1EndBabId === 'string' && obj.semester1EndBabId.length <= 128
-    ? obj.semester1EndBabId
-    : undefined;
+  const semester1EndBabId =
+    typeof obj.semester1EndBabId === 'string' && REGULER_1_BAB_ID_SET.has(obj.semester1EndBabId)
+      ? obj.semester1EndBabId
+      : undefined;
   return { babs, sections, tashrifTypes, semester1EndBabId };
 }
 
 function isExamOpenServer(
-  access: { babs: Record<string, boolean>; sections: Record<string, boolean>; tashrifTypes: Record<string, boolean>; semester1EndBabId?: string },
+  access: {
+    babs: Record<string, boolean>;
+    sections: Record<string, boolean>;
+    tashrifTypes: Record<string, boolean>;
+    semester1EndBabId?: string;
+  },
   babId: string,
   sectionNumber: number | null,
   studentClass?: string
 ): boolean {
   if (access.babs[babId] === false) return false;
   if (studentClass === 'Reguler 1' && access.semester1EndBabId) {
-    const semesterBabs = SHOROF_BABS_REGULER_1;
-    const endIndex = semesterBabs.findIndex((bab) => bab.id === access.semester1EndBabId);
-    const babIndex = semesterBabs.findIndex((bab) => bab.id === babId);
+    const endIndex = SHOROF_BABS_REGULER_1.findIndex((bab) => bab.id === access.semester1EndBabId);
+    const babIndex = SHOROF_BABS_REGULER_1.findIndex((bab) => bab.id === babId);
     if (endIndex >= 0 && (babIndex < 0 || babIndex > endIndex)) return false;
   }
   if (sectionNumber !== null && access.sections[`${babId}:${sectionNumber}`] === false) {
@@ -311,53 +368,96 @@ function sanitizeNahwuScoreEntries(raw: unknown) {
   return result;
 }
 
-function sanitizeReviewItems(raw: unknown) {
+interface SanitizedReviewItem {
+  questionId: string;
+  sectionNumber?: number;
+  sectionTitle?: string;
+  babKode: string;
+  promptId: string;
+  arabicHighlight: string;
+  arabicSubtext?: string;
+  options: { id: string; textAr: string; displaySub?: string; textSub?: string }[];
+  selectedOptionId: string;
+  correctOptionId: string;
+  explanation: string;
+  markedAsProblem?: boolean;
+}
+
+function sanitizeReviewItems(raw: unknown): SanitizedReviewItem[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > 200) return null;
-  const sanitized = [];
+  const sanitized: SanitizedReviewItem[] = [];
   for (const item of raw) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
     const obj = item as Record<string, unknown>;
     if (
       typeof obj.questionId !== 'string' ||
       !obj.questionId ||
+      obj.questionId.length > 128 ||
       typeof obj.babKode !== 'string' ||
+      obj.babKode.length > 128 ||
       typeof obj.promptId !== 'string' ||
+      obj.promptId.length > 1000 ||
       typeof obj.arabicHighlight !== 'string' ||
+      obj.arabicHighlight.length > 1000 ||
       typeof obj.selectedOptionId !== 'string' ||
+      obj.selectedOptionId.length > 128 ||
       typeof obj.correctOptionId !== 'string' ||
+      obj.correctOptionId.length > 128 ||
       typeof obj.explanation !== 'string' ||
-      !Array.isArray(obj.options)
+      obj.explanation.length > 1500 ||
+      !Array.isArray(obj.options) ||
+      obj.options.length === 0 ||
+      obj.options.length > 8
     ) {
       return null;
     }
-    const options = [];
+    const options: { id: string; textAr: string; displaySub?: string; textSub?: string }[] = [];
     for (const opt of obj.options) {
       if (!opt || typeof opt !== 'object' || Array.isArray(opt)) return null;
       const o = opt as Record<string, unknown>;
-      if (typeof o.id !== 'string' || typeof o.textAr !== 'string') return null;
+      if (
+        typeof o.id !== 'string' ||
+        o.id.length > 128 ||
+        typeof o.textAr !== 'string' ||
+        o.textAr.length > 500
+      ) {
+        return null;
+      }
       options.push({
         id: o.id,
         textAr: o.textAr,
-        ...(typeof o.textSub === 'string' && o.textSub ? { textSub: o.textSub } : {}),
+        ...(typeof o.displaySub === 'string' && o.displaySub
+          ? { displaySub: o.displaySub.slice(0, 300) }
+          : {}),
+        ...(typeof o.textSub === 'string' && o.textSub
+          ? { textSub: o.textSub.slice(0, 500) }
+          : {}),
       });
     }
+    // Enforce canonical server answer key for curated exam questions (Sections 4, 5, 6)
+    const canonicalCorrectId = CURATED_CORRECT_BY_ID.get(obj.questionId);
+    const resolvedCorrectOptionId = canonicalCorrectId ?? obj.correctOptionId;
+
     sanitized.push({
       questionId: obj.questionId,
-      ...(typeof obj.sectionNumber === 'number' && Number.isInteger(obj.sectionNumber)
+      ...(typeof obj.sectionNumber === 'number' &&
+      Number.isInteger(obj.sectionNumber) &&
+      obj.sectionNumber >= 1 &&
+      obj.sectionNumber <= 12
         ? { sectionNumber: obj.sectionNumber }
         : {}),
       ...(typeof obj.sectionTitle === 'string' && obj.sectionTitle
-        ? { sectionTitle: obj.sectionTitle }
+        ? { sectionTitle: obj.sectionTitle.slice(0, 200) }
         : {}),
       babKode: obj.babKode,
       promptId: obj.promptId,
       arabicHighlight: obj.arabicHighlight,
       ...(typeof obj.arabicSubtext === 'string' && obj.arabicSubtext
-        ? { arabicSubtext: obj.arabicSubtext }
+        ? { arabicSubtext: obj.arabicSubtext.slice(0, 600) }
         : {}),
       options,
       selectedOptionId: obj.selectedOptionId,
-      correctOptionId: obj.correctOptionId,
+      correctOptionId: resolvedCorrectOptionId,
       explanation: obj.explanation,
       ...(typeof obj.markedAsProblem === 'boolean'
         ? { markedAsProblem: obj.markedAsProblem }
@@ -377,8 +477,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
+  let db: Pool;
   try {
-    initializePool();
+    db = initializePool();
   } catch (error) {
     console.error('Failed to initialize PostgreSQL pool', {
       message: error instanceof Error ? error.message : String(error),
@@ -390,90 +491,131 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     try {
-      await ensureTables();
+      await ensureTables(db);
+      const adminActor = await resolveAdminActor(req, db);
+      const studentActor = adminActor ? null : await resolveStudentActor(req, db);
 
       const requestedAttemptId =
         typeof req.query?.attemptId === 'string' ? req.query.attemptId.trim() : '';
       if (requestedAttemptId) {
+        if (!adminActor && !studentActor) {
+          return res.status(401).json({
+            error: 'Silakan login terlebih dahulu untuk melihat rincian jawaban ujian.',
+          });
+        }
+        if (adminActor && adminActor.scope === 'nahwu') {
+          return res.status(403).json({
+            error: 'Akun Admin Nahwu tidak memiliki akses ke rincian jawaban ujian Shorof.',
+          });
+        }
         if (requestedAttemptId.length > 128) {
           return res.status(400).json({ error: 'ID riwayat ujian tidak valid.' });
         }
-        const detailResult = await pool.query(
-          'SELECT id, review_items FROM quiz_attempts WHERE id = $1 LIMIT 1',
+        const detailResult = await db.query(
+          'SELECT id, student_id, review_items FROM quiz_attempts WHERE id = $1 LIMIT 1',
           [requestedAttemptId]
         );
         if (!detailResult.rows[0]) {
           return res.status(404).json({ error: 'Riwayat pengerjaan ujian tidak ditemukan.' });
         }
         const row = detailResult.rows[0];
+        if (!adminActor && studentActor && String(row.student_id) !== studentActor.studentId) {
+          return res.status(403).json({
+            error: 'Anda hanya dapat melihat rincian jawaban ujian milik akun Anda sendiri.',
+          });
+        }
         return res.status(200).json({
           id: row.id,
           reviewItems: Array.isArray(row.review_items) ? row.review_items : null,
         });
       }
 
-      const [attemptResult, setoranResult, studentResult, accessResult, manualScoresResult, nahwuScoresResult, issueResult] =
-        await Promise.all([
-          pool.query(`
-            SELECT
-              id, student_id, timestamp, bab_id, bab_label, section_number,
-              mode, score, correct_count, total_questions,
-              COALESCE((
-                SELECT COUNT(*)
-                FROM jsonb_array_elements(
-                  CASE
-                    WHEN jsonb_typeof(review_items) = 'array' THEN review_items
-                    ELSE '[]'::jsonb
-                  END
-                ) AS review_item
-                WHERE review_item->>'markedAsProblem' = 'true'
-              ), 0) AS marked_question_count,
-              (review_items IS NOT NULL) AS has_review
-            FROM quiz_attempts
-            ORDER BY created_at DESC, id DESC
-          `),
-          pool.query(`
-            SELECT student_id, completed_babs, last_updated, notes
-            FROM student_setoran
-          `),
-          pool.query(`
-            SELECT id, name, kelas, gender, kota, catatan
-            FROM student_records
-            ORDER BY updated_at ASC, id ASC
-          `),
-          pool.query(`
-            SELECT config
-            FROM exam_access_config
-            WHERE id = 'global'
-            LIMIT 1
-          `),
-          pool.query(`
-            SELECT student_id, uts_score, uas_score, updated_at
-            FROM student_manual_scores
-          `),
-          pool.query(`
-            SELECT student_id, uts_score, uas_score, tugas_score, quiz_1_score, quiz_2_score, quiz_3_score, quiz_4_score, updated_at
-            FROM nahwu_manual_scores
-          `),
-          pool.query('SELECT question_id, bab_id, bab_kode, prompt_id, note, marked_at, marked_by FROM question_issues'),
-        ]);
+      // Unauthenticated requests (e.g. LoginView roster lookup) only receive public roster metadata
+      if (!adminActor && !studentActor) {
+        const studentResult = await db.query(`
+          SELECT id, name, kelas, gender, kota
+          FROM student_records
+          ORDER BY updated_at ASC, id ASC
+        `);
+        const studentRecords = studentResult.rows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          kelas: row.kelas,
+          gender: row.gender,
+          kota: row.kota,
+        }));
+        return res.status(200).json({
+          attempts: [],
+          setoranMap: {},
+          studentRecords,
+          examAccess: { babs: {}, sections: {}, tashrifTypes: {} },
+          manualScoresMap: {},
+          nahwuScoresMap: {},
+          questionIssues: {},
+          authenticated: false,
+        });
+      }
 
-      const attempts = attemptResult.rows.map((row) => ({
-        id: row.id,
-        studentId: row.student_id,
-        timestamp: row.timestamp,
-        babId: row.bab_id,
-        babLabel: row.bab_label,
-        ...(row.section_number !== null && row.section_number !== undefined
-          ? { sectionNumber: Number(row.section_number) }
-          : {}),
-        mode: row.mode,
-        score: Number(row.score),
-        correctCount: Number(row.correct_count),
-        totalQuestions: Number(row.total_questions),
-        markedQuestionCount: Number(row.marked_question_count),
-        hasReview: Boolean(row.has_review),
-      }));
+      const includePrivateNotes = Boolean(adminActor);
+      const includeAdminOnlyMeta = Boolean(adminActor && adminActor.scope !== 'nahwu');
+      const includeNahwuScores = !adminActor || adminActor.scope !== 'shorof';
+
+      const [
+        attemptResult,
+        setoranResult,
+        studentResult,
+        accessResult,
+        manualScoresResult,
+        nahwuScoresResult,
+        issueResult,
+      ] = await Promise.all([
+        db.query(`
+          SELECT
+            id, student_id, timestamp, bab_id, bab_label, section_number,
+            mode, score, correct_count, total_questions, subject,
+            COALESCE(marked_question_count, 0) AS marked_question_count,
+            (review_items IS NOT NULL) AS has_review
+          FROM quiz_attempts
+          ORDER BY created_at DESC, id DESC
+        `),
+        includeAdminOnlyMeta
+          ? db.query('SELECT student_id, completed_babs, last_updated, notes FROM student_setoran')
+          : Promise.resolve({ rows: [] }),
+        includePrivateNotes
+          ? db.query('SELECT id, name, kelas, gender, kota, catatan FROM student_records ORDER BY updated_at ASC, id ASC')
+          : db.query('SELECT id, name, kelas, gender, kota FROM student_records ORDER BY updated_at ASC, id ASC'),
+        db.query("SELECT config FROM exam_access_config WHERE id = 'global' LIMIT 1"),
+        db.query('SELECT student_id, uts_score, uas_score, updated_at FROM student_manual_scores'),
+        includeNahwuScores
+          ? db.query(
+              'SELECT student_id, uts_score, uas_score, tugas_score, quiz_1_score, quiz_2_score, quiz_3_score, quiz_4_score, updated_at FROM nahwu_manual_scores'
+            )
+          : Promise.resolve({ rows: [] }),
+        includeAdminOnlyMeta
+          ? db.query('SELECT question_id, bab_id, bab_kode, prompt_id, note, marked_at, marked_by FROM question_issues')
+          : Promise.resolve({ rows: [] }),
+      ]);
+
+      const attempts = attemptResult.rows.map((row) => {
+        const isOwnOrAdmin = Boolean(adminActor) || (studentActor && row.student_id === studentActor.studentId);
+        return {
+          id: isOwnOrAdmin ? row.id : `summary-${row.student_id}-${row.bab_id}-${row.section_number ?? 'all'}`,
+          studentId: row.student_id,
+          timestamp: row.timestamp,
+          babId: row.bab_id,
+          babLabel: row.bab_label,
+          ...(row.section_number !== null && row.section_number !== undefined
+            ? { sectionNumber: Number(row.section_number) }
+            : {}),
+          mode: row.mode,
+          score: Number(row.score),
+          correctCount: Number(row.correct_count),
+          totalQuestions: Number(row.total_questions),
+          subject: row.subject === 'nahwu' ? 'nahwu' : 'shorof',
+          markedQuestionCount: isOwnOrAdmin ? Number(row.marked_question_count) : 0,
+          hasReview: isOwnOrAdmin ? Boolean(row.has_review) : false,
+        };
+      });
 
       const setoranMap: Record<
         string,
@@ -497,7 +639,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         kelas: row.kelas,
         gender: row.gender,
         kota: row.kota,
-        ...(row.catatan ? { catatan: row.catatan } : {}),
+        ...(includePrivateNotes && row.catatan ? { catatan: row.catatan } : {}),
       }));
 
       const examAccess = sanitizeExamAccess(accessResult.rows[0]?.config);
@@ -551,14 +693,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const questionIssues: Record<string, object> = {};
       for (const row of issueResult.rows) {
         questionIssues[row.question_id] = {
-          questionId: row.question_id, babId: row.bab_id, babKode: row.bab_kode, promptId: row.prompt_id,
-          ...(row.note ? { note: row.note } : {}), markedAt: new Date(row.marked_at).toISOString(), markedBy: row.marked_by,
+          questionId: row.question_id,
+          babId: row.bab_id,
+          babKode: row.bab_kode,
+          promptId: row.prompt_id,
+          ...(row.note ? { note: row.note } : {}),
+          markedAt: new Date(row.marked_at).toISOString(),
+          markedBy: row.marked_by,
         };
       }
 
-      return res
-        .status(200)
-        .json({ attempts, setoranMap, studentRecords, examAccess, manualScoresMap, nahwuScoresMap, questionIssues });
+      return res.status(200).json({
+        attempts,
+        setoranMap,
+        studentRecords,
+        examAccess,
+        manualScoresMap,
+        nahwuScoresMap,
+        questionIssues,
+        authenticated: true,
+      });
     } catch (error) {
       console.error('Failed to load student data', {
         message: error instanceof Error ? error.message : String(error),
@@ -581,9 +735,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = body.action;
 
   try {
-    await ensureTables();
+    await ensureTables(db);
 
     if (action === 'register-unlisted-student') {
+      if (!checkRateLimit(req, 'register-unlisted', 10, 10 * 60 * 1000)) {
+        return res.status(429).json({
+          error: 'Terlalu banyak pendaftaran dari perangkat ini. Tunggu beberapa menit lalu coba lagi.',
+        });
+      }
       const raw = body.student;
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
         return res.status(400).json({ error: 'Data siswa tidak valid.' });
@@ -594,19 +753,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const gender = input.gender;
       const kota = typeof input.kota === 'string' ? input.kota.trim() : '';
       if (
-        !name || name.length > 200 ||
+        !name ||
+        name.length > 200 ||
         (kelas !== 'Reguler 1' && kelas !== 'Reguler 2') ||
         (gender !== 'Ikhwan' && gender !== 'Akhwat') ||
         kota.length > 120
       ) {
         return res.status(400).json({ error: 'Nama, kelas, kelompok, atau kota tidak valid.' });
       }
-      const duplicate = await pool.query(
-        'SELECT id FROM student_records WHERE LOWER(name) = LOWER($1) AND kelas = $2 LIMIT 1',
+      const normalizedName = name.toLowerCase();
+      const existsInSeed = INITIAL_STUDENTS.some(
+        (s) => s.kelas === kelas && s.name.trim().toLowerCase() === normalizedName
+      );
+      if (existsInSeed) {
+        return res.status(409).json({
+          error: 'Nama tersebut sudah terdaftar. Silakan cari di daftar siswa.',
+        });
+      }
+      const duplicate = await db.query(
+        'SELECT id FROM student_records WHERE LOWER(TRIM(name)) = LOWER($1) AND kelas = $2 LIMIT 1',
         [name, kelas]
       );
       if (duplicate.rows[0]) {
-        return res.status(409).json({ error: 'Nama tersebut sudah terdaftar. Silakan cari di daftar siswa.' });
+        return res.status(409).json({
+          error: 'Nama tersebut sudah terdaftar. Silakan cari di daftar siswa.',
+        });
       }
       const student = {
         id: `reg-${randomUUID()}`,
@@ -615,7 +786,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         gender,
         kota: kota || '-',
       };
-      await pool.query(
+      await db.query(
         'INSERT INTO student_records (id, name, kelas, gender, kota, updated_at) VALUES ($1, $2, $3, $4, $5, NOW())',
         [student.id, student.name, student.kelas, student.gender, student.kota]
       );
@@ -623,6 +794,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'save-attempt') {
+      const adminActor = await resolveAdminActor(req, db);
+      const studentActor = adminActor ? null : await resolveStudentActor(req, db);
+      if (!adminActor && !studentActor) {
+        return res.status(401).json({
+          error: 'Sesi login Anda telah berakhir. Silakan login kembali untuk menyimpan jawaban.',
+        });
+      }
+      if (adminActor && adminActor.scope === 'nahwu') {
+        return res.status(403).json({
+          error: 'Akun Admin Nahwu tidak memiliki akses menyimpan ujian Shorof.',
+        });
+      }
+
       const attempt = body.attempt;
       if (!attempt || typeof attempt !== 'object' || Array.isArray(attempt)) {
         return res.status(400).json({ error: 'Data hasil ujian tidak valid.' });
@@ -639,6 +823,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         correctCount,
         totalQuestions,
         reviewItems,
+        subject,
       } = attempt as Record<string, unknown>;
 
       if (
@@ -669,29 +854,63 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'Format hasil ujian tidak valid.' });
       }
 
+      if (!adminActor && studentActor && studentActor.studentId !== studentId) {
+        return res.status(403).json({
+          error: 'Anda hanya dapat menyimpan hasil ujian untuk akun Anda sendiri.',
+        });
+      }
+
       const cleanSection =
         typeof sectionNumber === 'number' && Number.isInteger(sectionNumber)
           ? sectionNumber
           : null;
+      if (cleanSection !== null && (cleanSection < 1 || cleanSection > 12)) {
+        return res.status(400).json({ error: 'Nomor bagian ujian tidak valid (harus 1–12).' });
+      }
 
-      const accessRow = await pool.query(
+      const cleanSubject =
+        typeof subject === 'string' && VALID_SUBJECTS.has(subject) ? subject : 'shorof';
+
+      const accessRow = await db.query(
         "SELECT config FROM exam_access_config WHERE id = 'global' LIMIT 1"
       );
       const currentAccess = sanitizeExamAccess(accessRow.rows[0]?.config);
-      const studentRow = await pool.query('SELECT kelas FROM student_records WHERE id = $1 LIMIT 1', [studentId]);
-      // The built-in roster is valid even when it has not been copied into student_records.
-      const studentClass = studentRow.rows[0]?.kelas || INITIAL_STUDENTS.find((student) => student.id === studentId)?.kelas || null;
-      if (cleanSection !== null && !studentClass) {
-        return res.status(403).json({ error: 'Kelas siswa tidak dapat diverifikasi. Hubungi Superadmin.' });
+      const studentRow = await db.query('SELECT kelas FROM student_records WHERE id = $1 LIMIT 1', [
+        studentId,
+      ]);
+      const studentClass =
+        studentRow.rows[0]?.kelas ||
+        INITIAL_STUDENTS.find((student) => student.id === studentId)?.kelas ||
+        null;
+
+      if (!studentClass) {
+        return res.status(403).json({
+          error: 'Kelas siswa tidak dapat diverifikasi. Hubungi Admin.',
+        });
       }
+
+      const classBabs =
+        studentClass === 'Reguler 1' ? SHOROF_BABS_REGULER_1 : SHOROF_BABS_REGULER_2;
+      const targetBab = classBabs.find((b) => b.id === babId);
+      if (!targetBab) {
+        return res.status(400).json({
+          error: 'Bab ujian tidak valid untuk kelas siswa ini.',
+        });
+      }
+      if (targetBab.sectionedExam && cleanSection === null) {
+        return res.status(400).json({
+          error: 'Bab ini wajib dikerjakan per bagian (Bagian 1–12).',
+        });
+      }
+
       if (!isExamOpenServer(currentAccess, babId, cleanSection, studentClass)) {
         return res.status(403).json({
-          error: 'Akses soal ini sedang ditutup oleh Superadmin.',
+          error: 'Akses soal ini sedang ditutup oleh Admin.',
         });
       }
 
       if (cleanSection !== null) {
-        const existing = await pool.query(
+        const existing = await db.query(
           'SELECT 1 FROM quiz_attempts WHERE student_id = $1 AND bab_id = $2 AND section_number = $3 LIMIT 1',
           [studentId, babId, cleanSection]
         );
@@ -702,34 +921,85 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      const cleanReviewItems = sanitizeReviewItems(reviewItems);
+      let cleanReviewItems: SanitizedReviewItem[] | null = null;
+      if (reviewItems !== undefined && reviewItems !== null) {
+        cleanReviewItems = sanitizeReviewItems(reviewItems);
+        if (!cleanReviewItems) {
+          return res.status(400).json({ error: 'Format rincian jawaban ujian tidak valid.' });
+        }
+      }
 
-      await pool.query(
-        `
-        INSERT INTO quiz_attempts (
-          id, student_id, timestamp, bab_id, bab_label, section_number, mode, score, correct_count, total_questions, review_items
-        )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
-        ON CONFLICT (id) DO NOTHING
-        `,
-        [
-          id,
-          studentId,
-          timestamp,
-          babId,
-          babLabel,
-          cleanSection,
-          mode,
-          Math.round(score),
-          Math.round(correctCount),
-          Math.round(totalQuestions),
-          cleanReviewItems ? JSON.stringify(cleanReviewItems) : null,
-        ]
-      );
-      return res.status(200).json({ ok: true });
+      // Compute canonical counts and score server-side when reviewItems are present
+      let verifiedTotal = Math.round(totalQuestions);
+      let verifiedCorrect = Math.round(correctCount);
+      let verifiedScore = Math.round(score);
+      let markedQuestionCount = 0;
+
+      if (cleanReviewItems && cleanReviewItems.length > 0) {
+        verifiedTotal = cleanReviewItems.length;
+        verifiedCorrect = cleanReviewItems.filter(
+          (item) => item.selectedOptionId && item.selectedOptionId === item.correctOptionId
+        ).length;
+        verifiedScore = Math.round((verifiedCorrect / verifiedTotal) * 100);
+        markedQuestionCount = cleanReviewItems.filter((item) => item.markedAsProblem === true).length;
+      }
+
+      if (
+        verifiedTotal < 1 ||
+        verifiedTotal > 200 ||
+        verifiedCorrect < 0 ||
+        verifiedCorrect > verifiedTotal ||
+        verifiedScore < 0 ||
+        verifiedScore > 100
+      ) {
+        return res.status(400).json({ error: 'Rentang nilai atau jumlah soal tidak valid.' });
+      }
+
+      try {
+        await db.query(
+          `
+          INSERT INTO quiz_attempts (
+            id, student_id, timestamp, bab_id, bab_label, section_number,
+            mode, score, correct_count, total_questions, review_items,
+            subject, marked_question_count
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13)
+          ON CONFLICT (id) DO NOTHING
+          `,
+          [
+            id,
+            studentId,
+            timestamp,
+            babId,
+            babLabel,
+            cleanSection,
+            mode,
+            verifiedScore,
+            verifiedCorrect,
+            verifiedTotal,
+            cleanReviewItems ? JSON.stringify(cleanReviewItems) : null,
+            cleanSubject,
+            markedQuestionCount,
+          ]
+        );
+      } catch (err) {
+        if ((err as { code?: string })?.code === '23505') {
+          return res.status(409).json({
+            error: 'Bagian ini sudah pernah dikerjakan dan hanya boleh dikerjakan satu kali.',
+          });
+        }
+        throw err;
+      }
+
+      return res.status(200).json({
+        ok: true,
+        score: verifiedScore,
+        correctCount: verifiedCorrect,
+        totalQuestions: verifiedTotal,
+      });
     }
 
-    const adminActor = await resolveAdminActor(req, pool);
+    const adminActor = await resolveAdminActor(req, db);
     if (!adminActor) {
       return res.status(401).json({
         error: 'Sesi admin tidak valid atau telah berakhir. Silakan login kembali.',
@@ -755,12 +1025,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (typeof action === 'string' && nahwuOnlyActions.has(action) && adminActor.scope === 'shorof') {
       return res.status(403).json({
-        error: 'Akun Admin Sorof hanya memiliki akses ke Bagian Shorof dan Data Siswa.',
+        error: 'Akun Admin Shorof hanya memiliki akses ke Bagian Shorof dan Data Siswa.',
       });
     }
 
     if (action === 'sync-seed-students') {
-      const { INITIAL_STUDENTS } = await import('../src/data/students');
       const values: unknown[] = [];
       const placeholders = INITIAL_STUDENTS.map((student, index) => {
         const offset = index * 6;
@@ -768,7 +1037,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, NOW())`;
       });
       if (placeholders.length > 0) {
-        await pool.query(
+        await db.query(
           `INSERT INTO student_records (id, name, kelas, gender, kota, catatan, updated_at)
            VALUES ${placeholders.join(', ')}
            ON CONFLICT (id) DO NOTHING`,
@@ -791,11 +1060,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'Data setoran tidak valid.' });
       }
 
-      const client = await pool.connect();
+      const client = await db.connect();
       try {
         await client.query('BEGIN');
+        await client.query(
+          `INSERT INTO student_setoran (student_id, completed_babs, last_updated)
+           VALUES ($1, '[]'::jsonb, NOW())
+           ON CONFLICT (student_id) DO NOTHING`,
+          [studentId]
+        );
         const { rows } = await client.query(
-          'SELECT completed_babs FROM student_setoran WHERE student_id = $1 FOR UPDATE',
+          'SELECT completed_babs, notes FROM student_setoran WHERE student_id = $1 FOR UPDATE',
           [studentId]
         );
         const existing: string[] = Array.isArray(rows[0]?.completed_babs)
@@ -807,11 +1082,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         const upsertRes = await client.query(
           `
-          INSERT INTO student_setoran (student_id, completed_babs, last_updated)
-          VALUES ($1, $2::jsonb, NOW())
-          ON CONFLICT (student_id)
-          DO UPDATE SET completed_babs = EXCLUDED.completed_babs, last_updated = NOW()
-          RETURNING last_updated
+          UPDATE student_setoran
+          SET completed_babs = $2::jsonb, last_updated = NOW()
+          WHERE student_id = $1
+          RETURNING last_updated, notes
           `,
           [studentId, JSON.stringify(updated)]
         );
@@ -822,6 +1096,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             studentId,
             completedBabs: updated,
             lastUpdated: new Date(upsertRes.rows[0].last_updated).toISOString(),
+            ...(upsertRes.rows[0].notes ? { notes: upsertRes.rows[0].notes } : {}),
           },
         });
       } catch (err) {
@@ -837,7 +1112,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!student) {
         return res.status(400).json({ error: 'Data siswa tidak valid.' });
       }
-      await pool.query(
+      await db.query(
         `
         INSERT INTO student_records (id, name, kelas, gender, kota, catatan, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, NOW())
@@ -856,7 +1131,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'clear-attempts') {
-      await pool.query('DELETE FROM quiz_attempts');
+      await db.query('DELETE FROM quiz_attempts');
       return res.status(200).json({ ok: true });
     }
 
@@ -865,7 +1140,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!attemptId || attemptId.length > 128) {
         return res.status(400).json({ error: 'ID pengerjaan soal tidak valid.' });
       }
-      const { rows } = await pool.query(
+      const { rows } = await db.query(
         'DELETE FROM quiz_attempts WHERE id = $1 RETURNING id',
         [attemptId]
       );
@@ -948,9 +1223,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         conditions.push(`section_number = $${values.length}`);
       }
       if (tashrifType === 'istilahi') {
-        conditions.push('((section_number BETWEEN 1 AND 6) OR mode = \'istilahi\')');
+        conditions.push("((section_number BETWEEN 1 AND 6) OR mode = 'istilahi')");
       } else if (tashrifType === 'lughawi') {
-        conditions.push('((section_number BETWEEN 7 AND 12) OR mode = \'lughawi\')');
+        conditions.push("((section_number BETWEEN 7 AND 12) OR mode = 'lughawi')");
       }
       if (mode) {
         values.push(mode);
@@ -963,7 +1238,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      const result = await pool.query(
+      const result = await db.query(
         `DELETE FROM quiz_attempts WHERE ${conditions.join(' AND ')} RETURNING id`,
         values
       );
@@ -976,7 +1251,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === 'update-exam-access') {
       const nextAccess = sanitizeExamAccess(body.config);
-      await pool.query(
+      await db.query(
         `
         INSERT INTO exam_access_config (id, config, updated_at)
         VALUES ('global', $1::jsonb, NOW())
@@ -996,38 +1271,57 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      const client = await pool.connect();
+      const toDeleteIds: string[] = [];
+      const toUpsert: typeof entries = [];
+      for (const item of entries) {
+        if (item.utsScore === null && item.uasScore === null) {
+          toDeleteIds.push(item.studentId);
+        } else {
+          toUpsert.push(item);
+        }
+      }
+
+      const client = await db.connect();
       const saved: Record<
         string,
         { studentId: string; utsScore: number | null; uasScore: number | null; updatedAt?: string } | null
       > = {};
       try {
         await client.query('BEGIN');
-        for (const item of entries) {
-          if (item.utsScore === null && item.uasScore === null) {
-            await client.query('DELETE FROM student_manual_scores WHERE student_id = $1', [
-              item.studentId,
-            ]);
-            saved[item.studentId] = null;
-          } else {
-            const upsertRes = await client.query(
-              `
-              INSERT INTO student_manual_scores (student_id, uts_score, uas_score, updated_at)
-              VALUES ($1, $2, $3, NOW())
-              ON CONFLICT (student_id)
-              DO UPDATE SET
-                uts_score = EXCLUDED.uts_score,
-                uas_score = EXCLUDED.uas_score,
-                updated_at = NOW()
-              RETURNING updated_at
-              `,
-              [item.studentId, item.utsScore, item.uasScore]
-            );
-            saved[item.studentId] = {
-              studentId: item.studentId,
-              utsScore: item.utsScore,
-              uasScore: item.uasScore,
-              updatedAt: new Date(upsertRes.rows[0].updated_at).toISOString(),
+        if (toDeleteIds.length > 0) {
+          await client.query(
+            'DELETE FROM student_manual_scores WHERE student_id = ANY($1::text[])',
+            [toDeleteIds]
+          );
+          for (const id of toDeleteIds) {
+            saved[id] = null;
+          }
+        }
+        if (toUpsert.length > 0) {
+          const upsertRes = await client.query(
+            `
+            INSERT INTO student_manual_scores (student_id, uts_score, uas_score, updated_at)
+            SELECT s_id, uts, uas, NOW()
+            FROM UNNEST($1::text[], $2::double precision[], $3::double precision[]) AS t(s_id, uts, uas)
+            ON CONFLICT (student_id)
+            DO UPDATE SET
+              uts_score = EXCLUDED.uts_score,
+              uas_score = EXCLUDED.uas_score,
+              updated_at = NOW()
+            RETURNING student_id, uts_score, uas_score, updated_at
+            `,
+            [
+              toUpsert.map((e) => e.studentId),
+              toUpsert.map((e) => e.utsScore),
+              toUpsert.map((e) => e.uasScore),
+            ]
+          );
+          for (const row of upsertRes.rows) {
+            saved[row.student_id] = {
+              studentId: row.student_id,
+              utsScore: row.uts_score !== null ? Number(row.uts_score) : null,
+              uasScore: row.uas_score !== null ? Number(row.uas_score) : null,
+              updatedAt: new Date(row.updated_at).toISOString(),
             };
           }
         }
@@ -1049,7 +1343,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      const client = await pool.connect();
+      const toDeleteIds: string[] = [];
+      const toUpsert: typeof entries = [];
+      for (const item of entries) {
+        const allEmpty =
+          item.utsScore === null &&
+          item.uasScore === null &&
+          item.tugasScore === null &&
+          item.quiz1Score === null &&
+          item.quiz2Score === null &&
+          item.quiz3Score === null &&
+          item.quiz4Score === null;
+        if (allEmpty) {
+          toDeleteIds.push(item.studentId);
+        } else {
+          toUpsert.push(item);
+        }
+      }
+
+      const client = await db.connect();
       const saved: Record<
         string,
         {
@@ -1066,62 +1378,68 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       > = {};
       try {
         await client.query('BEGIN');
-        for (const item of entries) {
-          const allEmpty =
-            item.utsScore === null &&
-            item.uasScore === null &&
-            item.tugasScore === null &&
-            item.quiz1Score === null &&
-            item.quiz2Score === null &&
-            item.quiz3Score === null &&
-            item.quiz4Score === null;
-
-          if (allEmpty) {
-            await client.query('DELETE FROM nahwu_manual_scores WHERE student_id = $1', [
-              item.studentId,
-            ]);
-            saved[item.studentId] = null;
-          } else {
-            const upsertRes = await client.query(
-              `
-              INSERT INTO nahwu_manual_scores (
-                student_id, uts_score, uas_score, tugas_score,
-                quiz_1_score, quiz_2_score, quiz_3_score, quiz_4_score, updated_at
-              )
-              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
-              ON CONFLICT (student_id)
-              DO UPDATE SET
-                uts_score = EXCLUDED.uts_score,
-                uas_score = EXCLUDED.uas_score,
-                tugas_score = EXCLUDED.tugas_score,
-                quiz_1_score = EXCLUDED.quiz_1_score,
-                quiz_2_score = EXCLUDED.quiz_2_score,
-                quiz_3_score = EXCLUDED.quiz_3_score,
-                quiz_4_score = EXCLUDED.quiz_4_score,
-                updated_at = NOW()
-              RETURNING updated_at
-              `,
-              [
-                item.studentId,
-                item.utsScore,
-                item.uasScore,
-                item.tugasScore,
-                item.quiz1Score,
-                item.quiz2Score,
-                item.quiz3Score,
-                item.quiz4Score,
-              ]
-            );
-            saved[item.studentId] = {
-              studentId: item.studentId,
-              utsScore: item.utsScore,
-              uasScore: item.uasScore,
-              tugasScore: item.tugasScore,
-              quiz1Score: item.quiz1Score,
-              quiz2Score: item.quiz2Score,
-              quiz3Score: item.quiz3Score,
-              quiz4Score: item.quiz4Score,
-              updatedAt: new Date(upsertRes.rows[0].updated_at).toISOString(),
+        if (toDeleteIds.length > 0) {
+          await client.query(
+            'DELETE FROM nahwu_manual_scores WHERE student_id = ANY($1::text[])',
+            [toDeleteIds]
+          );
+          for (const id of toDeleteIds) {
+            saved[id] = null;
+          }
+        }
+        if (toUpsert.length > 0) {
+          const upsertRes = await client.query(
+            `
+            INSERT INTO nahwu_manual_scores (
+              student_id, uts_score, uas_score, tugas_score,
+              quiz_1_score, quiz_2_score, quiz_3_score, quiz_4_score, updated_at
+            )
+            SELECT s_id, uts, uas, tugas, q1, q2, q3, q4, NOW()
+            FROM UNNEST(
+              $1::text[],
+              $2::double precision[],
+              $3::double precision[],
+              $4::double precision[],
+              $5::double precision[],
+              $6::double precision[],
+              $7::double precision[],
+              $8::double precision[]
+            ) AS t(s_id, uts, uas, tugas, q1, q2, q3, q4)
+            ON CONFLICT (student_id)
+            DO UPDATE SET
+              uts_score = EXCLUDED.uts_score,
+              uas_score = EXCLUDED.uas_score,
+              tugas_score = EXCLUDED.tugas_score,
+              quiz_1_score = EXCLUDED.quiz_1_score,
+              quiz_2_score = EXCLUDED.quiz_2_score,
+              quiz_3_score = EXCLUDED.quiz_3_score,
+              quiz_4_score = EXCLUDED.quiz_4_score,
+              updated_at = NOW()
+            RETURNING student_id, uts_score, uas_score, tugas_score, quiz_1_score, quiz_2_score, quiz_3_score, quiz_4_score, updated_at
+            `,
+            [
+              toUpsert.map((e) => e.studentId),
+              toUpsert.map((e) => e.utsScore),
+              toUpsert.map((e) => e.uasScore),
+              toUpsert.map((e) => e.tugasScore),
+              toUpsert.map((e) => e.quiz1Score),
+              toUpsert.map((e) => e.quiz2Score),
+              toUpsert.map((e) => e.quiz3Score),
+              toUpsert.map((e) => e.quiz4Score),
+            ]
+          );
+          const toOpt = (v: unknown) => (v !== null && v !== undefined ? Number(v) : null);
+          for (const row of upsertRes.rows) {
+            saved[row.student_id] = {
+              studentId: row.student_id,
+              utsScore: toOpt(row.uts_score),
+              uasScore: toOpt(row.uas_score),
+              tugasScore: toOpt(row.tugas_score),
+              quiz1Score: toOpt(row.quiz_1_score),
+              quiz2Score: toOpt(row.quiz_2_score),
+              quiz3Score: toOpt(row.quiz_3_score),
+              quiz4Score: toOpt(row.quiz_4_score),
+              updatedAt: new Date(row.updated_at).toISOString(),
             };
           }
         }
@@ -1137,36 +1455,68 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === 'upsert-question-issue') {
       const issue = body.issue;
-      if (!issue || typeof issue !== 'object' || Array.isArray(issue)) return res.status(400).json({ error: 'Data penandaan soal tidak valid.' });
+      if (!issue || typeof issue !== 'object' || Array.isArray(issue)) {
+        return res.status(400).json({ error: 'Data penandaan soal tidak valid.' });
+      }
       const item = issue as Record<string, unknown>;
-      const required = ['questionId', 'babId', 'babKode', 'promptId', 'markedBy'];
-      if (required.some((key) => typeof item[key] !== 'string' || !(item[key] as string).trim())) return res.status(400).json({ error: 'Identitas soal tidak valid.' });
-      const result = await pool.query(
+      const questionId = typeof item.questionId === 'string' ? item.questionId.trim() : '';
+      const babId = typeof item.babId === 'string' ? item.babId.trim() : '';
+      const babKode = typeof item.babKode === 'string' ? item.babKode.trim() : '';
+      const promptId = typeof item.promptId === 'string' ? item.promptId.trim() : '';
+      const note = typeof item.note === 'string' ? item.note.trim().slice(0, 1000) || null : null;
+
+      if (
+        !questionId ||
+        questionId.length > 200 ||
+        !babId ||
+        babId.length > 128 ||
+        !babKode ||
+        babKode.length > 128 ||
+        !promptId ||
+        promptId.length > 1000
+      ) {
+        return res.status(400).json({ error: 'Identitas soal tidak valid.' });
+      }
+
+      const result = await db.query(
         `INSERT INTO question_issues (question_id, bab_id, bab_kode, prompt_id, note, marked_by, marked_at)
          VALUES ($1, $2, $3, $4, $5, $6, NOW())
-         ON CONFLICT (question_id) DO UPDATE SET bab_id=EXCLUDED.bab_id, bab_kode=EXCLUDED.bab_kode,
-         prompt_id=EXCLUDED.prompt_id, note=EXCLUDED.note, marked_by=EXCLUDED.marked_by, marked_at=NOW()
+         ON CONFLICT (question_id) DO UPDATE SET
+           bab_id = EXCLUDED.bab_id,
+           bab_kode = EXCLUDED.bab_kode,
+           prompt_id = EXCLUDED.prompt_id,
+           note = EXCLUDED.note,
+           marked_by = EXCLUDED.marked_by,
+           marked_at = NOW()
          RETURNING question_id, bab_id, bab_kode, prompt_id, note, marked_at, marked_by`,
-        [item.questionId, item.babId, item.babKode, item.promptId, typeof item.note === 'string' ? item.note.trim() || null : null, item.markedBy]
+        [questionId, babId, babKode, promptId, note, adminActor.username]
       );
       const row = result.rows[0];
-      return res.status(200).json({ ok: true, issue: { questionId: row.question_id, babId: row.bab_id, babKode: row.bab_kode, promptId: row.prompt_id, note: row.note || undefined, markedAt: new Date(row.marked_at).toISOString(), markedBy: row.marked_by } });
+      return res.status(200).json({
+        ok: true,
+        issue: {
+          questionId: row.question_id,
+          babId: row.bab_id,
+          babKode: row.bab_kode,
+          promptId: row.prompt_id,
+          note: row.note || undefined,
+          markedAt: new Date(row.marked_at).toISOString(),
+          markedBy: row.marked_by,
+        },
+      });
     }
 
     if (action === 'delete-question-issue') {
       const questionId = typeof body.questionId === 'string' ? body.questionId.trim() : '';
-      if (!questionId || questionId.length > 200) return res.status(400).json({ error: 'ID soal tidak valid.' });
-      await pool.query('DELETE FROM question_issues WHERE question_id = $1', [questionId]);
+      if (!questionId || questionId.length > 200) {
+        return res.status(400).json({ error: 'ID soal tidak valid.' });
+      }
+      await db.query('DELETE FROM question_issues WHERE question_id = $1', [questionId]);
       return res.status(200).json({ ok: true });
     }
 
     return res.status(400).json({ error: 'Aksi tidak dikenal.' });
   } catch (error) {
-    if ((error as { code?: string })?.code === '23505') {
-      return res.status(409).json({
-        error: 'Bagian ini sudah pernah dikerjakan dan hanya boleh dikerjakan satu kali.',
-      });
-    }
     console.error('Student data operation failed', error);
     return res.status(500).json({ error: 'Gagal menyimpan data ke database.' });
   }

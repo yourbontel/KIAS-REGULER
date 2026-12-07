@@ -101,8 +101,8 @@ const MAZID1_BAB2: ShorofBab = {
   mauzunList: [
     buildFaaalaVerb('r1-baaraka', 'mazid1-bab-2', ['ب', 'ر', 'ك'], 'Memberkati'),
     buildFaaalaVerb('r1-qaatala', 'mazid1-bab-2', ['ق', 'ت', 'ل'], 'Memerangi'),
-    buildFaaalaVerb('r1-aawada', 'mazid1-bab-2', ['ع', 'و', 'د'], 'Membiasakan'),
-    buildFaaalaVerb('r1-saafara', 'mazid1-bab-2', ['س', 'ف', 'ر'], 'Berpergian jauh'),
+    buildFaaalaVerb('r1-aawada', 'mazid1-bab-2', ['ع', 'و', 'د'], 'Mengulangi / kembali melakukan'),
+    buildFaaalaVerb('r1-saafara', 'mazid1-bab-2', ['س', 'ف', 'ر'], 'Bepergian jauh'),
     buildFaaalaVerb('r1-raasala', 'mazid1-bab-2', ['ر', 'س', 'ل'], 'Bersurat-suratan'),
     buildFaaalaVerb('r1-syaawara', 'mazid1-bab-2', ['ش', 'و', 'ر'], 'Musyawarah'),
     buildFaaalaVerb('r1-jaahada', 'mazid1-bab-2', ['ج', 'ه', 'د'], 'Bersungguh-sungguh'),
@@ -480,7 +480,7 @@ const MAZID2_BAB4: ShorofBab = {
     buildInfaalaVerb('r1-infashala', ['ف', 'ص', 'ل'], 'Terpisah', 'اِنْفِصَالًا'),
     buildInfaalaVerb('r1-infathara', ['ف', 'ط', 'ر'], 'Terbelah', 'اِنْفِطَارًا'),
     buildInfaalaVerb('r1-inkasyafa', ['ك', 'ش', 'ف'], 'Tersingkap', 'اِنْكِشَافًا'),
-    buildInfaalaVerb('r1-inkadara', ['ك', 'د', 'ر'], 'Berjatuhan', 'اِنْكِدَارًا'),
+    buildInfaalaVerb('r1-inkadara', ['ك', 'د', 'ر'], 'Berjatuhan / menjadi keruh', 'اِنْكِدَارًا'),
     buildInfaalaVerb('r1-infarada', ['ف', 'ر', 'د'], 'Bersendirian', 'اِنْفِرَادًا'),
     buildInfaalaVerb('r1-insharafa', ['ص', 'ر', 'ف'], 'Berpaling', 'اِنْصِرَافًا'),
     buildInfaalaVerb('r1-inqalaba', ['ق', 'ل', 'ب'], 'Berbalik, kembali', 'اِنْقِلَابًا'),
@@ -500,10 +500,19 @@ function buildMujarrodSoundVerb(
     mudhariVowel: 'ُ' | 'ِ' | 'َ';
     amrHamzah: 'اُ' | 'اِ';
     makanVowel: 'َ' | 'ِ';
+    isLazim?: boolean;
+    isimFailOverride?: string;
   }
 ): MauzunVerb {
   const [f, a, l] = rootLetters;
-  const { madhiVowel = 'َ', mudhariVowel, amrHamzah, makanVowel } = options;
+  const {
+    madhiVowel = 'َ',
+    mudhariVowel,
+    amrHamzah,
+    makanVowel,
+    isLazim = false,
+    isimFailOverride,
+  } = options;
   const amrStem = `${amrHamzah}${f}ْ${a}${mudhariVowel}${l}`;
   const lughawiMadhiStem = `${f}َ${a}${madhiVowel}${l}`;
   const mudhariYa = `يَ${f}ْ${a}${mudhariVowel}${l}`;
@@ -520,14 +529,14 @@ function buildMujarrodSoundVerb(
       madhi: `${lughawiMadhiStem}َ`,
       mudhari: `${mudhariYa}ُ`,
       mashdar,
-      isim_fail: `${f}َا${a}ِ${l}ٌ`,
-      isim_maful: `مَ${f}ْ${a}ُو${l}ٌ`,
+      isim_fail: isimFailOverride ?? `${f}َا${a}ِ${l}ٌ`,
+      isim_maful: isLazim ? '—' : `مَ${f}ْ${a}ُو${l}ٌ`,
       fiil_amr: `${amrStem}ْ`,
       fiil_nahyi: `لَا تَ${f}ْ${a}${mudhariVowel}${l}ْ`,
       isim_zaman_makan: `مَ${f}ْ${a}${makanVowel}${l}ٌ`,
-      isim_alat: `مِ${f}ْ${a}َ${l}ٌ`,
-      madhi_majhul: `${f}ُ${a}ِ${l}َ`,
-      mudhari_majhul: `يُ${f}ْ${a}َ${l}ُ`,
+      isim_alat: isLazim ? '—' : `مِ${f}ْ${a}َ${l}ٌ`,
+      madhi_majhul: isLazim ? '—' : `${f}ُ${a}ِ${l}َ`,
+      mudhari_majhul: isLazim ? '—' : `يُ${f}ْ${a}َ${l}ُ`,
     },
     lughawiMadhi: [
       `${lughawiMadhiStem}َ`,
@@ -666,9 +675,10 @@ const R1_BAB2: ShorofBab = {
     buildMujarrodSoundVerb('r1-jalasa', 'r1-bab-2', ['ج', 'ل', 'س'], 'Duduk', 'جُلُوسًا', BAB2_OPTS),
     buildMujarrodSoundVerb('hamala', 'r1-bab-2', ['ح', 'م', 'ل'], 'Membawa', 'حَمْلًا', BAB2_OPTS),
     buildMujarrodSoundVerb('fashala', 'r1-bab-2', ['ف', 'ص', 'ل'], 'Memisahkan', 'فَصْلًا', BAB2_OPTS),
-    buildMujarrodSoundVerb('kasaba', 'r1-bab-2', ['ك', 'س', 'ب'], 'Melakukan', 'كَسْبًا', BAB2_OPTS),
+    buildMujarrodSoundVerb('kasaba', 'r1-bab-2', ['ك', 'س', 'ب'], 'Berusaha / memperoleh', 'كَسْبًا', BAB2_OPTS),
     buildMujarrodSoundVerb('r1-ghasala', 'r1-bab-2', ['غ', 'س', 'ل'], 'Mencuci', 'غَسْلًا', BAB2_OPTS),
     buildMujarrodSoundVerb('hadzafa', 'r1-bab-2', ['ح', 'ذ', 'ف'], 'Menghapus', 'حَذْفًا', BAB2_OPTS),
+    buildMujarrodSoundVerb('dafana', 'r1-bab-2', ['د', 'ف', 'ن'], 'Mengubur', 'دَفْنًا', BAB2_OPTS),
   ],
 };
 
@@ -691,7 +701,7 @@ const R1_BAB3: ShorofBab = {
     fiil_amr: 'اِفْعَلْ',
     fiil_nahyi: 'لَا تَفْعَلْ',
     isim_zaman_makan: 'مَفْعَلٌ',
-    isim_alat: 'مِفْعَلَةٌ',
+    isim_alat: 'مِفْعَلٌ',
     madhi_majhul: 'فُعِلَ',
     mudhari_majhul: 'يُفْعَلُ',
   },
@@ -699,7 +709,7 @@ const R1_BAB3: ShorofBab = {
     buildMujarrodSoundVerb('r1-fataha', 'r1-bab-3', ['ف', 'ت', 'ح'], 'Membuka', 'فَتْحًا', BAB3_OPTS),
     buildMujarrodSoundVerb('baatsa', 'r1-bab-3', ['ب', 'ع', 'ث'], 'Mengirim', 'بَعْثًا', BAB3_OPTS),
     buildMujarrodSoundVerb('jaala', 'r1-bab-3', ['ج', 'ع', 'ل'], 'Menjadikan', 'جَعْلًا', BAB3_OPTS),
-    buildMujarrodSoundVerb('dafana', 'r1-bab-3', ['د', 'ف', 'ن'], 'Mengubur', 'دَفْنًا', BAB3_OPTS),
+    buildMujarrodSoundVerb('syaraha', 'r1-bab-3', ['ش', 'ر', 'ح'], 'Menjelaskan / melapangkan', 'شَرْحًا', BAB3_OPTS),
     buildMujarrodSoundVerb('r1-dzahaba', 'r1-bab-3', ['ذ', 'ه', 'ب'], 'Pergi', 'ذَهَابًا', BAB3_OPTS),
     buildMujarrodSoundVerb('rafaa', 'r1-bab-3', ['ر', 'ف', 'ع'], 'Mengangkat', 'رَفْعًا', BAB3_OPTS),
     buildMujarrodSoundVerb('dzabaha', 'r1-bab-3', ['ذ', 'ب', 'ح'], 'Menyembelih', 'ذَبْحًا', BAB3_OPTS),
@@ -757,7 +767,7 @@ const R1_BAB4: ShorofBab = {
   wazanIstilahi: {
     madhi: 'فَعِلَ',
     mudhari: 'يَفْعِلُ',
-    mashdar: 'فُعْلَانًا',
+    mashdar: 'فِعْلَانًا',
     isim_fail: 'فَاعِلٌ',
     isim_maful: 'مَفْعُولٌ',
     fiil_amr: 'اِفْعِلْ',
@@ -768,9 +778,82 @@ const R1_BAB4: ShorofBab = {
     mudhari_majhul: 'يُفْعَلُ',
   },
   mauzunList: [
-    buildMujarrodSoundVerb('naima', 'r1-bab-4', ['ن', 'ع', 'م'], 'Lembut', 'نَعِيمًا', BAB4_OPTS),
-    buildMujarrodSoundVerb('tafiha', 'r1-bab-4', ['ت', 'ف', 'ه'], 'Rendah', 'تَفَهًا', BAB4_OPTS),
-    buildMujarrodSoundVerb('r1-hasiba', 'r1-bab-4', ['ح', 'س', 'ب'], 'Menghitung', 'حُسْبَانًا', BAB4_OPTS),
+    buildMujarrodSoundVerb('naima', 'r1-bab-4', ['ن', 'ع', 'م'], 'Hidup nikmat / nyaman', 'نَعِيمًا', { ...BAB4_OPTS, isLazim: true }),
+    buildMujarrodSoundVerb('r1-hasiba', 'r1-bab-4', ['ح', 'س', 'ب'], 'Menyangka / Mengira', 'حِسْبَانًا', BAB4_OPTS),
+    {
+      id: 'yabisa',
+      babId: 'r1-bab-4',
+      rootLetters: ['ي', 'ب', 'س'],
+      artiDasar: 'Menjadi kering',
+      istilahi: {
+        madhi: 'يَبِسَ',
+        mudhari: 'يَيْبِسُ',
+        mashdar: 'يُبْسًا',
+        isim_fail: 'يَابِسٌ',
+        isim_maful: '—',
+        fiil_amr: 'اِيبِسْ',
+        fiil_nahyi: 'لَا تَيْبِسْ',
+        isim_zaman_makan: 'مَيْبِسٌ',
+        isim_alat: '—',
+        madhi_majhul: '—',
+        mudhari_majhul: '—',
+      },
+      lughawiMadhi: [
+        'يَبِسَ', 'يَبِسَا', 'يَبِسُوا',
+        'يَبِسَتْ', 'يَبِسَتَا', 'يَبِسْنَ',
+        'يَبِسْتَ', 'يَبِسْتُمَا', 'يَبِسْتُمْ',
+        'يَبِسْتِ', 'يَبِسْتُمَا', 'يَبِسْتُنَّ',
+        'يَبِسْتُ', 'يَبِسْنَا',
+      ],
+      lughawiMudhari: [
+        'يَيْبِسُ', 'يَيْبِسَانِ', 'يَيْبِسُونَ',
+        'تَيْبِسُ', 'تَيْبِسَانِ', 'يَيْبِسْنَ',
+        'تَيْبِسُ', 'تَيْبِسَانِ', 'تَيْبِسُونَ',
+        'تَيْبِسِينَ', 'تَيْبِسَانِ', 'تَيْبِسْنَ',
+        'أَيْبِسُ', 'نَيْبِسُ',
+      ],
+      lughawiAmr: [
+        'اِيبِسْ', 'اِيبِسَا', 'اِيبِسُوا',
+        'اِيبِسِي', 'اِيبِسَا', 'اِيبِسْنَ',
+      ],
+    },
+    {
+      id: 'baisa',
+      babId: 'r1-bab-4',
+      rootLetters: ['ب', 'أ', 'س'],
+      artiDasar: 'Sengsara / menderita',
+      istilahi: {
+        madhi: 'بَئِسَ',
+        mudhari: 'يَبْئِسُ',
+        mashdar: 'بُؤْسًا',
+        isim_fail: 'بَائِسٌ',
+        isim_maful: '—',
+        fiil_amr: 'اِبْئِسْ',
+        fiil_nahyi: 'لَا تَبْئِسْ',
+        isim_zaman_makan: 'مَبْئِسٌ',
+        isim_alat: '—',
+        madhi_majhul: '—',
+        mudhari_majhul: '—',
+      },
+      lughawiMadhi: [
+        'بَئِسَ', 'بَئِسَا', 'بَئِسُوا',
+        'بَئِسَتْ', 'بَئِسَتَا', 'بَئِسْنَ',
+        'بَئِسْتَ', 'بَئِسْتُمَا', 'بَئِسْتُمْ',
+        'بَئِسْتِ', 'بَئِسْتُمَا', 'بَئِسْتُنَّ',
+        'بَئِسْتُ', 'بَئِسْنَا',
+      ],
+      lughawiMudhari: [
+        'يَبْئِسُ', 'يَبْئِسَانِ', 'يَبْئِسُونَ',
+        'تَبْئِسُ', 'تَبْئِسَانِ', 'يَبْئِسْنَ',
+        'تَبْئِسُ', 'تَبْئِسَانِ', 'تَبْئِسُونَ',
+        'تَبْئِسِينَ', 'تَبْئِسَانِ', 'تَبْئِسْنَ',
+        'أَبْئِسُ', 'نَبْئِسُ',
+      ],
+      lughawiAmr: [
+        'اِبْئِسْ', 'اِبْئِسَا', 'اِبْئِسُوا',
+        'اِبْئِسِي', 'اِبْئِسَا', 'اِبْئِسْنَ',
+      ],
+    },
   ],
 };
 
@@ -799,7 +882,7 @@ const R1_BAB5: ShorofBab = {
   },
   mauzunList: [
     buildMujarrodSoundVerb('ghadhiba', 'r1-bab-5', ['غ', 'ض', 'ب'], 'Marah', 'غَضَبًا', BAB5_OPTS),
-    buildMujarrodSoundVerb('lahiqa', 'r1-bab-5', ['ل', 'ح', 'ق'], 'Bertemu', 'لَحَاقًا', BAB5_OPTS),
+    buildMujarrodSoundVerb('lahiqa', 'r1-bab-5', ['ل', 'ح', 'ق'], 'Menyusul', 'لَحَاقًا', BAB5_OPTS),
     buildMujarrodSoundVerb('hamida', 'r1-bab-5', ['ح', 'م', 'د'], 'Memuji', 'حَمْدًا', BAB5_OPTS),
     buildMujarrodSoundVerb('bakhila', 'r1-bab-5', ['ب', 'خ', 'ل'], 'Bakhil', 'بُخْلًا', BAB5_OPTS),
     buildMujarrodSoundVerb('r1-samia', 'r1-bab-5', ['س', 'م', 'ع'], 'Mendengar', 'سَمْعًا', BAB5_OPTS),
@@ -810,6 +893,7 @@ const R1_BAB5: ShorofBab = {
     buildMujarrodSoundVerb('khasira', 'r1-bab-5', ['خ', 'س', 'ر'], 'Merugi', 'خُسْرَانًا', BAB5_OPTS),
     buildMujarrodSoundVerb('fariha', 'r1-bab-5', ['ف', 'ر', 'ح'], 'Senang', 'فَرَحًا', BAB5_OPTS),
     buildMujarrodSoundVerb('salima', 'r1-bab-5', ['س', 'ل', 'م'], 'Selamat', 'سَلَامَةً', BAB5_OPTS),
+    buildMujarrodSoundVerb('tafiha', 'r1-bab-5', ['ت', 'ف', 'ه'], 'Rendah / remeh', 'تَفَهًا', { ...BAB5_OPTS, isLazim: true }),
   ],
 };
 
@@ -837,12 +921,12 @@ const R1_BAB6: ShorofBab = {
     mudhari_majhul: '—',
   },
   mauzunList: [
-    buildMujarrodSoundVerb('najusa', 'r1-bab-6', ['ن', 'ج', 'س'], 'Najis', 'نَجَاسَةً', BAB6_OPTS),
-    buildMujarrodSoundVerb('katsura', 'r1-bab-6', ['ك', 'ث', 'ر'], 'Banyak', 'كَثْرَةً', BAB6_OPTS),
-    buildMujarrodSoundVerb('r1-hasuna', 'r1-bab-6', ['ح', 'س', 'ن'], 'Baik', 'حُسْنًا', BAB6_OPTS),
-    buildMujarrodSoundVerb('tsaqula', 'r1-bab-6', ['ث', 'ق', 'ل'], 'Berat', 'ثِقَلًا', BAB6_OPTS),
-    buildMujarrodSoundVerb('syarufa', 'r1-bab-6', ['ش', 'ر', 'ف'], 'Mulia', 'شَرَفًا', BAB6_OPTS),
-    buildMujarrodSoundVerb('sahula', 'r1-bab-6', ['س', 'ه', 'ل'], 'Mudah', 'سُهُولَةً', BAB6_OPTS),
+    buildMujarrodSoundVerb('najusa', 'r1-bab-6', ['ن', 'ج', 'س'], 'Najis', 'نَجَاسَةً', { ...BAB6_OPTS, isLazim: true, isimFailOverride: 'نَجِسٌ' }),
+    buildMujarrodSoundVerb('katsura', 'r1-bab-6', ['ك', 'ث', 'ر'], 'Banyak', 'كَثْرَةً', { ...BAB6_OPTS, isLazim: true, isimFailOverride: 'كَثِيرٌ' }),
+    buildMujarrodSoundVerb('r1-hasuna', 'r1-bab-6', ['ح', 'س', 'ن'], 'Baik', 'حُسْنًا', { ...BAB6_OPTS, isLazim: true, isimFailOverride: 'حَسَنٌ' }),
+    buildMujarrodSoundVerb('tsaqula', 'r1-bab-6', ['ث', 'ق', 'ل'], 'Berat', 'ثِقَلًا', { ...BAB6_OPTS, isLazim: true, isimFailOverride: 'ثَقِيلٌ' }),
+    buildMujarrodSoundVerb('syarufa', 'r1-bab-6', ['ش', 'ر', 'ف'], 'Mulia', 'شَرَفًا', { ...BAB6_OPTS, isLazim: true, isimFailOverride: 'شَرِيفٌ' }),
+    buildMujarrodSoundVerb('sahula', 'r1-bab-6', ['س', 'ه', 'ل'], 'Mudah', 'سُهُولَةً', { ...BAB6_OPTS, isLazim: true, isimFailOverride: 'سَهْلٌ' }),
   ],
 };
 
@@ -947,7 +1031,7 @@ const MAZID1_BAB1: ShorofBab = {
   mauzunList: [
     buildFaalaVerb('r1-hammada', 'mazid1-bab-1', ['ح', 'م', 'د'], 'Bertahmid', 'تَحْمِيدًا'),
     buildFaalaVerb('r1-bayyana', 'mazid1-bab-1', ['ب', 'ي', 'ن'], 'Menjelaskan', 'تَبْيِينًا'),
-    buildFaalaVerb('r1-thahhara', 'mazid1-bab-1', ['ط', 'ه', 'ر'], 'Mensucikan', 'تَطْهِيرًا'),
+    buildFaalaVerb('r1-thahhara', 'mazid1-bab-1', ['ط', 'ه', 'ر'], 'Menyucikan', 'تَطْهِيرًا'),
     buildFaalaVerb('r1-karrama', 'mazid1-bab-1', ['ك', 'ر', 'م'], 'Memuliakan', 'تَكْرِيمًا'),
     buildFaalaVerb('r1-kadzdzaba', 'mazid1-bab-1', ['ك', 'ذ', 'ب'], 'Mendustakan', 'تَكْذِيبًا'),
     buildFaalaVerb('r1-haddatsa', 'mazid1-bab-1', ['ح', 'د', 'ث'], 'Menceritakan', 'تَحْدِيثًا'),
@@ -1010,6 +1094,8 @@ function buildAfalaVerb(
   const madhiStem = `أَ${f}ْ${a}َ${l}`;
   const mudhariStem = `${f}ْ${a}ِ${l}`;
   const amrStem = `أَ${f}ْ${a}ِ${l}`;
+  const nunNiswahEnd = l === 'ن' ? 'َّ' : 'ْنَ';
+  const nahnuMadhiEnd = l === 'ن' ? 'َّا' : 'ْنَا';
 
   return {
     id,
@@ -1031,21 +1117,21 @@ function buildAfalaVerb(
     },
     lughawiMadhi: [
       `${madhiStem}َ`, `${madhiStem}َا`, `${madhiStem}ُوا`,
-      `${madhiStem}َتْ`, `${madhiStem}َتَا`, `${madhiStem}ْنَ`,
+      `${madhiStem}َتْ`, `${madhiStem}َتَا`, `${madhiStem}${nunNiswahEnd}`,
       `${madhiStem}ْتَ`, `${madhiStem}ْتُمَا`, `${madhiStem}ْتُمْ`,
       `${madhiStem}ْتِ`, `${madhiStem}ْتُمَا`, `${madhiStem}ْتُنَّ`,
-      `${madhiStem}ْتُ`, `${madhiStem}ْنَا`,
+      `${madhiStem}ْتُ`, `${madhiStem}${nahnuMadhiEnd}`,
     ],
     lughawiMudhari: [
       `يُ${mudhariStem}ُ`, `يُ${mudhariStem}َانِ`, `يُ${mudhariStem}ُونَ`,
-      `تُ${mudhariStem}ُ`, `تُ${mudhariStem}َانِ`, `يُ${mudhariStem}ْنَ`,
+      `تُ${mudhariStem}ُ`, `تُ${mudhariStem}َانِ`, `يُ${mudhariStem}${nunNiswahEnd}`,
       `تُ${mudhariStem}ُ`, `تُ${mudhariStem}َانِ`, `تُ${mudhariStem}ُونَ`,
-      `تُ${mudhariStem}ِينَ`, `تُ${mudhariStem}َانِ`, `تُ${mudhariStem}ْنَ`,
+      `تُ${mudhariStem}ِينَ`, `تُ${mudhariStem}َانِ`, `تُ${mudhariStem}${nunNiswahEnd}`,
       `أُ${mudhariStem}ُ`, `نُ${mudhariStem}ُ`,
     ],
     lughawiAmr: [
       `${amrStem}ْ`, `${amrStem}َا`, `${amrStem}ُوا`,
-      `${amrStem}ِي`, `${amrStem}َا`, `${amrStem}ْنَ`,
+      `${amrStem}ِي`, `${amrStem}َا`, `${amrStem}${nunNiswahEnd}`,
     ],
   };
 }
@@ -1202,12 +1288,12 @@ const MAZID3_BAB1: ShorofBab = {
 
 export const SHOROF_BABS_REGULER_1: ShorofBab[] = [
   // 6 Bab Tsulatsi Mujarrod
-  R1_BAB1, // Bab 1: فَعَلَ - يَفْعُلُ (12 Mufradat, 60 soal)
-  R1_BAB2, // Bab 2: فَعَلَ - يَفْعِلُ (12 Mufradat, 60 soal)
-  R1_BAB3, // Bab 3: فَعَلَ - يَفْعَلُ (12 Mufradat, 60 soal)
-  R1_BAB4, // Bab 4: فَعِلَ - يَفْعِلُ (3 Mufradat, 60 soal)
-  R1_BAB5, // Bab 5: فَعِلَ - يَفْعَلُ (12 Mufradat, 60 soal)
-  R1_BAB6, // Bab 6: فَعُلَ - يَفْعُلُ (6 Mufradat, 60 soal)
+  R1_BAB1, // Bab 1: فَعَلَ - يَفْعُلُ (12 Mufradat, 120 soal)
+  R1_BAB2, // Bab 2: فَعَلَ - يَفْعِلُ (13 Mufradat, 120 soal)
+  R1_BAB3, // Bab 3: فَعَلَ - يَفْعَلُ (12 Mufradat, 120 soal)
+  R1_BAB4, // Bab 4: فَعِلَ - يَفْعِلُ (4 Mufradat, 120 soal)
+  R1_BAB5, // Bab 5: فَعِلَ - يَفْعَلُ (13 Mufradat, 120 soal)
+  R1_BAB6, // Bab 6: فَعُلَ - يَفْعُلُ (6 Mufradat, 120 soal)
   // 3 Bab Tsulatsi Mazid (+1 Huruf)
   MAZID1_BAB1, // Mazid 1 Bab 1: فَعَّلَ - يُفَعِّلُ (12 Mufradat, 10 soal/Bagian)
   MAZID1_BAB2,

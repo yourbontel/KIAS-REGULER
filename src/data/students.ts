@@ -15,6 +15,7 @@ export const PASSING_SCORE = 75;
 export interface QuizAttemptReviewOption {
   id: string;
   textAr: string;
+  displaySub?: string;
   textSub?: string;
 }
 

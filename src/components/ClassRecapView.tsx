@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calculator, Download, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import {
+  Calculator,
+  Download,
+  Eye,
+  Flag,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   ManualScoreRecord,
   PASSING_SCORE,
@@ -9,7 +18,7 @@ import {
   StudentClass,
   StudentGender,
 } from '../data/students';
-import { ALL_SHOROF_BABS, getBabsForClass } from '../data/shorofData';
+import { ALL_SHOROF_BABS } from '../data/shorofData';
 import {
   buildQuestionTypeOptions,
   matchesResetParams,
@@ -18,7 +27,14 @@ import {
   type ResetAttemptsParams,
 } from '../utils/attemptFilter';
 import { SECTION_NUMBERS, summarizeBabAttempts } from '../utils/babScores';
+import {
+  DEFAULT_EXAM_ACCESS,
+  type ExamAccessConfig,
+  getActiveSemesterBabs,
+} from '../utils/examAccess';
+import { buildReviewUrl } from '../utils/examSession';
 import { computeFinalGradeSummary, formatGradeNumber } from '../utils/finalGrades';
+import { downloadCsv } from '../utils/csv';
 import { ResetConfirmModal } from './ResetConfirmModal';
 import { SuccessToast } from './SuccessToast';
 
@@ -46,6 +62,9 @@ interface ClassRecapViewProps {
   attempts: QuizAttempt[];
   setoranMap: Record<string, SetoranRecord>;
   manualScoresMap?: Record<string, ManualScoreRecord>;
+  examAccess?: ExamAccessConfig;
+  selectedClass?: StudentClass;
+  selectedGender?: 'Semua' | StudentGender;
   onOpenManualScores?: () => void;
   onDeleteAttempt?: (attemptId: string) => Promise<string | null>;
   onResetStudentAttempts?: (params: ResetAttemptsParams) => Promise<string | null>;
@@ -88,27 +107,67 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
   attempts,
   setoranMap,
   manualScoresMap = {},
+  examAccess = DEFAULT_EXAM_ACCESS,
+  selectedClass: controlledClass,
+  selectedGender: controlledGender,
   onOpenManualScores,
   onDeleteAttempt,
   onResetStudentAttempts,
   onClearHistory,
 }) => {
-  const [matrixClass, setMatrixClass] = useState<StudentClass>('Reguler 1');
+  const [matrixClass, setMatrixClass] = useState<StudentClass>(
+    controlledClass ?? 'Reguler 1'
+  );
   const [matrixGender, setMatrixGender] = useState<'Semua' | StudentGender>('Semua');
   const [matrixSearch, setMatrixSearch] = useState('');
   const [historySearch, setHistorySearch] = useState('');
-  const [resetTarget, setResetTarget] = useState<'__all__' | `__class:${StudentClass}__` | string>('__all__');
+  const [onlyMarkedHistory, setOnlyMarkedHistory] = useState(false);
+  const [resetTarget, setResetTarget] = useState<
+    '__all__' | `__class:${StudentClass}__` | string
+  >('__all__');
   const [resetBabId, setResetBabId] = useState<'all' | string>('all');
-  const [resetQuestionType, setResetQuestionType] = useState<QuestionTypeFilter>('all');
+  const [resetQuestionType, setResetQuestionType] =
+    useState<QuestionTypeFilter>('all');
   const [resetBusy, setResetBusy] = useState(false);
   const [pendingReset, setPendingReset] = useState<PendingResetAction | null>(null);
+  const [clearAllConfirmInput, setClearAllConfirmInput] = useState('');
   const [resetModalError, setResetModalError] = useState<string | null>(null);
   const [resetNotice, setResetNotice] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
 
-  const activeBabs = useMemo(() => getBabsForClass(matrixClass), [matrixClass]);
+  useEffect(() => {
+    if (controlledClass) {
+      setMatrixClass(controlledClass);
+    }
+  }, [controlledClass]);
+
+  useEffect(() => {
+    if (controlledGender !== undefined) {
+      setMatrixGender(controlledGender);
+    }
+  }, [controlledGender]);
+
+  const realStudents = useMemo(
+    () => students.filter((s) => !s.id.startsWith('demo-')),
+    [students]
+  );
+
+  const studentsById = useMemo(
+    () => new Map(students.map((s) => [s.id, s])),
+    [students]
+  );
+
+  const reg1ActiveBabs = useMemo(
+    () => getActiveSemesterBabs(examAccess, 'Reguler 1'),
+    [examAccess]
+  );
+
+  const activeBabs = useMemo(
+    () => getActiveSemesterBabs(examAccess, matrixClass),
+    [examAccess, matrixClass]
+  );
 
   const studentsWithAttempts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -121,13 +180,33 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
   }, [students, attempts]);
 
   const classTargetOptions = useMemo(() => {
-    const r1Ids = new Set(students.filter((s) => s.kelas === 'Reguler 1').map((s) => s.id));
-    const r2Ids = new Set(students.filter((s) => s.kelas === 'Reguler 2').map((s) => s.id));
+    const r1Ids = new Set(
+      students.filter((s) => s.kelas === 'Reguler 1').map((s) => s.id)
+    );
+    const r2Ids = new Set(
+      students.filter((s) => s.kelas === 'Reguler 2').map((s) => s.id)
+    );
     const r1Count = attempts.filter((a) => r1Ids.has(a.studentId)).length;
     const r2Count = attempts.filter((a) => r2Ids.has(a.studentId)).length;
     return [
-      ...(r1Count > 0 ? [{ value: '__class:Reguler 1__' as const, label: `Semua Siswa Reguler 1 (${r1Count} sesi)`, ids: Array.from(r1Ids) }] : []),
-      ...(r2Count > 0 ? [{ value: '__class:Reguler 2__' as const, label: `Semua Siswa Reguler 2 (${r2Count} sesi)`, ids: Array.from(r2Ids) }] : []),
+      ...(r1Count > 0
+        ? [
+            {
+              value: '__class:Reguler 1__' as const,
+              label: `Semua Siswa Reguler 1 (${r1Count} sesi)`,
+              ids: Array.from(r1Ids),
+            },
+          ]
+        : []),
+      ...(r2Count > 0
+        ? [
+            {
+              value: '__class:Reguler 2__' as const,
+              label: `Semua Siswa Reguler 2 (${r2Count} sesi)`,
+              ids: Array.from(r2Ids),
+            },
+          ]
+        : []),
     ];
   }, [students, attempts]);
 
@@ -157,9 +236,9 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
       const kelasName = resetTarget.replace('__class:', '').replace('__', '');
       return { label: `Semua Siswa ${kelasName}`, studentIds: clsOpt.ids };
     }
-    const st = students.find((s) => s.id === resetTarget);
+    const st = studentsById.get(resetTarget);
     return { label: st?.name || 'Siswa', studentId: resetTarget };
-  }, [resetTarget, classTargetOptions, students]);
+  }, [resetTarget, classTargetOptions, studentsById]);
 
   const targetScopedAttempts = useMemo(
     () =>
@@ -215,29 +294,44 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
   const activeResetParams = useMemo<ResetAttemptsParams>(() => {
     return {
       ...(resetTargetScope.studentId ? { studentId: resetTargetScope.studentId } : {}),
-      ...(resetTargetScope.studentIds ? { studentIds: resetTargetScope.studentIds } : {}),
+      ...(resetTargetScope.studentIds
+        ? { studentIds: resetTargetScope.studentIds }
+        : {}),
       ...(resetBabId !== 'all' ? { babId: resetBabId } : {}),
       ...questionTypeToParams(resetQuestionType),
     };
   }, [resetTargetScope, resetBabId, resetQuestionType]);
 
   const filteredResetCount = useMemo(
-    () => targetScopedAttempts.filter((a) => matchesResetParams(a, activeResetParams)).length,
+    () =>
+      targetScopedAttempts.filter((a) => matchesResetParams(a, activeResetParams))
+        .length,
     [targetScopedAttempts, activeResetParams]
+  );
+
+  const getMarkedCount = (att: QuizAttempt) =>
+    att.markedQuestionCount ??
+    att.reviewItems?.filter((item) => item.markedAsProblem).length ??
+    0;
+
+  const markedAttemptsCount = useMemo(
+    () => attempts.filter((att) => getMarkedCount(att) > 0).length,
+    [attempts]
   );
 
   const filteredHistoryAttempts = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
-    if (!q) return attempts;
     return attempts.filter((att) => {
-      const st = students.find((s) => s.id === att.studentId);
+      if (onlyMarkedHistory && getMarkedCount(att) === 0) return false;
+      if (!q) return true;
+      const st = studentsById.get(att.studentId);
       return (
         att.babLabel.toLowerCase().includes(q) ||
         (st?.name.toLowerCase().includes(q) ?? false) ||
         (st?.kelas.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [attempts, students, historySearch]);
+  }, [attempts, studentsById, historySearch, onlyMarkedHistory]);
 
   const handleOpenResetSelectedStudent = () => {
     if (!onResetStudentAttempts || filteredResetCount === 0) return;
@@ -254,8 +348,8 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
         ? 'Semua Bab'
         : resetBabOptions.find((b) => b.babId === resetBabId)?.kode || resetBabId;
     const questionTypeLabel =
-      resetQuestionTypeOptions.find((o) => o.value === resetQuestionType)?.shortLabel ||
-      'Semua Jenis Soal';
+      resetQuestionTypeOptions.find((o) => o.value === resetQuestionType)
+        ?.shortLabel || 'Semua Jenis Soal';
     setResetModalError(null);
     setPendingReset({
       kind: 'filtered-reset',
@@ -269,7 +363,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
 
   const handleOpenResetSingleAttempt = (att: QuizAttempt) => {
     if (!onDeleteAttempt) return;
-    const st = students.find((s) => s.id === att.studentId);
+    const st = studentsById.get(att.studentId);
     setResetModalError(null);
     setPendingReset({
       kind: 'single-attempt',
@@ -280,6 +374,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
 
   const handleOpenClearAll = () => {
     setResetModalError(null);
+    setClearAllConfirmInput('');
     setPendingReset({
       kind: 'clear-all',
       totalCount: attempts.length,
@@ -288,6 +383,13 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
 
   const handleConfirmPendingReset = async () => {
     if (!pendingReset) return;
+    if (
+      pendingReset.kind === 'clear-all' &&
+      clearAllConfirmInput.trim().toUpperCase() !== 'RESET SEMUA'
+    ) {
+      setResetModalError('Ketik RESET SEMUA untuk mengonfirmasi penghapusan seluruh riwayat.');
+      return;
+    }
     setResetModalError(null);
     setResetNotice(null);
     setResetBusy(true);
@@ -329,6 +431,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
       return;
     }
     setPendingReset(null);
+    setClearAllConfirmInput('');
     setResetNotice({
       type: 'success',
       text: 'Seluruh riwayat pengerjaan ujian berhasil direset.',
@@ -362,13 +465,13 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
 
   const filteredMatrixStudents = useMemo(() => {
     const q = matrixSearch.trim().toLowerCase();
-    return students.filter((s) => {
+    return realStudents.filter((s) => {
       if (s.kelas !== matrixClass) return false;
       if (matrixGender !== 'Semua' && s.gender !== matrixGender) return false;
       if (!q) return true;
       return s.name.toLowerCase().includes(q) || s.kota.toLowerCase().includes(q);
     });
-  }, [students, matrixClass, matrixGender, matrixSearch]);
+  }, [realStudents, matrixClass, matrixGender, matrixSearch]);
 
   const isSemester1Reguler1 = matrixClass === 'Reguler 1';
 
@@ -397,28 +500,27 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
           : null;
       const gradeSummary = computeFinalGradeSummary(avg, manualScoresMap[st.id]);
       return [
-        `"${st.name}"`,
-        `"${st.kelas}"`,
-        `"${st.gender}"`,
+        st.name,
+        st.kelas,
+        st.gender,
         ...babScores.map((v) => (v !== undefined ? v : '-')),
         avg !== null ? avg : '-',
         ...(isSemester1Reguler1
           ? [
               gradeSummary.utsScore !== null ? gradeSummary.utsScore : '-',
               gradeSummary.uasScore !== null ? gradeSummary.uasScore : '-',
-              gradeSummary.finalScore !== null ? formatGradeNumber(gradeSummary.finalScore) : '-',
+              gradeSummary.finalScore !== null
+                ? formatGradeNumber(gradeSummary.finalScore)
+                : '-',
             ]
           : []),
-      ].join(',');
+      ];
     });
-    const csvContent = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Rekap_Nilai_Per_Bab_${matrixClass.replace(/\s+/g, '_')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(
+      `Rekap_Nilai_Per_Bab_${matrixClass.replace(/\s+/g, '_')}.csv`,
+      headers,
+      rows
+    );
   };
 
   return (
@@ -430,13 +532,13 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             Ringkasan 4 Kelompok Belajar (Reguler 1 &amp; 2 · Ikhwan / Akhwat)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Ringkasan jumlah siswa, penyelesaian ujian, rata-rata nilai, dan setoran lisan per kelompok.
+            Ringkasan jumlah siswa, penyelesaian ujian, dan rata-rata nilai per kelompok (tidak termasuk akun demo).
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
           {COHORTS.map((c) => {
-            const cohortStudents = students.filter(
+            const cohortStudents = realStudents.filter(
               (s) => s.kelas === c.kelas && s.gender === c.gender
             );
             const cohortIds = new Set(cohortStudents.map((s) => s.id));
@@ -490,12 +592,14 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                         {cohortAttempts.length > 0 ? avgScore : '—'}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Setoran Lisan Lulus:</span>
-                      <span className="font-semibold text-slate-900 tabular-nums">
-                        {totalSetoranBabs} Bab
-                      </span>
-                    </div>
+                    {totalSetoranBabs > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Setoran Lisan Lulus:</span>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          {totalSetoranBabs} Bab
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -534,12 +638,12 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             <select
               aria-label="Filter Kelas Matriks"
               value={matrixClass}
-              onChange={(e) =>
-                setMatrixClass(e.target.value as StudentClass)
-              }
+              onChange={(e) => setMatrixClass(e.target.value as StudentClass)}
               className="px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
             >
-              <option value="Reguler 1">Reguler 1 (14 Bab)</option>
+              <option value="Reguler 1">
+                Reguler 1 ({reg1ActiveBabs.length} Bab)
+              </option>
               <option value="Reguler 2">Reguler 2 (Belum ada soal)</option>
             </select>
 
@@ -560,6 +664,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Cari siswa di matriks"
                 value={matrixSearch}
                 onChange={(e) => setMatrixSearch(e.target.value)}
                 placeholder="Cari siswa..."
@@ -583,7 +688,9 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             <thead>
               <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
                 <th className="py-3 px-4 w-10 tabular-nums">No</th>
-                <th className="py-3 px-4 min-w-[200px]">Nama Siswa</th>
+                <th className="py-3 px-4 min-w-[200px] sticky left-0 z-10 bg-[#F8FAFC]">
+                  Nama Siswa
+                </th>
                 {activeBabs.map((bab) => (
                   <th
                     key={bab.id}
@@ -613,9 +720,9 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             <tbody className="divide-y divide-slate-200 text-xs">
               {filteredMatrixStudents.map((st, idx) => {
                 const stScores = bestScoreMap[st.id] || {};
-                const validScores = activeBabs.map((b) => stScores[b.id]).filter(
-                  (v): v is number => v !== undefined
-                );
+                const validScores = activeBabs
+                  .map((b) => stScores[b.id])
+                  .filter((v): v is number => v !== undefined);
                 const avg =
                   validScores.length > 0
                     ? Math.round(
@@ -629,11 +736,11 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 );
 
                 return (
-                  <tr key={st.id} className="hover:bg-slate-50/80">
+                  <tr key={st.id} className="group hover:bg-slate-50/80">
                     <td className="py-2.5 px-4 text-slate-400 tabular-nums">
                       {String(idx + 1).padStart(2, '0')}
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 sticky left-0 z-10 bg-white group-hover:bg-slate-50">
                       <div className="font-semibold text-slate-900">
                         {st.name}
                       </div>
@@ -663,7 +770,8 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                               title="Bagian yang sudah dikerjakan"
                               className="inline-block min-w-[2.2rem] px-1.5 py-0.5 rounded font-semibold text-[10px] bg-sky-50 text-sky-800 border border-sky-200"
                             >
-                              {partialSectionsMap[st.id][bab.id]}/{SECTION_NUMBERS.length}
+                              {partialSectionsMap[st.id][bab.id]}/
+                              {SECTION_NUMBERS.length}
                             </span>
                           ) : (
                             <span className="text-slate-300">—</span>
@@ -677,10 +785,14 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                     {isSemester1Reguler1 && (
                       <>
                         <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
-                          {gradeSummary.utsScore !== null ? gradeSummary.utsScore : '—'}
+                          {gradeSummary.utsScore !== null
+                            ? gradeSummary.utsScore
+                            : '—'}
                         </td>
                         <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
-                          {gradeSummary.uasScore !== null ? gradeSummary.uasScore : '—'}
+                          {gradeSummary.uasScore !== null
+                            ? gradeSummary.uasScore
+                            : '—'}
                         </td>
                         <td className="py-2.5 px-4 text-right tabular-nums font-bold">
                           {gradeSummary.finalScore !== null ? (
@@ -724,18 +836,34 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
         <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-bold text-slate-900">
-              Riwayat &amp; Reset Pengerjaan Soal Siswa
+              Riwayat, Tinjau Jawaban &amp; Reset Pengerjaan Soal Siswa
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Reset pengerjaan per soal/bagian atau per siswa jika siswa perlu mengulang ujian.
+              Tinjau jawaban siswa, pantau soal yang ditandai bermasalah, atau reset pengerjaan bila siswa perlu mengulang.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {attempts.length > 0 && markedAttemptsCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={onlyMarkedHistory}
+                onClick={() => setOnlyMarkedHistory((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
+                  onlyMarkedHistory
+                    ? 'bg-rose-600 text-white border-rose-600'
+                    : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                }`}
+              >
+                <Flag className="w-3.5 h-3.5" />
+                Soal Bermasalah ({markedAttemptsCount})
+              </button>
+            )}
             {attempts.length > 0 && (
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
+                  aria-label="Cari riwayat siswa atau bab"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
                   placeholder="Cari riwayat siswa / bab..."
@@ -814,7 +942,9 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               <select
                 aria-label="Pilih Jenis Soal untuk Reset Pengerjaan"
                 value={resetQuestionType}
-                onChange={(e) => setResetQuestionType(e.target.value as QuestionTypeFilter)}
+                onChange={(e) =>
+                  setResetQuestionType(e.target.value as QuestionTypeFilter)
+                }
                 className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg max-w-[280px]"
               >
                 {resetQuestionTypeOptions.map((opt) => (
@@ -837,13 +967,10 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
           </div>
         )}
 
-        {resetNotice && (
+        {resetNotice?.type === 'error' && (
           <div
-            className={`px-6 py-2.5 text-xs border-b ${
-              resetNotice.type === 'success'
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                : 'bg-rose-50 text-rose-800 border-rose-200'
-            }`}
+            role="alert"
+            className="px-6 py-2.5 text-xs border-b bg-rose-50 text-rose-800 border-rose-200"
           >
             {resetNotice.text}
           </div>
@@ -855,7 +982,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
           </div>
         ) : filteredHistoryAttempts.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">
-            Tidak ada riwayat pengerjaan yang cocok dengan pencarian.
+            Tidak ada riwayat pengerjaan yang cocok dengan filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -868,14 +995,19 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                   <th className="py-3 px-5">Bab &amp; Jenis</th>
                   <th className="py-3 px-5 text-right">Benar / Soal</th>
                   <th className="py-3 px-5 text-right">Nilai</th>
-                  {onDeleteAttempt && (
-                    <th className="py-3 px-5 text-right">Aksi</th>
-                  )}
+                  <th className="py-3 px-5 text-center">Tanda</th>
+                  <th className="py-3 px-5 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-xs">
                 {filteredHistoryAttempts.map((att) => {
-                  const st = students.find((s) => s.id === att.studentId);
+                  const st = studentsById.get(att.studentId);
+                  const markedCount = getMarkedCount(att);
+                  const reviewUrl = buildReviewUrl({
+                    attemptId: att.id,
+                    studentId: att.studentId,
+                    returnSection: 'recap',
+                  });
                   return (
                     <tr key={att.id} className="hover:bg-slate-50">
                       <td className="py-3.5 px-5 text-slate-500 tabular-nums whitespace-nowrap">
@@ -884,13 +1016,13 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                       <td className="py-3.5 px-5 font-semibold text-slate-900">
                         {st?.name || 'Siswa'}
                       </td>
-                      <td className="py-3.5 px-5 text-slate-600">
+                      <td className="py-3.5 px-5 text-slate-600 whitespace-nowrap">
                         {st?.kelas} · {st?.gender}
                       </td>
                       <td className="py-3.5 px-5 text-slate-700">
                         {att.babLabel} · {MODE_LABELS[att.mode]}
                       </td>
-                      <td className="py-3.5 px-5 text-right tabular-nums text-slate-700">
+                      <td className="py-3.5 px-5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                         {att.correctCount} / {att.totalQuestions}
                       </td>
                       <td className="py-3.5 px-5 text-right tabular-nums font-bold">
@@ -904,20 +1036,42 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                           {att.score}
                         </span>
                       </td>
-                      {onDeleteAttempt && (
-                        <td className="py-3.5 px-5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenResetSingleAttempt(att)}
-                            disabled={resetBusy}
-                            title={`Reset pengerjaan "${att.babLabel}" untuk ${st?.name || 'Siswa'}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                      <td className="py-3.5 px-5 text-center">
+                        {markedCount > 0 ? (
+                          <span
+                            title={`${markedCount} soal ditandai bermasalah`}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full tabular-nums"
                           >
-                            <RotateCcw className="w-3 h-3" />
-                            Reset
-                          </button>
-                        </td>
-                      )}
+                            <Flag className="w-3 h-3" />
+                            {markedCount}
+                          </span>
+                        ) : (
+                          <span className="text-slate-300">—</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <a
+                            href={reviewUrl}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                          >
+                            <Eye className="w-3 h-3" />
+                            Lihat Jawaban
+                          </a>
+                          {onDeleteAttempt && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenResetSingleAttempt(att)}
+                              disabled={resetBusy}
+                              title={`Reset pengerjaan "${att.babLabel}" untuk ${st?.name || 'Siswa'}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -959,13 +1113,42 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
         confirmLabel={
           pendingReset?.kind === 'clear-all' ? 'Ya, Reset Semua' : 'Ya, Reset Soal'
         }
+        confirmDisabled={
+          pendingReset?.kind === 'clear-all' &&
+          clearAllConfirmInput.trim().toUpperCase() !== 'RESET SEMUA'
+        }
         loading={resetBusy}
         error={resetModalError}
         onCancel={() => {
-          if (!resetBusy) setPendingReset(null);
+          if (!resetBusy) {
+            setPendingReset(null);
+            setClearAllConfirmInput('');
+          }
         }}
         onConfirm={() => void handleConfirmPendingReset()}
-      />
+      >
+        {pendingReset?.kind === 'clear-all' && (
+          <div className="space-y-1.5">
+            <label
+              htmlFor="confirm-clear-all-input"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              Ketik <span className="font-mono text-rose-700">RESET SEMUA</span> untuk melanjutkan:
+            </label>
+            <input
+              id="confirm-clear-all-input"
+              type="text"
+              value={clearAllConfirmInput}
+              onChange={(e) => {
+                setClearAllConfirmInput(e.target.value);
+                setResetModalError(null);
+              }}
+              placeholder="RESET SEMUA"
+              className="w-full px-3 py-2 text-xs font-mono bg-[#F8FAFC] border border-slate-300 rounded-lg focus:outline-none focus:border-rose-600"
+            />
+          </div>
+        )}
+      </ResetConfirmModal>
 
       <SuccessToast
         title="Reset Soal Berhasil"
