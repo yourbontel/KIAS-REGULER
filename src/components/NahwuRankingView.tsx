@@ -114,7 +114,15 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     [students, nahwuScoresMap, effectiveGender, includeDemo]
   );
 
+  const scoredEntries = useMemo(
+    () => fullRankedList.filter((e) => e.rank !== null),
+    [fullRankedList]
+  );
+
   const visibleList = useMemo(() => {
+    if (!isSuperadmin) {
+      return scoredEntries.slice(0, 5);
+    }
     const q = searchQuery.trim().toLowerCase();
     if (!q) return fullRankedList;
     return fullRankedList.filter(
@@ -122,7 +130,15 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
         e.student.name.toLowerCase().includes(q) ||
         e.student.kota.toLowerCase().includes(q)
     );
-  }, [fullRankedList, searchQuery]);
+  }, [isSuperadmin, scoredEntries, fullRankedList, searchQuery]);
+
+  const pinnedMyRow = useMemo(() => {
+    if (isSuperadmin || !loggedInStudent) return null;
+    if (visibleList.some((e) => e.student.id === loggedInStudent.id)) {
+      return null;
+    }
+    return fullRankedList.find((e) => e.student.id === loggedInStudent.id) || null;
+  }, [isSuperadmin, loggedInStudent, visibleList, fullRankedList]);
 
   const stats = useMemo(() => {
     const scored = fullRankedList.filter((e) => e.rank !== null);
@@ -463,6 +479,13 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg tabular-nums">
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              {isSuperadmin
+                ? `${scoredEntries.length} / ${fullRankedList.length} berperingkat`
+                : 'Menampilkan 5 Besar'}
+            </span>
+
             {isSuperadmin && (
               <>
                 <select
@@ -491,40 +514,38 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                   <option value="Ikhwan">Ikhwan</option>
                   <option value="Akhwat">Akhwat</option>
                 </select>
-              </>
-            )}
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                aria-label="Cari siswa di peringkat Nahwu"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari siswa..."
-                className="pl-8 pr-7 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg w-44"
-              />
-              {searchQuery && (
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    aria-label="Cari siswa di peringkat Nahwu"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari siswa..."
+                    className="pl-8 pr-7 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg w-44"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Hapus pencarian"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  onClick={handleExportCSV}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5" />
+                  Unduh CSV
                 </button>
-              )}
-            </div>
-
-            {isSuperadmin && (
-              <button
-                type="button"
-                onClick={handleExportCSV}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Unduh CSV
-              </button>
+              </>
             )}
           </div>
         </div>
@@ -549,11 +570,28 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
               {visibleList.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-slate-500">
-                    Tidak ada siswa yang sesuai dengan pencarian.
+                    {isSuperadmin
+                      ? 'Tidak ada siswa yang sesuai dengan pencarian.'
+                      : 'Belum ada siswa yang masuk 5 besar peringkat Nahwu.'}
                   </td>
                 </tr>
               ) : (
                 visibleList.map(renderStudentRow)
+              )}
+              {pinnedMyRow && (
+                <>
+                  <tr className="bg-slate-50/90">
+                    <td
+                      colSpan={8}
+                      className="py-2 px-4 text-[11px] font-semibold text-slate-500 text-center"
+                    >
+                      {visibleList.length > 0
+                        ? 'Peringkat Anda Saat Ini (di luar 5 besar)'
+                        : 'Peringkat Anda Saat Ini'}
+                    </td>
+                  </tr>
+                  {renderStudentRow(pinnedMyRow)}
+                </>
               )}
             </tbody>
           </table>
