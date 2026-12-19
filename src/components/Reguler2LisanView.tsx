@@ -162,6 +162,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   // --- Flashcard Kilat state ---
   const [fcSpeedSec, setFcSpeedSec] = useState<3 | 4 | 5>(5);
   const [fcRunning, setFcRunning] = useState(false);
+  const [fcSpeaking, setFcSpeaking] = useState(false);
   const [fcFinished, setFcFinished] = useState(false);
   const [fcIndex, setFcIndex] = useState(0);
   const [fcSecLeft, setFcSecLeft] = useState(5);
@@ -195,6 +196,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const promptAudioRef = useRef<HTMLAudioElement | null>(null);
   const fcTimerRef = useRef<number | null>(null);
+  const fcFallbackTimeoutRef = useRef<number | null>(null);
+  const fcSessionRef = useRef<number>(0);
   const crTimerRef = useRef<number | null>(null);
   const crFallbackTimeoutRef = useRef<number | null>(null);
   const ktTimerRef = useRef<number | null>(null);
@@ -323,9 +326,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const stopAllTimers = () => {
+    fcSessionRef.current += 1;
     if (fcTimerRef.current !== null) {
       window.clearInterval(fcTimerRef.current);
       fcTimerRef.current = null;
+    }
+    if (fcFallbackTimeoutRef.current !== null) {
+      window.clearTimeout(fcFallbackTimeoutRef.current);
+      fcFallbackTimeoutRef.current = null;
     }
     if (crTimerRef.current !== null) {
       window.clearInterval(crTimerRef.current);
@@ -360,6 +368,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
     }
     setFcRunning(false);
+    setFcSpeaking(false);
     setCrPhase((prev) => (prev === 'prompting' || prev === 'replying' ? 'idle' : prev));
     setKtPhase((prev) => (prev === 'speaking' || prev === 'replying' ? 'idle' : prev));
   };
@@ -483,45 +492,139 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   // --- Flashcard Kilat runner ---
+  const runFlashcardAtIndex = (idx: number, sessionId: number) => {
+    if (fcSessionRef.current !== sessionId) return;
+    if (fcTimerRef.current !== null) {
+      window.clearInterval(fcTimerRef.current);
+      fcTimerRef.current = null;
+    }
+    if (fcFallbackTimeoutRef.current !== null) {
+      window.clearTimeout(fcFallbackTimeoutRef.current);
+      fcFallbackTimeoutRef.current = null;
+    }
+
+    const card = fcDeck[idx];
+    if (!card) {
+      setFcRunning(false);
+      setFcSpeaking(false);
+      setFcFinished(true);
+      setFcSecLeft(0);
+      playWin();
+      return;
+    }
+
+    setFcIndex(idx);
+    setFcSecLeft(fcSpeedSec);
+    setFcSpeaking(true);
+
+    playGeminiAudioOrFallback(
+      card.id,
+      `${card.promptAr}، ${card.shighatLabelAr}`,
+      6000,
+      fcFallbackTimeoutRef,
+      () => {
+        if (fcSessionRef.current !== sessionId) return;
+        if (fcFallbackTimeoutRef.current !== null) {
+          window.clearTimeout(fcFallbackTimeoutRef.current);
+          fcFallbackTimeoutRef.current = null;
+        }
+        setFcSpeaking(false);
+        playTing();
+
+        let localSec = fcSpeedSec;
+        setFcSecLeft(localSec);
+
+        fcTimerRef.current = window.setInterval(() => {
+          if (fcSessionRef.current !== sessionId) {
+            if (fcTimerRef.current !== null) {
+              window.clearInterval(fcTimerRef.current);
+              fcTimerRef.current = null;
+            }
+            return;
+          }
+          localSec -= 1;
+          if (localSec <= 0) {
+            if (fcTimerRef.current !== null) {
+              window.clearInterval(fcTimerRef.current);
+              fcTimerRef.current = null;
+            }
+            if (idx < fcDeck.length - 1) {
+              runFlashcardAtIndex(idx + 1, sessionId);
+            } else {
+              setFcRunning(false);
+              setFcSpeaking(false);
+              setFcFinished(true);
+              setFcSecLeft(0);
+              playWin();
+            }
+          } else {
+            setFcSecLeft(localSec);
+          }
+        }, 1000);
+      }
+    );
+  };
+
   const handleToggleFlashcard = () => {
     if (fcRunning) {
       stopAllTimers();
       return;
     }
     stopAllTimers();
+    const sessionId = ++fcSessionRef.current;
     setFcRunning(true);
     setFcFinished(false);
     setFcShowKeys(false);
-    setFcIndex(0);
-    setFcSecLeft(fcSpeedSec);
-    playTing();
+    runFlashcardAtIndex(0, sessionId);
+  };
 
-    let localIdx = 0;
-    let localSec = fcSpeedSec;
-
-    fcTimerRef.current = window.setInterval(() => {
-      localSec -= 1;
-      if (localSec <= 0) {
-        if (localIdx < fcDeck.length - 1) {
-          localIdx += 1;
-          localSec = fcSpeedSec;
-          setFcIndex(localIdx);
-          setFcSecLeft(localSec);
-          playTing();
-        } else {
-          if (fcTimerRef.current !== null) {
-            window.clearInterval(fcTimerRef.current);
-            fcTimerRef.current = null;
-          }
-          setFcRunning(false);
-          setFcFinished(true);
-          setFcSecLeft(0);
-          playWin();
-        }
-      } else {
-        setFcSecLeft(localSec);
+  const handleReplayFlashcardAudio = () => {
+    if (fcFinished || !currentCard) return;
+    if (promptAudioRef.current) {
+      try {
+        promptAudioRef.current.pause();
+        promptAudioRef.current.currentTime = 0;
+      } catch {
+        // ignore
       }
-    }, 1000);
+      promptAudioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+    if (fcTimerRef.current !== null) {
+      window.clearInterval(fcTimerRef.current);
+      fcTimerRef.current = null;
+    }
+    if (fcFallbackTimeoutRef.current !== null) {
+      window.clearTimeout(fcFallbackTimeoutRef.current);
+      fcFallbackTimeoutRef.current = null;
+    }
+
+    const sessionId = ++fcSessionRef.current;
+    if (fcRunning) {
+      runFlashcardAtIndex(fcIndex, sessionId);
+    } else {
+      setFcSpeaking(true);
+      playGeminiAudioOrFallback(
+        currentCard.id,
+        `${currentCard.promptAr}، ${currentCard.shighatLabelAr}`,
+        6000,
+        fcFallbackTimeoutRef,
+        () => {
+          if (fcSessionRef.current !== sessionId) return;
+          if (fcFallbackTimeoutRef.current !== null) {
+            window.clearTimeout(fcFallbackTimeoutRef.current);
+            fcFallbackTimeoutRef.current = null;
+          }
+          setFcSpeaking(false);
+        }
+      );
+    }
   };
 
   const playGeminiAudioOrFallback = (
@@ -1396,25 +1499,31 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {fcDeck.length} kartu cepat khusus {BINA_SCOPE_META[selectedBina].title} (Bab 1: فَعَلَ - يَفْعُلُ). Ganti bina&apos; lewat kartu di atas.
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
-              {([5, 4, 3] as const).map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  disabled={fcRunning}
-                  onClick={() => {
-                    setFcSpeedSec(sec);
-                    setFcSecLeft(sec);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors disabled:opacity-50 ${
-                    fcSpeedSec === sec
-                      ? 'bg-emerald-700 text-white border-emerald-700'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {sec} dtk/kartu
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-semibold">
+                <Volume2 className="w-3.5 h-3.5" />
+                Suara Gemini · Laki-laki
+              </span>
+              <div className="flex items-center gap-1.5">
+                {([5, 4, 3] as const).map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    disabled={fcRunning}
+                    onClick={() => {
+                      setFcSpeedSec(sec);
+                      setFcSecLeft(sec);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors disabled:opacity-50 ${
+                      fcSpeedSec === sec
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {sec} dtk/kartu
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -1482,19 +1591,30 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <span className="px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
                       {currentCard.binaLabel}
                     </span>
-                    <span
-                      className={`tabular-nums font-bold ${
-                        fcRunning && fcSecLeft <= 1 ? 'text-rose-600' : 'text-emerald-700'
-                      }`}
-                    >
-                      {fcSecLeft} dtk
-                    </span>
+                    {fcSpeaking ? (
+                      <span className="inline-flex items-center gap-1 text-indigo-700 font-bold animate-pulse">
+                        <Volume2 className="w-3.5 h-3.5" />
+                        Membacakan...
+                      </span>
+                    ) : (
+                      <span
+                        className={`tabular-nums font-bold ${
+                          fcRunning && fcSecLeft <= 1 ? 'text-rose-600' : 'text-emerald-700'
+                        }`}
+                      >
+                        {fcSecLeft} dtk
+                      </span>
+                    )}
                   </div>
 
                   <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
                     <div
-                      className="h-full bg-emerald-600 transition-all duration-300"
-                      style={{ width: `${Math.round((fcSecLeft / fcSpeedSec) * 100)}%` }}
+                      className={`h-full transition-all duration-300 ${
+                        fcSpeaking ? 'bg-indigo-500' : 'bg-emerald-600'
+                      }`}
+                      style={{
+                        width: `${fcSpeaking ? 100 : Math.round((fcSecLeft / fcSpeedSec) * 100)}%`,
+                      }}
                     />
                   </div>
 
@@ -1510,7 +1630,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex justify-center">
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
                     <button
                       type="button"
                       onClick={handleToggleFlashcard}
@@ -1529,6 +1649,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           Mulai Flashcard Kilat
                         </>
                       )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReplayFlashcardAudio}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 bg-white text-indigo-800 text-sm font-semibold hover:bg-indigo-50 transition-colors"
+                      title="Putar ulang suara kartu ini"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                      Ulangi Suara
                     </button>
                   </div>
                 </>
