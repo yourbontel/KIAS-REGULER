@@ -25,6 +25,7 @@ import {
 } from '../data/reguler2LisanData';
 import {
   REGULER2_EXAM_FORMAT_META,
+  REGULER2_QUESTIONS_PER_FORMAT,
   Reguler2AssembleQuestion,
   Reguler2ExamFormat,
   Reguler2ExamQuestion,
@@ -32,7 +33,8 @@ import {
   Reguler2MatchingQuestion,
   Reguler2McqQuestion,
   Reguler2TapWordQuestion,
-  getReguler2Bab1ExamQuestions,
+  getReguler2Bab1BankSize,
+  sampleReguler2Bab1ExamQuestions,
 } from '../data/reguler2ExamData';
 import {
   computeReguler2Bab1Summary,
@@ -143,29 +145,31 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
 
   const scopeCounts = useMemo(
     () => ({
-      shahih: getReguler2Bab1ExamQuestions('shahih', 'all').length,
-      mudhaaf: getReguler2Bab1ExamQuestions('mudhaaf', 'all').length,
-      ajwaf_wawi: getReguler2Bab1ExamQuestions('ajwaf_wawi', 'all').length,
-      naqish_wawi: getReguler2Bab1ExamQuestions('naqish_wawi', 'all').length,
-      all: getReguler2Bab1ExamQuestions('all', 'all').length,
+      shahih: REGULER2_QUESTIONS_PER_FORMAT * 4,
+      mudhaaf: REGULER2_QUESTIONS_PER_FORMAT * 4,
+      ajwaf_wawi: REGULER2_QUESTIONS_PER_FORMAT * 4,
+      naqish_wawi: REGULER2_QUESTIONS_PER_FORMAT * 4,
+      all: REGULER2_QUESTIONS_PER_FORMAT * 4,
     }),
     []
   );
 
-  const previewQuestions = useMemo(
-    () => getReguler2Bab1ExamQuestions(scope, formatFilter),
+  const activeFormatBankSize = useMemo(
+    () => getReguler2Bab1BankSize(scope, formatFilter),
     [scope, formatFilter]
   );
 
-  const formatCounts = useMemo(() => {
-    const allInScope = getReguler2Bab1ExamQuestions(scope, 'all');
-    return {
-      mcq: allInScope.filter((q) => q.format === 'mcq').length,
-      assemble: allInScope.filter((q) => q.format === 'assemble').length,
-      matching: allInScope.filter((q) => q.format === 'matching').length,
-      tap_word: allInScope.filter((q) => q.format === 'tap_word').length,
-    };
-  }, [scope]);
+  const totalBankSize = useMemo(() => getReguler2Bab1BankSize('all', 'all'), []);
+
+  const formatCounts = useMemo(
+    () => ({
+      mcq: REGULER2_QUESTIONS_PER_FORMAT,
+      assemble: REGULER2_QUESTIONS_PER_FORMAT,
+      matching: REGULER2_QUESTIONS_PER_FORMAT,
+      tap_word: REGULER2_QUESTIONS_PER_FORMAT,
+    }),
+    []
+  );
 
   const resetQuestionDraft = () => {
     setSelectedMcqId(null);
@@ -177,8 +181,13 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   };
 
   const handleStartExam = () => {
-    if (previewQuestions.length === 0) return;
-    setActiveQuestions(previewQuestions);
+    const sampled = sampleReguler2Bab1ExamQuestions(
+      scope,
+      formatFilter,
+      REGULER2_QUESTIONS_PER_FORMAT
+    );
+    if (sampled.length === 0) return;
+    setActiveQuestions(sampled);
     setCurrentIndex(0);
     setRecords([]);
     resetQuestionDraft();
@@ -359,8 +368,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
                 Kerjakan satu per satu per format: <strong>Pilihan Ganda</strong> (analisis shighat
                 &amp; alasan i&apos;lal), <strong>Rakit Kata</strong>,{' '}
-                <strong>Matching Bina&apos;</strong>, dan <strong>Tap-the-Word</strong>. Dinilai
-                otomatis dengan pembahasan lengkap berdasarkan tabel Kitab Halaman 12–13.
+                <strong>Matching Bina&apos;</strong>, dan <strong>Tap-the-Word</strong>. Setiap sesi
+                diacak otomatis dari <strong>{totalBankSize} bank soal</strong> (acak soal &amp;
+                opsi) agar tiap santri mendapat paket soal berbeda.
               </p>
             </div>
 
@@ -644,7 +654,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
               <span>
                 Paket terpilih:{' '}
-                <strong className="text-slate-900">{previewQuestions.length} Soal</strong>
+                <strong className="text-slate-900">
+                  {REGULER2_QUESTIONS_PER_FORMAT} Soal
+                </strong>{' '}
+                <span className="text-slate-400">(acak dari {activeFormatBankSize} bank)</span>
               </span>
               <span aria-hidden="true">·</span>
               <span>
@@ -657,7 +670,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <button
               type="button"
               onClick={handleStartExam}
-              disabled={previewQuestions.length === 0}
+              disabled={activeFormatBankSize === 0}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white px-5 py-2.5 text-sm font-bold shadow-xs transition-colors"
             >
               <Play className="w-4 h-4 fill-current" />

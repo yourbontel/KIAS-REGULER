@@ -1,4 +1,5 @@
 import { Reguler2BinaId } from './reguler2LisanData';
+import { REGULER2_BAB1_EXTRA_EXAM_QUESTIONS } from './reguler2Bab1ExtraBank';
 
 export type Reguler2ExamFormat = 'mcq' | 'assemble' | 'matching' | 'tap_word';
 
@@ -1800,6 +1801,96 @@ const REGULER2_ALL_BINA_CURATED_IDS = new Set<string>([
   'r2-b1-tap-ajw-3',
   'r2-b1-tap-7',
 ]);
+
+export const REGULER2_QUESTIONS_PER_FORMAT = 5;
+
+const ALL_BINA_LIST: Reguler2BinaId[] = ['shahih', 'mudhaaf', 'ajwaf_wawi', 'naqish_wawi'];
+
+function shuffleArray<T>(items: readonly T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function randomizeQuestionInternals(q: Reguler2ExamQuestion): Reguler2ExamQuestion {
+  if (q.format === 'mcq') {
+    return {
+      ...q,
+      options: shuffleArray(q.options),
+    };
+  }
+  if (q.format === 'assemble') {
+    return {
+      ...q,
+      availableTiles: shuffleArray(q.availableTiles),
+    };
+  }
+  if (q.format === 'matching') {
+    const ids = q.pairs.map((p) => p.id);
+    let shuffled = shuffleArray(ids);
+    if (shuffled.length > 1 && shuffled.every((id, idx) => id === ids[idx])) {
+      shuffled = [...shuffled.slice(1), shuffled[0]];
+    }
+    return {
+      ...q,
+      rightOrder: shuffled,
+    };
+  }
+  return q;
+}
+
+export const ALL_REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
+  ...REGULER2_BAB1_EXAM_QUESTIONS,
+  ...REGULER2_BAB1_EXTRA_EXAM_QUESTIONS,
+];
+
+export function getReguler2Bab1BankSize(
+  scope: Reguler2ExamScope,
+  formatFilter: Reguler2ExamFormat | 'all' = 'all'
+): number {
+  return ALL_REGULER2_BAB1_EXAM_QUESTIONS.filter((q) => {
+    const scopeMatch = scope === 'all' ? true : q.bina === scope;
+    const formatMatch = formatFilter === 'all' ? true : q.format === formatFilter;
+    return scopeMatch && formatMatch;
+  }).length;
+}
+
+export function sampleReguler2Bab1ExamQuestions(
+  scope: Reguler2ExamScope,
+  formatFilter: Reguler2ExamFormat,
+  count: number = REGULER2_QUESTIONS_PER_FORMAT
+): Reguler2ExamQuestion[] {
+  const formatPool = ALL_REGULER2_BAB1_EXAM_QUESTIONS.filter((q) => q.format === formatFilter);
+
+  if (scope !== 'all') {
+    const binaPool = formatPool.filter((q) => q.bina === scope);
+    return shuffleArray(binaPool).slice(0, count).map(randomizeQuestionInternals);
+  }
+
+  // Untuk "Semua Bina' Hal. 12–13": pastikan tiap bina' terwakili minimal 1 soal, lalu acak sisanya
+  const picked: Reguler2ExamQuestion[] = [];
+  const usedIds = new Set<string>();
+
+  for (const bina of shuffleArray(ALL_BINA_LIST)) {
+    const candidates = shuffleArray(formatPool.filter((q) => q.bina === bina));
+    if (candidates[0] && picked.length < count) {
+      picked.push(candidates[0]);
+      usedIds.add(candidates[0].id);
+    }
+  }
+
+  const remaining = shuffleArray(formatPool.filter((q) => !usedIds.has(q.id)));
+  for (const q of remaining) {
+    if (picked.length >= count) break;
+    picked.push(q);
+    usedIds.add(q.id);
+  }
+
+  return shuffleArray(picked).map(randomizeQuestionInternals);
+}
 
 export function getReguler2Bab1ExamQuestions(
   scope: Reguler2ExamScope,

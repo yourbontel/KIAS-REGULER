@@ -1,3 +1,9 @@
+import {
+  EXTRA_FLASHCARDS_BY_BINA,
+  EXTRA_KOREKSI_TASHRIF_ITEMS,
+  EXTRA_SAMBUNG_SUARA_ITEMS,
+} from './reguler2LisanExtraBank';
+
 export type Reguler2BinaId = 'shahih' | 'mudhaaf' | 'ajwaf_wawi' | 'naqish_wawi';
 
 export interface Reguler2IstilahiRow {
@@ -1398,3 +1404,104 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     replySeconds: 15,
   },
 ];
+
+// =============================================================================
+// BANK LENGKAP & PENGACAK PER SESI (TIAP SANTRI MENDAPAT SOAL BERBEDA)
+// =============================================================================
+const LISAN_ALL_BINA_LIST: Reguler2BinaId[] = ['shahih', 'mudhaaf', 'ajwaf_wawi', 'naqish_wawi'];
+
+function shuffleLisanArray<T>(items: readonly T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function sampleBalancedLisan<T extends { id: string; binaId: Reguler2BinaId }>(
+  pool: readonly T[],
+  filter: Reguler2BinaId | 'all',
+  count = 5
+): T[] {
+  if (filter !== 'all') {
+    const binaPool = pool.filter((item) => item.binaId === filter);
+    return shuffleLisanArray(binaPool).slice(0, count);
+  }
+
+  const picked: T[] = [];
+  const usedIds = new Set<string>();
+
+  for (const bina of shuffleLisanArray(LISAN_ALL_BINA_LIST)) {
+    const candidates = shuffleLisanArray(pool.filter((item) => item.binaId === bina));
+    if (candidates[0] && picked.length < count) {
+      picked.push(candidates[0]);
+      usedIds.add(candidates[0].id);
+    }
+  }
+
+  const remaining = shuffleLisanArray(pool.filter((item) => !usedIds.has(item.id)));
+  for (const item of remaining) {
+    if (picked.length >= count) break;
+    picked.push(item);
+    usedIds.add(item.id);
+  }
+
+  return shuffleLisanArray(picked);
+}
+
+export const ALL_REGULER2_BAB1_FLASHCARDS: FlashcardItem[] = [
+  ...FLASHCARDS_BY_BINA.shahih,
+  ...EXTRA_FLASHCARDS_BY_BINA.shahih,
+  ...FLASHCARDS_BY_BINA.mudhaaf,
+  ...EXTRA_FLASHCARDS_BY_BINA.mudhaaf,
+  ...FLASHCARDS_BY_BINA.ajwaf_wawi,
+  ...EXTRA_FLASHCARDS_BY_BINA.ajwaf_wawi,
+  ...FLASHCARDS_BY_BINA.naqish_wawi,
+  ...EXTRA_FLASHCARDS_BY_BINA.naqish_wawi,
+];
+
+export const ALL_REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
+  ...REGULER2_BAB1_SAMBUNG_SUARA,
+  ...EXTRA_SAMBUNG_SUARA_ITEMS,
+];
+
+export const ALL_REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
+  ...REGULER2_BAB1_KOREKSI_TASHRIF,
+  ...EXTRA_KOREKSI_TASHRIF_ITEMS,
+];
+
+export function sampleFlashcardsForFilter(
+  filter: Reguler2BinaId | 'all',
+  count = 5
+): FlashcardItem[] {
+  return sampleBalancedLisan(ALL_REGULER2_BAB1_FLASHCARDS, filter, count);
+}
+
+export function sampleSambungForFilter(
+  filter: Reguler2BinaId | 'all',
+  count = 5
+): SambungSuaraItem[] {
+  return sampleBalancedLisan(ALL_REGULER2_BAB1_SAMBUNG_SUARA, filter, count);
+}
+
+export function sampleKoreksiForFilter(
+  filter: Reguler2BinaId | 'all',
+  count = 5
+): KoreksiTashrifItem[] {
+  return sampleBalancedLisan(ALL_REGULER2_BAB1_KOREKSI_TASHRIF, filter, count);
+}
+
+export function getReguler2LisanBankSizes(filter: Reguler2BinaId | 'all') {
+  const countIn = <T extends { binaId: Reguler2BinaId }>(arr: readonly T[]) =>
+    filter === 'all' ? arr.length : arr.filter((x) => x.binaId === filter).length;
+  const flashcard = countIn(ALL_REGULER2_BAB1_FLASHCARDS);
+  const sambung = countIn(ALL_REGULER2_BAB1_SAMBUNG_SUARA);
+  const gundul = countIn(ALL_REGULER2_BAB1_KOREKSI_TASHRIF);
+  return {
+    flashcard,
+    sambung,
+    gundul,
+    total: flashcard + sambung + gundul,
+  };
+}

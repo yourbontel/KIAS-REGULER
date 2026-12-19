@@ -26,13 +26,19 @@ import {
 } from 'lucide-react';
 import { PASSING_SCORE } from '../data/students';
 import {
+  ALL_REGULER2_BAB1_KOREKSI_TASHRIF,
+  ALL_REGULER2_BAB1_SAMBUNG_SUARA,
   REGULER2_BAB1_ENTRIES,
-  REGULER2_BAB1_KOREKSI_TASHRIF,
-  REGULER2_BAB1_SAMBUNG_SUARA,
   REGULER2_BAB1_WAZAN,
   REGULER2_SHIGHAT_COLUMNS,
+  getReguler2LisanBankSizes,
+  sampleFlashcardsForFilter,
+  sampleKoreksiForFilter,
+  sampleSambungForFilter,
+  type FlashcardItem,
+  type KoreksiTashrifItem,
   type Reguler2BinaId,
-  buildFlashcardsForFilter,
+  type SambungSuaraItem,
 } from '../data/reguler2LisanData';
 import {
   loadLisanScores,
@@ -204,29 +210,27 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     label: string;
   } | null>(null);
 
-  const fcDeck = useMemo(() => buildFlashcardsForFilter(selectedBina), [selectedBina]);
-
-  const filteredSambungItems = useMemo(
-    () =>
-      selectedBina === 'all'
-        ? REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => ALL_BINA_SAMBUNG_IDS.has(x.id))
-        : REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => x.binaId === selectedBina),
-    [selectedBina]
+  const [fcDeck, setFcDeck] = useState<FlashcardItem[]>(() =>
+    sampleFlashcardsForFilter('shahih', 5)
+  );
+  const [filteredSambungItems, setFilteredSambungItems] = useState<SambungSuaraItem[]>(() =>
+    sampleSambungForFilter('shahih', 5)
+  );
+  const [filteredKoreksiItems, setFilteredKoreksiItems] = useState<KoreksiTashrifItem[]>(() =>
+    sampleKoreksiForFilter('shahih', 5)
   );
 
-  const filteredKoreksiItems = useMemo(
-    () =>
-      selectedBina === 'all'
-        ? REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => ALL_BINA_KOREKSI_IDS.has(x.id))
-        : REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => x.binaId === selectedBina),
+  const lisanBankSizes = useMemo(
+    () => getReguler2LisanBankSizes(selectedBina),
     [selectedBina]
   );
+  const totalLisanBankSize = useMemo(() => getReguler2LisanBankSizes('all').total, []);
 
   const activeCrItem = useMemo(
     () =>
       filteredSambungItems.find((x) => x.id === crActiveId) ??
       filteredSambungItems[0] ??
-      REGULER2_BAB1_SAMBUNG_SUARA[0],
+      ALL_REGULER2_BAB1_SAMBUNG_SUARA[0],
     [filteredSambungItems, crActiveId]
   );
 
@@ -234,9 +238,28 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     () =>
       filteredKoreksiItems.find((x) => x.id === ktActiveId) ??
       filteredKoreksiItems[0] ??
-      REGULER2_BAB1_KOREKSI_TASHRIF[0],
+      ALL_REGULER2_BAB1_KOREKSI_TASHRIF[0],
     [filteredKoreksiItems, ktActiveId]
   );
+
+  const resampleSessionItems = (targetBina: LisanBinaScope) => {
+    const nextFc = sampleFlashcardsForFilter(targetBina, 5);
+    const nextCrList = sampleSambungForFilter(targetBina, 5);
+    const nextKtList = sampleKoreksiForFilter(targetBina, 5);
+
+    setFcDeck(nextFc);
+    setFilteredSambungItems(nextCrList);
+    setFilteredKoreksiItems(nextKtList);
+
+    if (nextCrList[0]) {
+      setCrActiveId(nextCrList[0].id);
+      setCrSecLeft(nextCrList[0].replySeconds);
+    }
+    if (nextKtList[0]) {
+      setKtActiveId(nextKtList[0].id);
+      setKtSecLeft(nextKtList[0].replySeconds);
+    }
+  };
 
   const handleSelectBina = (nextBina: LisanBinaScope) => {
     stopAllTimers();
@@ -247,29 +270,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setFcSecLeft(fcSpeedSec);
     setFcFinished(false);
     setFcShowKeys(false);
-
-    const nextCrList =
-      nextBina === 'all'
-        ? REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => ALL_BINA_SAMBUNG_IDS.has(x.id))
-        : REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => x.binaId === nextBina);
-    if (nextCrList[0]) {
-      setCrActiveId(nextCrList[0].id);
-      setCrSecLeft(nextCrList[0].replySeconds);
-    }
     setCrPhase('idle');
     setCrReveal(false);
-
-    const nextKtList =
-      nextBina === 'all'
-        ? REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => ALL_BINA_KOREKSI_IDS.has(x.id))
-        : REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => x.binaId === nextBina);
-    if (nextKtList[0]) {
-      setKtActiveId(nextKtList[0].id);
-      setKtSecLeft(nextKtList[0].replySeconds);
-    }
     setKtPhase('idle');
     setKtShowTranscript(false);
     setKtReveal(false);
+    resampleSessionItems(nextBina);
   };
 
   // --- Web Audio SFX helpers ---
@@ -627,15 +633,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     stopAllTimers();
     stopRecording();
     setRecError(null);
+    resampleSessionItems(selectedBina);
     setFcFinished(false);
     setFcIndex(0);
     setFcSecLeft(fcSpeedSec);
     setFcShowKeys(false);
     setCrPhase('idle');
-    setCrSecLeft(activeCrItem.replySeconds);
     setCrReveal(false);
     setKtPhase('idle');
-    setKtSecLeft(activeKtItem.replySeconds);
     setKtShowTranscript(false);
     setKtReveal(false);
     setPhase('session');
@@ -988,8 +993,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </div>
               <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
                 Kerjakan satu per satu per jenis soal: <strong>Sambung Suara</strong>,{' '}
-                <strong>Flashcard Kilat</strong>, dan <strong>Koreksi Tashrif</strong>. Rekam audio
-                terpisah untuk setiap jenis soal; nilai Ujian Lisan otomatis digabung (50%) dengan
+                <strong>Flashcard Kilat</strong>, dan <strong>Koreksi Tashrif</strong>. Setiap sesi
+                diacak otomatis dari <strong>{totalLisanBankSize} bank soal lisan</strong> agar tiap
+                santri mendapat paket berbeda; nilai Ujian Lisan otomatis digabung (50%) dengan
                 Ujian Tulis ke <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
               </p>
             </div>
@@ -1222,7 +1228,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
               <span>
                 Jenis terpilih:{' '}
-                <strong className="text-slate-900">{MODE_META[activeMode].label}</strong>
+                <strong className="text-slate-900">{MODE_META[activeMode].label}</strong>{' '}
+                <span className="text-slate-400">
+                  (acak dari {lisanBankSizes[activeMode]} bank)
+                </span>
               </span>
               <span aria-hidden="true">·</span>
               <span>
