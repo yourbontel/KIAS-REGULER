@@ -27,7 +27,7 @@ import {
 import { PASSING_SCORE } from '../data/students';
 import {
   REGULER2_BAB1_ENTRIES,
-  REGULER2_BAB1_KALIMAT_GUNDUL,
+  REGULER2_BAB1_KOREKSI_TASHRIF,
   REGULER2_BAB1_SAMBUNG_SUARA,
   REGULER2_BAB1_WAZAN,
   REGULER2_SHIGHAT_COLUMNS,
@@ -56,7 +56,7 @@ interface RecordedAudioItem {
 const MODE_LABEL_MAP: Record<LisanMode, string> = {
   flashcard: 'Flashcard Kilat',
   sambung: 'Sambung Suara',
-  gundul: 'Kalimat Gundul',
+  gundul: 'Koreksi Tashrif',
 };
 
 const MODE_META: Record<
@@ -76,10 +76,10 @@ const MODE_META: Record<
       'Dengarkan 4 shighat pemancing Halaman 12, lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.',
   },
   gundul: {
-    label: 'Kalimat Gundul',
-    countLabel: "Qira'ah",
+    label: 'Koreksi Tashrif',
+    countLabel: 'Audio Koreksi',
     description:
-      "Uji baca teks Arab tanpa harakat khusus bina' terpilih, lengkap dengan kunci harakat & shighat.",
+      'Dengarkan bacaan tashrif yang mengandung 1–2 kesalahan shighat, lalu ucapkan pembetulannya dengan lantang.',
   },
 };
 
@@ -121,6 +121,13 @@ const ALL_BINA_SAMBUNG_IDS = new Set([
   'naqish-ghaza',
 ]);
 
+const ALL_BINA_KOREKSI_IDS = new Set([
+  'kt-shahih-1',
+  'kt-mudhaaf-1',
+  'kt-ajwaf-1',
+  'kt-naqish-1',
+]);
+
 function formatTimer(sec: number): string {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
   const s = String(sec % 60).padStart(2, '0');
@@ -158,9 +165,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [crSecLeft, setCrSecLeft] = useState(12);
   const [crReveal, setCrReveal] = useState(false);
 
-  // --- Kalimat Gundul state ---
-  const [gdActiveId, setGdActiveId] = useState<string>('gd-shahih');
-  const [gdReveal, setGdReveal] = useState(false);
+  // --- Koreksi Tashrif (Audio) state ---
+  const [ktActiveId, setKtActiveId] = useState<string>('kt-shahih-1');
+  const [ktPhase, setKtPhase] = useState<'idle' | 'speaking' | 'replying' | 'done'>('idle');
+  const [ktSecLeft, setKtSecLeft] = useState(12);
+  const [ktShowTranscript, setKtShowTranscript] = useState(false);
+  const [ktReveal, setKtReveal] = useState(false);
 
   // --- Per-Jenis-Soal Audio Recorder & Gemini Web Grading state ---
   const [isRecording, setIsRecording] = useState(false);
@@ -178,6 +188,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const fcTimerRef = useRef<number | null>(null);
   const crTimerRef = useRef<number | null>(null);
   const crFallbackTimeoutRef = useRef<number | null>(null);
+  const ktTimerRef = useRef<number | null>(null);
+  const ktFallbackTimeoutRef = useRef<number | null>(null);
   const recTimerRef = useRef<number | null>(null);
   const recSecondsRef = useRef<number>(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -200,8 +212,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     [selectedBina]
   );
 
-  const filteredGundulItems = useMemo(
-    () => REGULER2_BAB1_KALIMAT_GUNDUL.filter((x) => x.binaId === selectedBina),
+  const filteredKoreksiItems = useMemo(
+    () =>
+      selectedBina === 'all'
+        ? REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => ALL_BINA_KOREKSI_IDS.has(x.id))
+        : REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => x.binaId === selectedBina),
     [selectedBina]
   );
 
@@ -213,12 +228,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     [filteredSambungItems, crActiveId]
   );
 
-  const activeGdItem = useMemo(
+  const activeKtItem = useMemo(
     () =>
-      filteredGundulItems.find((x) => x.id === gdActiveId) ??
-      filteredGundulItems[0] ??
-      REGULER2_BAB1_KALIMAT_GUNDUL[0],
-    [filteredGundulItems, gdActiveId]
+      filteredKoreksiItems.find((x) => x.id === ktActiveId) ??
+      filteredKoreksiItems[0] ??
+      REGULER2_BAB1_KOREKSI_TASHRIF[0],
+    [filteredKoreksiItems, ktActiveId]
   );
 
   const handleSelectBina = (nextBina: LisanBinaScope) => {
@@ -242,11 +257,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrPhase('idle');
     setCrReveal(false);
 
-    const nextGdList = REGULER2_BAB1_KALIMAT_GUNDUL.filter((x) => x.binaId === nextBina);
-    if (nextGdList[0]) {
-      setGdActiveId(nextGdList[0].id);
+    const nextKtList =
+      nextBina === 'all'
+        ? REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => ALL_BINA_KOREKSI_IDS.has(x.id))
+        : REGULER2_BAB1_KOREKSI_TASHRIF.filter((x) => x.binaId === nextBina);
+    if (nextKtList[0]) {
+      setKtActiveId(nextKtList[0].id);
+      setKtSecLeft(nextKtList[0].replySeconds);
     }
-    setGdReveal(false);
+    setKtPhase('idle');
+    setKtShowTranscript(false);
+    setKtReveal(false);
   };
 
   // --- Web Audio SFX helpers ---
@@ -305,6 +326,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       window.clearTimeout(crFallbackTimeoutRef.current);
       crFallbackTimeoutRef.current = null;
     }
+    if (ktTimerRef.current !== null) {
+      window.clearInterval(ktTimerRef.current);
+      ktTimerRef.current = null;
+    }
+    if (ktFallbackTimeoutRef.current !== null) {
+      window.clearTimeout(ktFallbackTimeoutRef.current);
+      ktFallbackTimeoutRef.current = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -314,6 +343,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     }
     setFcRunning(false);
     setCrPhase((prev) => (prev === 'prompting' || prev === 'replying' ? 'idle' : prev));
+    setKtPhase((prev) => (prev === 'speaking' || prev === 'replying' ? 'idle' : prev));
   };
 
   const stopRecording = () => {
@@ -368,7 +398,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         ? `UjianLisan_${selectedBina}_Flashcard`
         : activeMode === 'sambung'
           ? `UjianLisan_${selectedBina}_SambungSuara_${activeCrItem.id}`
-          : `UjianLisan_${selectedBina}_KalimatGundul_${activeGdItem.id}`;
+          : `UjianLisan_${selectedBina}_KoreksiTashrif_${activeKtItem.id}`;
     const targetLabel = `${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}`;
 
     try {
@@ -527,6 +557,57 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     crFallbackTimeoutRef.current = window.setTimeout(beginReply, 1800);
   };
 
+  // --- Koreksi Tashrif (Audio) runner ---
+  const handleStartKoreksi = () => {
+    stopAllTimers();
+    setKtPhase('speaking');
+    setKtSecLeft(activeKtItem.replySeconds);
+
+    let startedReply = false;
+    const beginReply = () => {
+      if (startedReply) return;
+      startedReply = true;
+      if (ktFallbackTimeoutRef.current !== null) {
+        window.clearTimeout(ktFallbackTimeoutRef.current);
+        ktFallbackTimeoutRef.current = null;
+      }
+      playBeep();
+      setKtPhase('replying');
+
+      let sec = activeKtItem.replySeconds;
+      ktTimerRef.current = window.setInterval(() => {
+        sec -= 1;
+        if (sec <= 0) {
+          if (ktTimerRef.current !== null) {
+            window.clearInterval(ktTimerRef.current);
+            ktTimerRef.current = null;
+          }
+          setKtSecLeft(0);
+          setKtPhase('done');
+          playWin();
+        } else {
+          setKtSecLeft(sec);
+        }
+      }, 1000);
+    };
+
+    if (!sfxMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const utter = new SpeechSynthesisUtterance(activeKtItem.spokenSequence.join(' ، '));
+        utter.lang = 'ar-SA';
+        utter.rate = 0.8;
+        utter.onend = beginReply;
+        utter.onerror = beginReply;
+        window.speechSynthesis.speak(utter);
+        ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 5500);
+        return;
+      } catch {
+        // fall through to timer
+      }
+    }
+    ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 2200);
+  };
+
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
   const scoreKey = `${selectedBina}:${activeMode}`;
   const activeScoreEntry = lisanScores[scoreKey];
@@ -551,7 +632,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrPhase('idle');
     setCrSecLeft(activeCrItem.replySeconds);
     setCrReveal(false);
-    setGdReveal(false);
+    setKtPhase('idle');
+    setKtSecLeft(activeKtItem.replySeconds);
+    setKtShowTranscript(false);
+    setKtReveal(false);
     setPhase('session');
     onSessionChange?.(true);
   };
@@ -579,8 +663,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     if (activeMode === 'sambung') {
       return `Sambung Suara · ${activeCrItem.title}`;
     }
-    return `Kalimat Gundul · ${activeGdItem.label}`;
-  }, [activeMode, selectedBina, activeCrItem, activeGdItem]);
+    return `Koreksi Tashrif · ${activeKtItem.label}`;
+  }, [activeMode, selectedBina, activeCrItem, activeKtItem]);
 
   const recordedCountForBina = useMemo(
     () =>
@@ -714,15 +798,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         `5. اسم الآلة: ${activeCrItem.expectedReply[4]}`,
       ];
     } else {
-      const targets = activeGdItem.highlights
-        .map((h, i) => `${i + 1}. ${h.word} (${h.shighat} · ${h.bina})`)
+      const errorList = activeKtItem.errors
+        .map(
+          (err, i) =>
+            `${i + 1}. ${err.shighatLabel}: Salah "${err.wrongWord}" → Benar "${err.correctWord}" (${err.reasonId})`
+        )
         .join('\n');
       body = [
-        `Mode: Baca Kalimat Gundul (${activeGdItem.label})`,
-        `Teks Gundul: ${activeGdItem.unvoweled}`,
-        `Kunci Berharakat Lengkap: ${activeGdItem.voweled}`,
-        'Kata Target Shorof (bobot 60% ketepatan harakat kata target + 40% kelancaran & harakat kalimat):',
-        targets,
+        `Mode: Koreksi Tashrif Audio (${activeKtItem.label})`,
+        `Bacaan Audio yang Mengandung Kesalahan: ${activeKtItem.spokenSequence.join(' - ')}`,
+        `Urutan Tashrif yang 100% Benar: ${activeKtItem.correctSequence.join(' - ')}`,
+        'Daftar Kesalahan yang Harus Ditemukan & Dibenarkan Santri (bobot 70% ketepatan koreksi + 30% kelancaran pelafalan):',
+        errorList,
       ];
     }
 
@@ -735,7 +822,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     ];
 
     return [...header, ...body, ...footer].join('\n');
-  }, [activeMode, activeItemSummary, fcDeck, activeCrItem, activeGdItem]);
+  }, [activeMode, activeItemSummary, fcDeck, activeCrItem, activeKtItem]);
 
   const handleCopyPrompt = async () => {
     try {
@@ -898,7 +985,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </div>
               <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
                 Kerjakan satu per satu per jenis soal: <strong>Flashcard Kilat</strong>,{' '}
-                <strong>Sambung Suara</strong>, dan <strong>Kalimat Gundul</strong>. Rekam audio
+                <strong>Sambung Suara</strong>, dan <strong>Koreksi Tashrif</strong>. Rekam audio
                 terpisah untuk setiap jenis soal; nilai Ujian Lisan otomatis digabung (50%) dengan
                 Ujian Tulis ke <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
               </p>
@@ -1496,31 +1583,35 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
       )}
 
-      {/* ==================== MODE 3: KALIMAT GUNDUL ==================== */}
+      {/* ==================== MODE 3: KOREKSI TASHRIF (AUDIO) ==================== */}
       {activeMode === 'gundul' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200">
             <h2 className="text-base font-bold text-slate-900">
-              03 · Kalimat Gundul · {BINA_SCOPE_META[selectedBina].title}
+              03 · Koreksi Tashrif · {BINA_SCOPE_META[selectedBina].title}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Uji baca teks Arab tanpa harakat khusus {BINA_SCOPE_META[selectedBina].title}, dilengkapi kunci harakat &amp; shighat Istilahi.
+              Dengarkan bacaan tashrif yang mengandung 1–2 kesalahan shighat, lalu setelah bunyi BEEP sebutkan bagian yang salah beserta pembetulannya.
             </p>
           </div>
 
           <div className="p-5 sm:p-6 space-y-5">
-            {filteredGundulItems.length > 1 && (
+            {filteredKoreksiItems.length > 1 && (
               <div className="flex flex-wrap gap-2">
-                {filteredGundulItems.map((item) => (
+                {filteredKoreksiItems.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      setGdActiveId(item.id);
-                      setGdReveal(false);
+                      stopAllTimers();
+                      setKtActiveId(item.id);
+                      setKtPhase('idle');
+                      setKtSecLeft(item.replySeconds);
+                      setKtShowTranscript(false);
+                      setKtReveal(false);
                     }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                      activeGdItem.id === item.id
+                      activeKtItem.id === item.id
                         ? 'bg-slate-900 text-white border-slate-900'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
                     }`}
@@ -1531,62 +1622,142 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </div>
             )}
 
-            <div className="rounded-2xl border-2 border-slate-200 bg-[#F8FAFC] p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`text-xs font-bold uppercase tracking-wider ${
-                    gdReveal ? 'text-emerald-700' : 'text-amber-700'
-                  }`}
-                >
-                  {gdReveal
-                    ? 'Mode Kunci (Berharakat Lengkap + Shighat)'
-                    : 'Mode Tantangan (Teks Gundul Tanpa Harakat)'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setGdReveal((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-emerald-600 bg-white text-emerald-800 text-xs font-semibold hover:bg-emerald-50"
-                >
-                  {gdReveal ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  {gdReveal ? 'Tutup Harakat (Gundul Lagi)' : 'Buka Kunci Harakat & Shighat'}
-                </button>
+            <div className="rounded-2xl border-2 border-slate-200 bg-[#F8FAFC] p-5 sm:p-6 space-y-4 text-center">
+              <div>
+                {ktPhase === 'idle' && (
+                  <span className="px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">
+                    Siap Mendengarkan Audio Tashrif ({activeKtItem.binaLabel})
+                  </span>
+                )}
+                {ktPhase === 'speaking' && (
+                  <span className="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">
+                    Audio Tashrif Sedang Dibacakan... Simak Bagian yang Salah!
+                  </span>
+                )}
+                {ktPhase === 'replying' && (
+                  <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold tabular-nums">
+                    BEEP! Giliran Membenarkan Tashrif ({ktSecLeft} dtk)
+                  </span>
+                )}
+                {ktPhase === 'done' && (
+                  <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                    Sesi Koreksi Tashrif Selesai!
+                  </span>
+                )}
               </div>
 
-              <div className="rounded-xl bg-white border border-slate-200 p-5 text-center space-y-3">
-                <div
-                  dir="rtl"
-                  lang="ar"
-                  className="font-arabic text-2xl sm:text-3xl font-bold text-slate-900 leading-loose"
-                >
-                  {gdReveal ? activeGdItem.voweled : activeGdItem.unvoweled}
+              <div className="rounded-xl bg-white border border-slate-200 p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                    Audio Soal ({activeKtItem.errors.length} Kesalahan Tersembunyi)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setKtShowTranscript((v) => !v)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    {ktShowTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    {ktShowTranscript ? 'Sembunyikan Teks Audio' : 'Tampilkan Teks Audio'}
+                  </button>
                 </div>
-                {gdReveal && (
-                  <p className="text-xs sm:text-sm text-slate-600 border-t border-slate-100 pt-3">
-                    {activeGdItem.artiId}
+
+                {ktShowTranscript || ktReveal ? (
+                  <>
+                    <div
+                      dir="rtl"
+                      lang="ar"
+                      className="font-arabic text-3xl font-bold text-slate-900 flex flex-wrap justify-center gap-3 py-1"
+                    >
+                      {activeKtItem.spokenSequence.map((w, i) => {
+                        const isWrongWord = activeKtItem.errors.some((e) => e.wrongWord === w);
+                        return (
+                          <span
+                            key={i}
+                            className={
+                              ktReveal && isWrongWord
+                                ? 'px-2.5 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 line-through'
+                                : ''
+                            }
+                          >
+                            {w}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <div className="text-xs text-slate-500">{activeKtItem.spokenLatin}</div>
+                  </>
+                ) : (
+                  <p className="text-xs text-slate-500 py-3">
+                    Klik <strong>Putar Audio Tashrif</strong> di bawah lalu dengarkan baik-baik.
+                    Temukan shighat yang salah dan ucapkan pembetulannya setelah bunyi <strong>BEEP</strong>.
                   </p>
                 )}
               </div>
 
-              {gdReveal && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {activeGdItem.highlights.map((h, i) => (
-                    <div
-                      key={i}
-                      className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="text-left">
-                        <div className="text-xs font-bold text-emerald-950">{h.shighat}</div>
-                        <div className="text-[11px] text-emerald-800">{h.bina}</div>
-                      </div>
-                      <span
-                        dir="rtl"
-                        lang="ar"
-                        className="font-arabic text-2xl font-bold text-emerald-900 shrink-0"
+              <div className="flex flex-wrap justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleStartKoreksi}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 shadow-xs"
+                >
+                  <Play className="w-4 h-4" />
+                  Putar Audio Tashrif → Giliran Koreksi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKtReveal((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-100"
+                >
+                  {ktReveal ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {ktReveal ? 'Sembunyikan Kunci' : 'Intip Kunci Koreksi'}
+                </button>
+              </div>
+
+              {(ktReveal || ktPhase === 'done') && (
+                <div className="pt-4 border-t border-slate-200 space-y-3 text-left">
+                  <div className="text-xs font-bold text-emerald-800 text-center">
+                    Kunci Koreksi Tashrif ({activeKtItem.errors.length} Pembetulan):
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {activeKtItem.errors.map((err, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl bg-white border border-emerald-200 p-3.5 space-y-1.5"
                       >
-                        {h.word}
-                      </span>
+                        <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                          {err.shighatLabel}
+                        </div>
+                        <div
+                          dir="rtl"
+                          lang="ar"
+                          className="flex items-center justify-end gap-2 font-arabic text-2xl font-bold"
+                        >
+                          <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 line-through">
+                            {err.wrongWord}
+                          </span>
+                          <span className="text-slate-400 text-base font-sans">→</span>
+                          <span className="px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+                            {err.correctWord}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">{err.reasonId}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 text-center space-y-1.5">
+                    <div className="text-[11px] font-bold text-emerald-900">
+                      Urutan Tashrif yang Benar:
                     </div>
-                  ))}
+                    <div
+                      dir="rtl"
+                      lang="ar"
+                      className="font-arabic text-2xl font-bold text-emerald-950 flex flex-wrap justify-center gap-3"
+                    >
+                      {activeKtItem.correctSequence.map((w, i) => (
+                        <span key={i}>{w}</span>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

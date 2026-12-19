@@ -807,3 +807,272 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     ],
   },
 ];
+
+export interface KoreksiTashrifError {
+  shighatLabel: string;
+  wrongWord: string;
+  correctWord: string;
+  reasonId: string;
+}
+
+export interface KoreksiTashrifItem {
+  id: string;
+  binaId: Reguler2BinaId;
+  label: string;
+  binaLabel: string;
+  spokenSequence: string[];
+  spokenLatin: string;
+  correctSequence: string[];
+  errors: KoreksiTashrifError[];
+  replySeconds: number;
+}
+
+export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
+  // --- FI'IL SHAHIH (3) ---
+  {
+    id: 'kt-shahih-1',
+    binaId: 'shahih',
+    label: "Shahih 1 · نَصَرَ (Salah 1 Shighat)",
+    binaLabel: 'صحيح (Hal. 12–13)',
+    spokenSequence: ['نَصَرَ', 'يَنْصِرُ', 'نَصْرًا', 'نَاصِرٌ', 'مَنْصُوْرٌ'],
+    spokenLatin: 'Nashara · yanshiru · nashran · nāshirun · manshūrun',
+    correctSequence: ['نَصَرَ', 'يَنْصُرُ', 'نَصْرًا', 'نَاصِرٌ', 'مَنْصُوْرٌ'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Mudhari'",
+        wrongWord: 'يَنْصِرُ',
+        correctWord: 'يَنْصُرُ',
+        reasonId: "Bab 1 mengikuti wazan فَعَلَ - يَفْعُلُ ('ain fi'il mudhari' berharakat dhammah).",
+      },
+    ],
+    replySeconds: 12,
+  },
+  {
+    id: 'kt-shahih-2',
+    binaId: 'shahih',
+    label: "Shahih 2 · كَتَبَ (Salah 1 Shighat)",
+    binaLabel: 'صحيح (Variasi Kitab)',
+    spokenSequence: ['مَكْتُوْبٌ', 'إِكْتُبْ', 'لَا تَكْتُبْ', 'مَكْتَبٌ', 'مِكْتَبٌ'],
+    spokenLatin: 'Maktūbun · iktub · lā taktub · maktabun · miktabun',
+    correctSequence: ['مَكْتُوْبٌ', 'أُكْتُبْ', 'لَا تَكْتُبْ', 'مَكْتَبٌ', 'مِكْتَبٌ'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'إِكْتُبْ',
+        correctWord: 'أُكْتُبْ',
+        reasonId: "Hamzah washal Fi'il Amr berharakat dhammah karena 'ain fi'il mudhari' (يَكْتُبُ) dhammah.",
+      },
+    ],
+    replySeconds: 12,
+  },
+  {
+    id: 'kt-shahih-3',
+    binaId: 'shahih',
+    label: "Shahih 3 · قَتَلَ (Salah 2 Shighat)",
+    binaLabel: 'صحيح (Variasi Kitab)',
+    spokenSequence: ['قَتَلَ', 'يَقْتُلُ', 'قَاتِلٌ', 'مَقْتِيْلٌ', 'لَا تَقْتِلْ'],
+    spokenLatin: 'Qatala · yaqtulu · qātilun · maqtīlun · lā taqtil',
+    correctSequence: ['قَتَلَ', 'يَقْتُلُ', 'قَاتِلٌ', 'مَقْتُوْلٌ', 'لَا تَقْتُلْ'],
+    errors: [
+      {
+        shighatLabel: "Isim Maf'ul",
+        wrongWord: 'مَقْتِيْلٌ',
+        correctWord: 'مَقْتُوْلٌ',
+        reasonId: "Isim Maf'ul mengikuti wazan مَفْعُوْلٌ.",
+      },
+      {
+        shighatLabel: "Fi'il Nahyi",
+        wrongWord: 'لَا تَقْتِلْ',
+        correctWord: 'لَا تَقْتُلْ',
+        reasonId: "'Ain fi'il tetap dhammah mengikuti mudhari'-nya (يَقْتُلُ).",
+      },
+    ],
+    replySeconds: 14,
+  },
+
+  // --- FI'IL MUDHA'AF (3) ---
+  {
+    id: 'kt-mudhaaf-1',
+    binaId: 'mudhaaf',
+    label: "Mudha'af 1 · مَدَّ (Salah 2 Shighat)",
+    binaLabel: 'مضاعف (Hal. 12–13)',
+    spokenSequence: ['مَدَّ', 'يَمْدُدُ', 'مَدًّا', 'مَادِدٌ', 'مَمْدُوْدٌ'],
+    spokenLatin: 'Madda · yamdudu · maddan · mādidun · mamdūdun',
+    correctSequence: ['مَدَّ', 'يَمُدُّ', 'مَدًّا', 'مَادٌّ', 'مَمْدُوْدٌ'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Mudhari'",
+        wrongWord: 'يَمْدُدُ',
+        correctWord: 'يَمُدُّ',
+        reasonId: "Wajib idgham pada fi'il mudha'af sesuai Kitab Hal. 12.",
+      },
+      {
+        shighatLabel: "Isim Fa'il",
+        wrongWord: 'مَادِدٌ',
+        correctWord: 'مَادٌّ',
+        reasonId: "Dua huruf dal sejenis wajib diidghamkan menjadi bertasydid.",
+      },
+    ],
+    replySeconds: 14,
+  },
+  {
+    id: 'kt-mudhaaf-2',
+    binaId: 'mudhaaf',
+    label: "Mudha'af 2 · رَدَّ (Salah 1 Shighat)",
+    binaLabel: 'مضاعف (Variasi Kitab)',
+    spokenSequence: ['مَرْدُوْدٌ', 'رُدَّ', 'لَا تَرُدَّ', 'مَرْدَدٌ', 'مِرَدٌّ'],
+    spokenLatin: 'Mardūdun · rudda · lā tarudda · mardadun · miraddun',
+    correctSequence: ['مَرْدُوْدٌ', 'رُدَّ', 'لَا تَرُدَّ', 'مَرَدٌّ', 'مِرَدٌّ'],
+    errors: [
+      {
+        shighatLabel: 'Isim Zaman / Makan',
+        wrongWord: 'مَرْدَدٌ',
+        correctWord: 'مَرَدٌّ',
+        reasonId: "Wajib idgham mengikuti pola مَمَدٌّ pada Kitab Hal. 13.",
+      },
+    ],
+    replySeconds: 12,
+  },
+  {
+    id: 'kt-mudhaaf-3',
+    binaId: 'mudhaaf',
+    label: "Mudha'af 3 · دَلَّ (Salah 1 Shighat)",
+    binaLabel: 'مضاعف (Variasi Kitab)',
+    spokenSequence: ['مَدْلُوْلٌ', 'أُدْلِلْ', 'لَا تَدُلَّ', 'مَدَلٌّ', 'مِدَلٌّ'],
+    spokenLatin: 'Madlūlun · udlil · lā tadulla · madallun · midallun',
+    correctSequence: ['مَدْلُوْلٌ', 'دُلَّ', 'لَا تَدُلَّ', 'مَدَلٌّ', 'مِدَلٌّ'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'أُدْلِلْ',
+        correctWord: 'دُلَّ',
+        reasonId: "Fi'il Amr mudha'af Bab 1 mengikuti pola مُدَّ dengan idgham.",
+      },
+    ],
+    replySeconds: 12,
+  },
+
+  // --- AJWAF WAWI (3) ---
+  {
+    id: 'kt-ajwaf-1',
+    binaId: 'ajwaf_wawi',
+    label: "Ajwaf Wawi 1 · صَانَ (Salah 2 Shighat)",
+    binaLabel: 'أجوف واوي (Hal. 12–13)',
+    spokenSequence: ['صَانَ', 'يَصْوُنُ', 'صَوْنًا', 'صَاوِنٌ', 'مَصُوْنٌ'],
+    spokenLatin: 'Shāna · yashwunu · shawnan · shāwinun · mashūnun',
+    correctSequence: ['صَانَ', 'يَصُوْنُ', 'صَوْنًا', 'صَائِنٌ', 'مَصُوْنٌ'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Mudhari'",
+        wrongWord: 'يَصْوُنُ',
+        correctWord: 'يَصُوْنُ',
+        reasonId: "Harakat dhammah dipindahkan ke huruf shad (i'lal naql).",
+      },
+      {
+        shighatLabel: "Isim Fa'il",
+        wrongWord: 'صَاوِنٌ',
+        correctWord: 'صَائِنٌ',
+        reasonId: "Huruf wawu setelah alif isim fa'il diubah menjadi hamzah.",
+      },
+    ],
+    replySeconds: 14,
+  },
+  {
+    id: 'kt-ajwaf-2',
+    binaId: 'ajwaf_wawi',
+    label: "Ajwaf Wawi 2 · قَالَ (Salah 1 Shighat)",
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
+    spokenSequence: ['مَقُوْلٌ', 'قُوْلْ', 'لَا تَقُلْ', 'مَقَالٌ', 'مِقْوَلٌ'],
+    spokenLatin: 'Maqūlun · qūl · lā taqul · maqālun · miqwalun',
+    correctSequence: ['مَقُوْلٌ', 'قُلْ', 'لَا تَقُلْ', 'مَقَالٌ', 'مِقْوَلٌ'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'قُوْلْ',
+        correctWord: 'قُلْ',
+        reasonId: "Huruf wawu gugur karena bertemu dua huruf sukun (wawu dan lam).",
+      },
+    ],
+    replySeconds: 12,
+  },
+  {
+    id: 'kt-ajwaf-3',
+    binaId: 'ajwaf_wawi',
+    label: "Ajwaf Wawi 3 · صَامَ (Salah 2 Shighat)",
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
+    spokenSequence: ['صَامَ', 'يَصُوْمُ', 'صَائِمٌ', 'مَصْوُوْمٌ', 'لَا تَصُوْمْ'],
+    spokenLatin: 'Shāma · yashūmu · shā-imun · mashwūmun · lā tashūm',
+    correctSequence: ['صَامَ', 'يَصُوْمُ', 'صَائِمٌ', 'مَصُوْمٌ', 'لَا تَصُمْ'],
+    errors: [
+      {
+        shighatLabel: "Isim Maf'ul",
+        wrongWord: 'مَصْوُوْمٌ',
+        correctWord: 'مَصُوْمٌ',
+        reasonId: "Salah satu wawu dibuang mengikuti pola مَصُوْنٌ pada Kitab Hal. 13.",
+      },
+      {
+        shighatLabel: "Fi'il Nahyi",
+        wrongWord: 'لَا تَصُوْمْ',
+        correctWord: 'لَا تَصُمْ',
+        reasonId: "Wawu gugur saat majzum karena bertemu dua sukun.",
+      },
+    ],
+    replySeconds: 14,
+  },
+
+  // --- NAQISH WAWI (3) ---
+  {
+    id: 'kt-naqish-1',
+    binaId: 'naqish_wawi',
+    label: "Naqish Wawi 1 · غَزَا (Salah 1 Shighat)",
+    binaLabel: 'ناقص واوي (Hal. 12–13)',
+    spokenSequence: ['غَزَا', 'يَغْزُوْ', 'غَزْوًا', 'غَازِوٌ', 'مَغْزُوٌّ'],
+    spokenLatin: 'Ghazā · yaghzū · ghazwan · ghāziwun · maghzuwwun',
+    correctSequence: ['غَزَا', 'يَغْزُوْ', 'غَزْوًا', 'غَازٍ', 'مَغْزُوٌّ'],
+    errors: [
+      {
+        shighatLabel: "Isim Fa'il",
+        wrongWord: 'غَازِوٌ',
+        correctWord: 'غَازٍ',
+        reasonId: "Isim manqush: huruf illat di akhir digugurkan dengan tanwin kasrah.",
+      },
+    ],
+    replySeconds: 12,
+  },
+  {
+    id: 'kt-naqish-2',
+    binaId: 'naqish_wawi',
+    label: "Naqish Wawi 2 · دَعَا (Salah 1 Shighat)",
+    binaLabel: 'ناقص واوي (Variasi Kitab)',
+    spokenSequence: ['مَدْعُوٌّ', 'أُدْعُوْ', 'لَا تَدْعُ', 'مَدْعًى', 'مِدْعًى'],
+    spokenLatin: "Mad'uwwun · ud'ū · lā tad'u · mad'an · mid'an",
+    correctSequence: ['مَدْعُوٌّ', 'أُدْعُ', 'لَا تَدْعُ', 'مَدْعًى', 'مِدْعًى'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'أُدْعُوْ',
+        correctWord: 'أُدْعُ',
+        reasonId: "Fi'il Amr naqish mabni dengan membuang huruf illat wawu.",
+      },
+    ],
+    replySeconds: 12,
+  },
+  {
+    id: 'kt-naqish-3',
+    binaId: 'naqish_wawi',
+    label: "Naqish Wawi 3 · تَلَا (Salah 1 Shighat)",
+    binaLabel: 'ناقص واوي (Variasi Kitab)',
+    spokenSequence: ['مَتْلُوٌّ', 'أُتْلُ', 'لَا تَتْلُوْ', 'مَتْلًى', 'مِتْلًى'],
+    spokenLatin: 'Matluwwun · utlu · lā tatlū · matlan · mitlan',
+    correctSequence: ['مَتْلُوٌّ', 'أُتْلُ', 'لَا تَتْلُ', 'مَتْلًى', 'مِتْلًى'],
+    errors: [
+      {
+        shighatLabel: "Fi'il Nahyi",
+        wrongWord: 'لَا تَتْلُوْ',
+        correctWord: 'لَا تَتْلُ',
+        reasonId: "Fi'il Nahyi majzum dengan membuang huruf illat wawu di akhir.",
+      },
+    ],
+    replySeconds: 12,
+  },
+];
