@@ -193,6 +193,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [scoreSavedToast, setScoreSavedToast] = useState(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const promptAudioRef = useRef<HTMLAudioElement | null>(null);
   const fcTimerRef = useRef<number | null>(null);
   const crTimerRef = useRef<number | null>(null);
   const crFallbackTimeoutRef = useRef<number | null>(null);
@@ -341,6 +342,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     if (ktFallbackTimeoutRef.current !== null) {
       window.clearTimeout(ktFallbackTimeoutRef.current);
       ktFallbackTimeoutRef.current = null;
+    }
+    if (promptAudioRef.current) {
+      try {
+        promptAudioRef.current.pause();
+        promptAudioRef.current.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      promptAudioRef.current = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
@@ -514,6 +524,76 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     }, 1000);
   };
 
+  const playGeminiAudioOrFallback = (
+    audioId: string,
+    fallbackText: string,
+    fallbackTimeoutMs: number,
+    fallbackTimerRef: React.MutableRefObject<number | null>,
+    onComplete: () => void
+  ) => {
+    if (sfxMuted || typeof window === 'undefined') {
+      fallbackTimerRef.current = window.setTimeout(onComplete, 1800);
+      return;
+    }
+
+    const speakFallback = () => {
+      if ('speechSynthesis' in window) {
+        try {
+          const utter = new SpeechSynthesisUtterance(fallbackText);
+          utter.lang = 'ar-SA';
+          utter.rate = 0.85;
+          utter.onend = onComplete;
+          utter.onerror = onComplete;
+          window.speechSynthesis.speak(utter);
+          fallbackTimerRef.current = window.setTimeout(onComplete, fallbackTimeoutMs);
+          return;
+        } catch {
+          // fall through to timer
+        }
+      }
+      fallbackTimerRef.current = window.setTimeout(onComplete, 1800);
+    };
+
+    try {
+      const audio = new Audio(`/audio/reguler2-lisan/${encodeURIComponent(audioId)}.mp3`);
+      audio.preload = 'auto';
+      promptAudioRef.current = audio;
+
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (promptAudioRef.current === audio) {
+          promptAudioRef.current = null;
+        }
+        onComplete();
+      };
+
+      const failToSpeech = () => {
+        if (settled) return;
+        settled = true;
+        if (promptAudioRef.current === audio) {
+          promptAudioRef.current = null;
+        }
+        speakFallback();
+      };
+
+      audio.onended = finish;
+      audio.onerror = failToSpeech;
+      fallbackTimerRef.current = window.setTimeout(
+        finish,
+        Math.max(fallbackTimeoutMs + 6000, 14000)
+      );
+
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(failToSpeech);
+      }
+    } catch {
+      speakFallback();
+    }
+  };
+
   // --- Sambung Suara runner ---
   const handleStartSambung = () => {
     stopAllTimers();
@@ -548,21 +628,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }, 1000);
     };
 
-    if (!sfxMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        const utter = new SpeechSynthesisUtterance(activeCrItem.promptItems.join(' ، '));
-        utter.lang = 'ar-SA';
-        utter.rate = 0.85;
-        utter.onend = beginReply;
-        utter.onerror = beginReply;
-        window.speechSynthesis.speak(utter);
-        crFallbackTimeoutRef.current = window.setTimeout(beginReply, 3500);
-        return;
-      } catch {
-        // fall through to timer
-      }
-    }
-    crFallbackTimeoutRef.current = window.setTimeout(beginReply, 1800);
+    playGeminiAudioOrFallback(
+      activeCrItem.id,
+      activeCrItem.promptItems.join(' ، '),
+      5000,
+      crFallbackTimeoutRef,
+      beginReply
+    );
   };
 
   // --- Koreksi Tashrif (Audio) runner ---
@@ -599,21 +671,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }, 1000);
     };
 
-    if (!sfxMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        const utter = new SpeechSynthesisUtterance(activeKtItem.spokenSentence);
-        utter.lang = 'ar-SA';
-        utter.rate = 0.85;
-        utter.onend = beginReply;
-        utter.onerror = beginReply;
-        window.speechSynthesis.speak(utter);
-        ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 7000);
-        return;
-      } catch {
-        // fall through to timer
-      }
-    }
-    ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 2500);
+    playGeminiAudioOrFallback(
+      activeKtItem.id,
+      activeKtItem.spokenSentence,
+      9000,
+      ktFallbackTimeoutRef,
+      beginReply
+    );
   };
 
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
@@ -1479,13 +1543,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       {/* ==================== MODE 2: SAMBUNG SUARA ==================== */}
       {activeMode === 'sambung' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-          <div className="px-5 py-4 bg-slate-50 border-b border-slate-200">
-            <h2 className="text-base font-bold text-slate-900">
-              01 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Dengarkan 4 shighat pemancing Halaman 12 (Madhi, Mudhari&apos;, Mashdar, Isim Fa&apos;il), lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.
-            </p>
+          <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                01 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Dengarkan 4 shighat pemancing Halaman 12 (Madhi, Mudhari&apos;, Mashdar, Isim Fa&apos;il), lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-semibold">
+              <Volume2 className="w-3.5 h-3.5" />
+              Suara Gemini · Laki-laki
+            </span>
           </div>
 
           <div className="p-5 sm:p-6 space-y-5">
@@ -1598,13 +1668,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       {/* ==================== MODE 3: KOREKSI TASHRIF (AUDIO) ==================== */}
       {activeMode === 'gundul' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-          <div className="px-5 py-4 bg-slate-50 border-b border-slate-200">
-            <h2 className="text-base font-bold text-slate-900">
-              03 · Koreksi Tashrif · {BINA_SCOPE_META[selectedBina].title}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
-            </p>
+          <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                03 · Koreksi Tashrif · {BINA_SCOPE_META[selectedBina].title}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-semibold">
+              <Volume2 className="w-3.5 h-3.5" />
+              Suara Gemini · Laki-laki
+            </span>
           </div>
 
           <div className="p-5 sm:p-6 space-y-5">
