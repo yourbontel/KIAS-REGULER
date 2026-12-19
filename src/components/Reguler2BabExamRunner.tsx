@@ -446,6 +446,33 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </div>
           </div>
 
+          {/* Integrated Tantangan Lisan Strip inside Bab 1 Card */}
+          {onOpenLisan && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  <Sparkles className="w-3 h-3" />
+                  Latihan Lisan · Bab 1 (فَعَلَ - يَفْعُلُ)
+                </div>
+                <h5 className="text-sm font-bold text-slate-900">
+                  Tantangan Lisan Reguler 2 (Flashcard Kilat · Sambung Suara · Kalimat Gundul)
+                </h5>
+                <p className="text-xs text-slate-600">
+                  Latihan pelafalan cepat &amp; uji baca tanpa harakat dengan variasi fi&apos;il
+                  Shahih, Mudha&apos;af, Ajwaf Wawi, dan Naqish Wawi.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenLisan}
+                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors shrink-0"
+              >
+                <span>Buka Tantangan Lisan</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           {/* Launch Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
@@ -458,7 +485,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 KKM: <strong className="text-emerald-800">{PASSING_SCORE}</strong>
               </span>
               <span aria-hidden="true">·</span>
-              <span>Mode Uji Coba Admin (tidak masuk rekap nilai santri)</span>
+              <span>Mode Uji Coba (tidak masuk rekap nilai santri)</span>
             </div>
 
             <button
@@ -472,33 +499,6 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Direct Shortcut Card to Tantangan Lisan */}
-        {onOpenLisan && (
-          <div className="bg-white border border-emerald-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                <Sparkles className="w-3 h-3" />
-                Latihan Lisan Terpisah · Bab 1 (فَعَلَ - يَفْعُلُ)
-              </div>
-              <h5 className="text-sm sm:text-base font-bold text-slate-900">
-                Tantangan Lisan Reguler 2 (Flashcard Kilat · Sambung Suara · Kalimat Gundul)
-              </h5>
-              <p className="text-xs text-slate-500">
-                Latihan pelafalan cepat &amp; uji baca tanpa harakat dengan variasi fi&apos;il
-                Shahih, Mudha&apos;af, Ajwaf Wawi, dan Naqish Wawi.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenLisan}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors shrink-0"
-            >
-              <span>Buka Tantangan Lisan</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
       </div>
     );
   }
