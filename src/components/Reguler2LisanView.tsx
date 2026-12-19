@@ -1,20 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Award,
   BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
+  Copy,
+  Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Flame,
   Mic,
   Play,
   RotateCcw,
+  Save,
   ShieldCheck,
+  Sparkles,
   Square,
+  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { PASSING_SCORE } from '../data/students';
 import {
   REGULER2_BAB1_ENTRIES,
   REGULER2_BAB1_KALIMAT_GUNDUL,
@@ -26,6 +34,28 @@ import {
 } from '../data/reguler2LisanData';
 
 type LisanMode = 'flashcard' | 'sambung' | 'gundul';
+
+interface LisanScoreEntry {
+  score: number;
+  note: string;
+  itemLabel: string;
+  updatedAt: string;
+}
+
+type LisanScoreMap = Partial<Record<LisanMode, LisanScoreEntry>>;
+
+const LISAN_SCORES_STORAGE_KEY = 'albarkah_r2_lisan_scores_v1';
+
+function loadLisanScores(): LisanScoreMap {
+  try {
+    const raw = localStorage.getItem(LISAN_SCORES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as LisanScoreMap) : {};
+  } catch {
+    return {};
+  }
+}
 
 function formatTimer(sec: number): string {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -57,11 +87,20 @@ export const Reguler2LisanView: React.FC = () => {
   const [gdActiveId, setGdActiveId] = useState<string>('gd-shahih');
   const [gdReveal, setGdReveal] = useState(false);
 
-  // --- Shared Audio Recorder state ---
+  // --- Shared Audio Recorder & Gemini Web Grading state ---
   const [isRecording, setIsRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
-  const [recStatus, setRecStatus] = useState('Siap merekam uji coba tantangan lisan.');
+  const [recStatus, setRecStatus] = useState(
+    'Rekam suara Anda, unduh file audio, lalu upload manual ke Gemini Web bersama prompt penilaian.'
+  );
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  const [recordedExt, setRecordedExt] = useState<string>('webm');
+  const [promptCopied, setPromptCopied] = useState(false);
+  const [showPromptPreview, setShowPromptPreview] = useState(false);
+  const [lisanScores, setLisanScores] = useState<LisanScoreMap>(() => loadLisanScores());
+  const [scoreInput, setScoreInput] = useState<string>('');
+  const [noteInput, setNoteInput] = useState<string>('');
+  const [scoreSavedToast, setScoreSavedToast] = useState(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const fcTimerRef = useRef<number | null>(null);
@@ -201,9 +240,14 @@ export const Reguler2LisanView: React.FC = () => {
         }
       };
       recorder.onstop = () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const mime = recorder.mimeType || 'audio/webm';
+        const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+        const blob = new Blob(audioChunksRef.current, { type: mime });
+        setRecordedExt(ext);
         setRecordedUrl(URL.createObjectURL(blob));
-        setRecStatus('Rekaman selesai. Silakan putar ulang untuk mengecek harakat.');
+        setRecStatus(
+          'Rekaman selesai. Klik "Unduh Audio", lalu upload ke Gemini Web bersama prompt penilaian.'
+        );
       };
 
       recorder.start();
@@ -311,6 +355,160 @@ export const Reguler2LisanView: React.FC = () => {
   };
 
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
+
+  // Sync score input fields when switching mode
+  useEffect(() => {
+    const existing = lisanScores[activeMode];
+    setScoreInput(existing ? String(existing.score) : '');
+    setNoteInput(existing ? existing.note : '');
+    setScoreSavedToast(false);
+  }, [activeMode, lisanScores]);
+
+  const activeItemSummary = useMemo(() => {
+    if (activeMode === 'flashcard') {
+      const labelMap: Record<Reguler2BinaId | 'all', string> = {
+        shahih: "Fi'il Shahih (Variasi 7 Fi'il)",
+        mudhaaf: "Fi'il Mudha'af",
+        ajwaf_wawi: 'Ajwaf Wawi',
+        naqish_wawi: 'Naqish Wawi',
+        all: "Campuran 4 Bina'",
+      };
+      return `Flashcard Kilat · ${labelMap[fcFilter]}`;
+    }
+    if (activeMode === 'sambung') {
+      return `Sambung Suara · ${activeCrItem.title}`;
+    }
+    return `Kalimat Gundul · ${activeGdItem.label}`;
+  }, [activeMode, fcFilter, activeCrItem, activeGdItem]);
+
+  const audioFileName = useMemo(() => {
+    if (activeMode === 'flashcard') {
+      return `TantanganLisan_Flashcard_${fcFilter}.${recordedExt}`;
+    }
+    if (activeMode === 'sambung') {
+      return `TantanganLisan_SambungSuara_${activeCrItem.id}.${recordedExt}`;
+    }
+    return `TantanganLisan_KalimatGundul_${activeGdItem.id}.${recordedExt}`;
+  }, [activeMode, fcFilter, activeCrItem, activeGdItem, recordedExt]);
+
+  const geminiGradingPrompt = useMemo(() => {
+    const header = [
+      'Assalamu\'alaikum. Tolong nilai rekaman audio Tantangan Lisan Ilmu Shorof Reguler 2 (Bab 1: فَعَلَ - يَفْعُلُ, Murni Tashrif Istilahi, KKM 75) yang saya unggah ini.',
+      'Berikan penilaian dalam bahasa Indonesia secara jelas, objektif, dan terstruktur.',
+      '',
+    ];
+
+    let body: string[] = [];
+    if (activeMode === 'flashcard') {
+      const list = fcDeck
+        .map(
+          (c, i) =>
+            `${i + 1}. Fi'il Madhi: ${c.promptAr} → Target: ${c.shighatLabelId} (${c.shighatLabelAr}) | Kunci: ${c.answerAr}`
+        )
+        .join('\n');
+      body = [
+        `Mode: Flashcard Kilat (${activeItemSummary})`,
+        'Daftar 8 Kartu & Kunci Jawaban Resmi (12,5 poin per kartu = 100):',
+        list,
+      ];
+    } else if (activeMode === 'sambung') {
+      body = [
+        `Mode: Sambung Suara (${activeCrItem.title})`,
+        `Pemancing (Halaman 12): ${activeCrItem.promptItems.join(' - ')}`,
+        'Target Lanjutan yang Harus Diucapkan Santri (Halaman 13, 20 poin per shighat = 100):',
+        `1. اسم المفعول: ${activeCrItem.expectedReply[0]}`,
+        `2. فعل الأمر: ${activeCrItem.expectedReply[1]}`,
+        `3. الفعل الناهي: ${activeCrItem.expectedReply[2]}`,
+        `4. الزمان والمكان ومصدر الميم: ${activeCrItem.expectedReply[3]}`,
+        `5. اسم الآلة: ${activeCrItem.expectedReply[4]}`,
+      ];
+    } else {
+      const targets = activeGdItem.highlights
+        .map((h, i) => `${i + 1}. ${h.word} (${h.shighat} · ${h.bina})`)
+        .join('\n');
+      body = [
+        `Mode: Baca Kalimat Gundul (${activeGdItem.label})`,
+        `Teks Gundul: ${activeGdItem.unvoweled}`,
+        `Kunci Berharakat Lengkap: ${activeGdItem.voweled}`,
+        'Kata Target Shorof (bobot 60% ketepatan harakat kata target + 40% kelancaran & harakat kalimat):',
+        targets,
+      ];
+    }
+
+    const footer = [
+      '',
+      'Format output penilaian yang diminta:',
+      '1. **Skor Akhir (0–100)** dan status (**LULUS** jika >= 75, atau **BELUM LULUS**).',
+      '2. **Evaluasi per item/kata**: sebutkan mana yang sudah tepat harakat & pelafalannya, dan mana yang keliru atau terlewat.',
+      '3. **Catatan Perbaikan Singkat** (2–3 poin konkret untuk latihan ulang).',
+    ];
+
+    return [...header, ...body, ...footer].join('\n');
+  }, [activeMode, activeItemSummary, fcDeck, activeCrItem, activeGdItem]);
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(geminiGradingPrompt);
+      setPromptCopied(true);
+      window.setTimeout(() => setPromptCopied(false), 2500);
+    } catch {
+      setShowPromptPreview(true);
+    }
+  };
+
+  const handleSaveScore = () => {
+    const parsed = Number(scoreInput);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) return;
+    const rounded = Math.round(parsed);
+    const updated: LisanScoreMap = {
+      ...lisanScores,
+      [activeMode]: {
+        score: rounded,
+        note: noteInput.trim(),
+        itemLabel: activeItemSummary,
+        updatedAt: new Date().toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      },
+    };
+    setLisanScores(updated);
+    try {
+      localStorage.setItem(LISAN_SCORES_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore storage errors
+    }
+    setScoreSavedToast(true);
+    window.setTimeout(() => setScoreSavedToast(false), 2500);
+  };
+
+  const handleClearModeScore = () => {
+    const updated: LisanScoreMap = { ...lisanScores };
+    delete updated[activeMode];
+    setLisanScores(updated);
+    setScoreInput('');
+    setNoteInput('');
+    try {
+      localStorage.setItem(LISAN_SCORES_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+  };
+
+  const lisanSummary = useMemo(() => {
+    const entries = (['flashcard', 'sambung', 'gundul'] as LisanMode[])
+      .map((m) => lisanScores[m])
+      .filter(Boolean) as LisanScoreEntry[];
+    const avg =
+      entries.length > 0
+        ? Math.round(entries.reduce((sum, e) => sum + e.score, 0) / entries.length)
+        : null;
+    return {
+      completed: entries.length,
+      avg,
+      passed: avg !== null && avg >= PASSING_SCORE,
+    };
+  }, [lisanScores]);
 
   return (
     <div className="space-y-6">
@@ -876,50 +1074,269 @@ export const Reguler2LisanView: React.FC = () => {
         </div>
       )}
 
-      {/* Shared Audio Recorder Bar for Testing */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              isRecording ? 'bg-rose-100 text-rose-700 animate-pulse' : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            <Mic className="w-5 h-5" />
+      {/* Rekap Nilai Tantangan Lisan (Hasil Penilaian Gemini Web) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 text-emerald-700" />
+            <h3 className="text-sm font-bold text-slate-900">
+              Rekap Nilai Tantangan Lisan Bab 1 (KKM {PASSING_SCORE})
+            </h3>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-900">Uji Rekam Suara (Lokal)</span>
-              <span className="text-xs font-bold text-emerald-700 tabular-nums">
-                {formatTimer(recSeconds)}
-              </span>
+          {lisanSummary.avg !== null ? (
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
+                lisanSummary.passed
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              Rata-rata: {lisanSummary.avg} ({lisanSummary.passed ? 'Lulus' : 'Belum Lulus'})
+            </span>
+          ) : (
+            <span className="text-xs text-slate-500">
+              Rekam suara → upload manual ke Gemini Web → masukkan skor di bawah
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {(
+            [
+              { id: 'flashcard', label: '1. Flashcard Kilat' },
+              { id: 'sambung', label: '2. Sambung Suara' },
+              { id: 'gundul', label: '3. Kalimat Gundul' },
+            ] as const
+          ).map((m) => {
+            const entry = lisanScores[m.id];
+            const passed = entry ? entry.score >= PASSING_SCORE : false;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setActiveMode(m.id)}
+                className={`rounded-xl border p-3 text-left transition-colors ${
+                  activeMode === m.id
+                    ? 'border-emerald-500 bg-emerald-50/40'
+                    : 'border-slate-200 bg-[#F8FAFC] hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-700">{m.label}</span>
+                  {entry ? (
+                    <span
+                      className={`text-sm font-extrabold tabular-nums ${
+                        passed ? 'text-emerald-700' : 'text-amber-700'
+                      }`}
+                    >
+                      {entry.score}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-400">Belum dinilai</span>
+                  )}
+                </div>
+                {entry?.note && (
+                  <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">{entry.note}</p>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Shared Audio Recorder + Manual Gemini Web Grading Panel */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                isRecording ? 'bg-rose-100 text-rose-700 animate-pulse' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              <Mic className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-500">{recStatus}</p>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-900">
+                  Rekam &amp; Nilai dengan Gemini Web (Upload Manual)
+                </span>
+                <span className="text-xs font-bold text-emerald-700 tabular-nums">
+                  {formatTimer(recSeconds)}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">{recStatus}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!isRecording ? (
+              <button
+                type="button"
+                onClick={handleStartRecording}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors"
+              >
+                <Mic className="w-3.5 h-3.5" />
+                Mulai Rekam
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={stopRecording}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+              >
+                <Square className="w-3.5 h-3.5" />
+                Stop Rekam
+              </button>
+            )}
+            {recordedUrl && (
+              <>
+                <audio controls src={recordedUrl} className="h-9 max-w-[220px]" />
+                <a
+                  href={recordedUrl}
+                  download={audioFileName}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Unduh Audio
+                </a>
+              </>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {!isRecording ? (
-            <button
-              type="button"
-              onClick={handleStartRecording}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors"
-            >
-              <Mic className="w-3.5 h-3.5" />
-              Mulai Rekam
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={stopRecording}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
-            >
-              <Square className="w-3.5 h-3.5" />
-              Stop Rekam
-            </button>
+        {/* Step-by-step Gemini Web Prompt & Link */}
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-700" />
+                Paket Penilaian Gemini Web · {activeItemSummary}
+              </div>
+              <p className="text-[11px] text-indigo-900/80 mt-0.5">
+                1. Unduh rekaman audio di atas · 2. Salin prompt kunci penilaian · 3. Upload audio
+                &amp; paste prompt ke Gemini Web.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyPrompt}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+              >
+                {promptCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    Prompt Tersalin!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    Salin Prompt Penilaian
+                  </>
+                )}
+              </button>
+              <a
+                href="https://gemini.google.com/app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-indigo-900 text-xs font-semibold hover:bg-indigo-50 transition-colors"
+              >
+                <span>Buka Gemini Web</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowPromptPreview((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50"
+              >
+                {showPromptPreview ? 'Tutup' : 'Lihat'} Prompt
+                {showPromptPreview ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {showPromptPreview && (
+            <pre className="whitespace-pre-wrap rounded-lg border border-indigo-200 bg-white p-3 text-xs text-slate-700 font-sans leading-relaxed max-h-60 overflow-y-auto">
+              {geminiGradingPrompt}
+            </pre>
           )}
-          {recordedUrl && (
-            <audio controls src={recordedUrl} className="h-9 max-w-[240px]" />
-          )}
+        </div>
+
+        {/* Input & Simpan Skor Hasil Penilaian Gemini Web */}
+        <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-800">
+              Catat Skor Hasil Gemini Web untuk Mode Ini ({activeItemSummary})
+            </span>
+            {lisanScores[activeMode] && (
+              <span className="text-[11px] text-slate-500">
+                Terakhir disimpan pukul {lisanScores[activeMode]?.updatedAt}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+            <div className="sm:col-span-3">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={scoreInput}
+                onChange={(e) => setScoreInput(e.target.value)}
+                placeholder="Skor (0–100)"
+                aria-label="Skor Tantangan Lisan (0 sampai 100)"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+              />
+            </div>
+            <div className="sm:col-span-6">
+              <input
+                type="text"
+                value={noteInput}
+                onChange={(e) => setNoteInput(e.target.value)}
+                placeholder="Catatan singkat dari Gemini Web (opsional)..."
+                aria-label="Catatan hasil penilaian Gemini Web"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+              />
+            </div>
+            <div className="sm:col-span-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSaveScore}
+                disabled={
+                  scoreInput.trim() === '' ||
+                  Number(scoreInput) < 0 ||
+                  Number(scoreInput) > 100
+                }
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-xs font-bold transition-colors"
+              >
+                {scoreSavedToast ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    Tersimpan
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-3.5 h-3.5" />
+                    Simpan Nilai
+                  </>
+                )}
+              </button>
+              {lisanScores[activeMode] && (
+                <button
+                  type="button"
+                  onClick={handleClearModeScore}
+                  title="Hapus nilai mode ini"
+                  aria-label="Hapus nilai mode ini"
+                  className="p-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
