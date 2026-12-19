@@ -90,13 +90,7 @@ function getFormatIcon(format: Reguler2ExamFormat) {
   }
 }
 
-interface Reguler2BabExamRunnerProps {
-  onOpenLisan?: () => void;
-}
-
-export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
-  onOpenLisan,
-}) => {
+export const Reguler2BabExamRunner: React.FC = () => {
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
   const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
@@ -545,48 +539,6 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </p>
             </div>
           </div>
-
-          {/* Integrated Ujian Lisan Strip inside Bab 1 Card */}
-          {onOpenLisan && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    <Sparkles className="w-3 h-3" />
-                    Ujian Lisan · Bab 1 (فَعَلَ - يَفْعُلُ)
-                  </span>
-                  <span
-                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                      combinedSummary.lisanAvg !== null
-                        ? combinedSummary.lisanAvg >= PASSING_SCORE
-                          ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                          : 'bg-amber-100 text-amber-900 border-amber-300'
-                        : 'bg-white text-slate-500 border-slate-200'
-                    }`}
-                  >
-                    {combinedSummary.lisanAvg !== null
-                      ? `Nilai Lisan (${SCOPE_LABELS[scope]}): ${combinedSummary.lisanAvg}`
-                      : `Nilai Lisan (${SCOPE_LABELS[scope]}): Belum dinilai`}
-                  </span>
-                </div>
-                <h5 className="text-sm font-bold text-slate-900">
-                  Ujian Lisan Reguler 2 (Flashcard Kilat · Sambung Suara · Kalimat Gundul)
-                </h5>
-                <p className="text-xs text-slate-600">
-                  Nilai Ujian Lisan otomatis digabung (50%) dengan nilai Ujian Tulis (50%) menjadi{' '}
-                  <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenLisan}
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors shrink-0"
-              >
-                <span>Buka Ujian Lisan</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
 
           {/* Rekap Nilai Gabungan Ujian Utama Bab 1 (Tulis + Ujian Lisan) */}
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
