@@ -910,14 +910,14 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaLabel: 'صحيح (Hal. 12–13)',
     spokenSentence: 'يَا أَخِي، اُكْتُوْبِ الدَّرْسَ فِي الدَّفْتَرِ، فَالدَّرْسُ مَكْتِيْبٌ بِوُضُوحٍ.',
     spokenLatin: 'Yā akhī, uktūbid-darsa fid-daftari, fad-darsu maktībun biwuḍūḥ.',
-    correctSentence: 'يَا أَخِي، أُكْتُبِ الدَّرْسَ فِي الدَّفْتَرِ، فَالدَّرْسُ مَكْتُوْبٌ بِوُضُوحٍ.',
+    correctSentence: 'يَا أَخِي، اُكْتُبِ الدَّرْسَ فِي الدَّفْتَرِ، فَالدَّرْسُ مَكْتُوْبٌ بِوُضُوحٍ.',
     artiId: 'Wahai saudaraku, tulislah pelajaran di buku catatan, karena pelajaran itu tertulis dengan jelas.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
         wrongWord: 'اُكْتُوْبِ',
-        correctWord: 'أُكْتُبِ',
-        reasonId: "Fi'il Amr Bab 1 mengikuti pola أُفْعُلْ (أُكْتُبْ), tanpa dipanjangkan dengan huruf wawu.",
+        correctWord: 'اُكْتُبِ',
+        reasonId: "Fi'il Amr Bab 1 mengikuti pola اُفْعُلْ (اُكْتُبْ) dengan hamzah washal, tanpa dipanjangkan dengan huruf wawu.",
       },
       {
         shighatLabel: "Isim Maf'ul",
@@ -958,16 +958,16 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaId: 'shahih',
     label: "Shahih 3 · Belajar di Rumah (دَخَلَ & دَرَسَ)",
     binaLabel: 'صحيح (Variasi Kitab)',
-    spokenSentence: 'الطَّالِبُ دَخُوْلٌ إِلَى الْفَصْلِ صَبَاحًا، وَالْكِتَابُ مَدْرِيْسٌ بِجِدٍّ.',
-    spokenLatin: 'Ath-ṭālibu dakhūlun ilal-fashli shabāḥan, wal-kitābu madrīsun bijiddin.',
+    spokenSentence: 'الطَّالِبُ دُخُوْلٌ إِلَى الْفَصْلِ صَبَاحًا، وَالْكِتَابُ مَدْرِيْسٌ بِجِدٍّ.',
+    spokenLatin: 'Ath-ṭālibu dukhūlun ilal-fashli shabāḥan, wal-kitābu madrīsun bijiddin.',
     correctSentence: 'الطَّالِبُ دَاخِلٌ إِلَى الْفَصْلِ صَبَاحًا، وَالْكِتَابُ مَدْرُوْسٌ بِجِدٍّ.',
     artiId: 'Santri itu masuk ke kelas setiap pagi, dan kitab itu dipelajari dengan sungguh-sungguh.',
     errors: [
       {
         shighatLabel: "Isim Fa'il",
-        wrongWord: 'دَخُوْلٌ',
+        wrongWord: 'دُخُوْلٌ',
         correctWord: 'دَاخِلٌ',
-        reasonId: "Isim Fa'il (pelaku) dari دَخَلَ mengikuti wazan فَاعِلٌ (دَاخِلٌ).",
+        reasonId: "Isim Fa'il (pelaku) dari دَخَلَ mengikuti wazan فَاعِلٌ (دَاخِلٌ), bukan masdar دُخُوْلٌ.",
       },
       {
         shighatLabel: "Isim Maf'ul",
@@ -1010,14 +1010,14 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     spokenSentence: 'يَا أَخِي، اُدْخُوْلِ الْمَسْجِدَ بِسَكِينَةٍ، فَخَيْرُكَ مَكْتِيْبٌ عِنْدَ اللَّهِ.',
     spokenLatin: 'Yā akhī, udkhūlil-masjida bisakīnatin, fa khairuka maktībun ‘indallāh.',
-    correctSentence: 'يَا أَخِي، أُدْخُلِ الْمَسْجِدَ بِسَكِينَةٍ، فَخَيْرُكَ مَكْتُوْبٌ عِنْدَ اللَّهِ.',
+    correctSentence: 'يَا أَخِي، اُدْخُلِ الْمَسْجِدَ بِسَكِينَةٍ، فَخَيْرُكَ مَكْتُوْبٌ عِنْدَ اللَّهِ.',
     artiId: 'Wahai saudaraku, masuklah ke masjid dengan tenang, karena kebaikanmu tercatat di sisi Allah.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
         wrongWord: 'اُدْخُوْلِ',
-        correctWord: 'أُدْخُلِ',
-        reasonId: "Fi'il Amr Bab 1 mengikuti pola أُفْعُلْ (أُدْخُلْ) tanpa huruf mad wawu.",
+        correctWord: 'اُدْخُلِ',
+        reasonId: "Fi'il Amr Bab 1 mengikuti pola اُفْعُلْ (اُدْخُلْ) dengan hamzah washal, tanpa huruf mad wawu.",
       },
       {
         shighatLabel: "Isim Maf'ul",
@@ -1079,16 +1079,16 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaId: 'mudhaaf',
     label: "Mudha'af 3 · Menunjukkan Jalan (دَلَّ)",
     binaLabel: 'مضاعف (Variasi Kitab)',
-    spokenSentence: 'يَا أَخِي، أُدْلِلِ الضَّيْفَ عَلَى الْمَسْجِدِ، فَالْمُؤْمِنُ دَالِلٌ عَلَى الْخَيْرِ.',
-    spokenLatin: 'Yā akhī, udliliḍ-ḍaifa ‘alal-masjidi, fal-mu-minu dālilun ‘alal-khair.',
+    spokenSentence: 'يَا أَخِي، اُدْلُلِ الضَّيْفَ عَلَى الْمَسْجِدِ، فَالْمُؤْمِنُ دَالِلٌ عَلَى الْخَيْرِ.',
+    spokenLatin: 'Yā akhī, udluliḍ-ḍaifa ‘alal-masjidi, fal-mu-minu dālilun ‘alal-khair.',
     correctSentence: 'يَا أَخِي، دُلَّ الضَّيْفَ عَلَى الْمَسْجِدِ، فَالْمُؤْمِنُ دَالٌّ عَلَى الْخَيْرِ.',
     artiId: 'Wahai saudaraku, tunjukkanlah tamu itu jalan ke masjid, karena seorang mukmin adalah penunjuk kepada kebaikan.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
-        wrongWord: 'أُدْلِلِ',
+        wrongWord: 'اُدْلُلِ',
         correctWord: 'دُلَّ',
-        reasonId: "Fi'il Amr mudha'af Bab 1 mengikuti pola مُدَّ dengan idgham.",
+        reasonId: "Fi'il Amr mudha'af Bab 1 mengikuti pola مُدَّ dengan idgham (Kitab Hal. 13).",
       },
       {
         shighatLabel: "Isim Fa'il",
@@ -1119,7 +1119,7 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
         shighatLabel: "Fi'il Nahyi",
         wrongWord: 'تَدْقُقْ',
         correctWord: 'تَدُقَّ',
-        reasonId: "Fi'il Nahyi mudha'af Bab 1 mengikuti pola لَا تَمُدَّ dengan idgham.",
+        reasonId: "Dalam tabel Tashrif Istilahi Bab 1 (Kitab Hal. 13), Fi'il Nahyi mudha'af memakai bentuk idgham standar لَا تَمُدَّ (meski fakkul idgham secara lanjutan ja'iz).",
       },
     ],
     replySeconds: 15,
@@ -1285,14 +1285,14 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaLabel: 'ناقص واوي (Hal. 12–13)',
     spokenSentence: 'يَا أَخِي، أُدْعُوْ رَبَّكَ بَعْدَ الصَّلَاةِ، فَالْمُسْلِمُ دَاعِوٌ إِلَى الْخَيْرِ.',
     spokenLatin: 'Yā akhī, ud‘ū rabbaka ba‘dash-shalāti, fal-muslimu dā‘iwun ilal-khair.',
-    correctSentence: 'يَا أَخِي، أُدْعُ رَبَّكَ بَعْدَ الصَّلَاةِ، فَالْمُسْلِمُ دَاعٍ إِلَى الْخَيْرِ.',
+    correctSentence: 'يَا أَخِي، اُدْعُ رَبَّكَ بَعْدَ الصَّلَاةِ، فَالْمُسْلِمُ دَاعٍ إِلَى الْخَيْرِ.',
     artiId: 'Wahai saudaraku, berdoalah kepada Rabb-mu setelah shalat, karena seorang muslim adalah penyeru kepada kebaikan.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
         wrongWord: 'أُدْعُوْ',
-        correctWord: 'أُدْعُ',
-        reasonId: "Fi'il Amr naqish mabni dengan membuang huruf illat wawu.",
+        correctWord: 'اُدْعُ',
+        reasonId: "Fi'il Amr naqish memakai hamzah washal dan mabni dengan membuang huruf illat wawu.",
       },
       {
         shighatLabel: "Isim Fa'il",
@@ -1310,14 +1310,14 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     spokenSentence: 'أُتْلُوْ الْقُرْآنَ كُلَّ صَبَاحٍ وَلَا تَتْلُوْ بِسُرْعَةٍ شَدِيدَةٍ.',
     spokenLatin: 'Utlūl-Qur-āna kulla shabāḥin wa lā tatlū bisur‘atin syadīdah.',
-    correctSentence: 'أُتْلُ الْقُرْآنَ كُلَّ صَبَاحٍ وَلَا تَتْلُ بِسُرْعَةٍ شَدِيدَةٍ.',
+    correctSentence: 'اُتْلُ الْقُرْآنَ كُلَّ صَبَاحٍ وَلَا تَتْلُ بِسُرْعَةٍ شَدِيدَةٍ.',
     artiId: "Bacalah Al-Qur'an setiap pagi dan jangan membacanya dengan terlalu tergesa-gesa.",
     errors: [
       {
         shighatLabel: "Fi'il Amr",
         wrongWord: 'أُتْلُوْ',
-        correctWord: 'أُتْلُ',
-        reasonId: "Fi'il Amr naqish mabni dengan membuang huruf illat wawu.",
+        correctWord: 'اُتْلُ',
+        reasonId: "Fi'il Amr naqish memakai hamzah washal dan mabni dengan membuang huruf illat wawu.",
       },
       {
         shighatLabel: "Fi'il Nahyi",
@@ -1360,7 +1360,7 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     spokenSentence: 'الصَّادِقُ نَاجِوٌ مِنَ الْخَسَارَةِ، يَا بُنَيَّ أُنْجُوْ بِنَفْسِكَ بِالصِّدْقِ.',
     spokenLatin: 'Ash-shādiqu nājiwun minal-khasārati, yā bunayya unjū binafsika bish-shidq.',
-    correctSentence: 'الصَّادِقُ نَاجٍ مِنَ الْخَسَارَةِ، يَا بُنَيَّ أُنْجُ بِنَفْسِكَ بِالصِّدْقِ.',
+    correctSentence: 'الصَّادِقُ نَاجٍ مِنَ الْخَسَارَةِ، يَا بُنَيَّ اُنْجُ بِنَفْسِكَ بِالصِّدْقِ.',
     artiId: 'Orang jujur selamat dari kerugian; wahai anakku, selamatkanlah dirimu dengan kejujuran.',
     errors: [
       {
@@ -1372,8 +1372,8 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
       {
         shighatLabel: "Fi'il Amr",
         wrongWord: 'أُنْجُوْ',
-        correctWord: 'أُنْجُ',
-        reasonId: "Fi'il Amr naqish mabni dengan membuang huruf illat wawu.",
+        correctWord: 'اُنْجُ',
+        reasonId: "Fi'il Amr naqish memakai hamzah washal dan mabni dengan membuang huruf illat wawu.",
       },
     ],
     replySeconds: 15,

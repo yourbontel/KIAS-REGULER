@@ -537,7 +537,7 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     spokenSentence: 'يَا أَخِي، لَا تَكْفُوْرْ نِعْمَةَ اللَّهِ، وَاُنْصُوْرْ أَخَاكَ المَظْلُومَ.',
     spokenLatin: 'Yā akhī, lā takfūr ni‘matallāhi, wa unshūr akhākal-maẓlūm.',
-    correctSentence: 'يَا أَخِي، لَا تَكْفُرْ نِعْمَةَ اللَّهِ، وَأُنْصُرْ أَخَاكَ المَظْلُومَ.',
+    correctSentence: 'يَا أَخِي، لَا تَكْفُرْ نِعْمَةَ اللَّهِ، وَانْصُرْ أَخَاكَ المَظْلُومَ.',
     artiId: 'Wahai saudaraku, janganlah mengingkari nikmat Allah, dan tolonglah saudaramu yang terzalimi.',
     errors: [
       {
@@ -549,8 +549,8 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
       {
         shighatLabel: "Fi'il Amr",
         wrongWord: 'اُنْصُوْرْ',
-        correctWord: 'أُنْصُرْ',
-        reasonId: "Fi'il Amr dari نَصَرَ adalah أُنْصُرْ (pola أُفْعُلْ tanpa mad wawu).",
+        correctWord: 'اُنْصُرْ',
+        reasonId: "Fi'il Amr dari نَصَرَ adalah اُنْصُرْ (pola اُفْعُلْ dengan hamzah washal tanpa mad wawu; setelah وَ dibaca وَانْصُرْ).",
       },
     ],
     replySeconds: 15,
@@ -562,8 +562,8 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     binaId: 'mudhaaf',
     label: "Mudha'af 6 · Tidak Mencela Teman (ذَمَّ)",
     binaLabel: 'مضاعف (Variasi Kitab)',
-    spokenSentence: 'يَا أَخِي، لَا تَذْمُمْ صَدِيقَكَ أَمَامَ النَّاسِ، فَالْكَذِبُ مَذُمٌّ عِنْدَ الجَمِيعِ.',
-    spokenLatin: 'Yā akhī, lā tadzmum shadīqaka amāman-nāsi, fal-kadzibu madzummun ‘indal-jamī‘.',
+    spokenSentence: 'يَا أَخِي، لَا تَذْمُمْ صَدِيقَكَ أَمَامَ النَّاسِ، فَالْكَذِبُ مَذُوْمٌ عِنْدَ الجَمِيعِ.',
+    spokenLatin: 'Yā akhī, lā tadzmum shadīqaka amāman-nāsi, fal-kadzibu madzūmun ‘indal-jamī‘.',
     correctSentence: 'يَا أَخِي، لَا تَذُمَّ صَدِيقَكَ أَمَامَ النَّاسِ، فَالْكَذِبُ مَذْمُوْمٌ عِنْدَ الجَمِيعِ.',
     artiId: 'Wahai saudaraku, jangan mencela temanmu di depan orang, karena dusta itu tercela bagi semua orang.',
     errors: [
@@ -571,13 +571,13 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
         shighatLabel: "Fi'il Nahyi",
         wrongWord: 'تَذْمُمْ',
         correctWord: 'تَذُمَّ',
-        reasonId: "Fi'il Nahyi mudha'af Bab 1 mengikuti pola لَا تَمُدَّ dengan idgham.",
+        reasonId: "Dalam tabel Tashrif Istilahi Bab 1 (Kitab Hal. 13), Fi'il Nahyi mudha'af memakai bentuk idgham standar لَا تَمُدَّ (meski fakkul idgham secara lanjutan ja'iz).",
       },
       {
         shighatLabel: "Isim Maf'ul",
-        wrongWord: 'مَذُمٌّ',
+        wrongWord: 'مَذُوْمٌ',
         correctWord: 'مَذْمُوْمٌ',
-        reasonId: "Isim Maf'ul mudha'af diuraikan idgham-nya mengikuti pola مَمْدُوْدٌ.",
+        reasonId: "Isim Maf'ul mudha'af diuraikan idgham-nya mengikuti pola مَمْدُوْدٌ (مَذْمُوْمٌ).",
       },
     ],
     replySeconds: 15,
@@ -637,16 +637,16 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     binaId: 'mudhaaf',
     label: "Mudha'af 9 · Menulis Catatan Rapi (خَطَّ)",
     binaLabel: 'مضاعف (Variasi Kitab)',
-    spokenSentence: 'يَا أَخِي، أُخْطِطِ المُلَخَّصَ بِخَطٍّ وَاضِحٍ، فَالْمَعْنَى مَخُطٌّ فِي الدَّفْتَرِ.',
-    spokenLatin: 'Yā akhī, ukhṭiṭil-mulakhkhaṣa bikhaṭṭin wāḍiḥin, fal-ma‘nā makhuththun fid-daftar.',
+    spokenSentence: 'يَا أَخِي، اُخْطُطِ المُلَخَّصَ بِخَطٍّ وَاضِحٍ، فَالْمَعْنَى مَخُطٌّ فِي الدَّفْتَرِ.',
+    spokenLatin: 'Yā akhī, ukhṭuṭil-mulakhkhaṣa bikhaṭṭin wāḍiḥin, fal-ma‘nā makhuththun fid-daftar.',
     correctSentence: 'يَا أَخِي، خُطَّ المُلَخَّصَ بِخَطٍّ وَاضِحٍ، فَالْمَعْنَى مَخْطُوْطٌ فِي الدَّفْتَرِ.',
     artiId: 'Wahai saudaraku, tulislah ringkasan dengan tulisan jelas, karena maknanya tertulis di buku.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
-        wrongWord: 'أُخْطِطِ',
+        wrongWord: 'اُخْطُطِ',
         correctWord: 'خُطَّ',
-        reasonId: "Fi'il Amr mudha'af Bab 1 mengikuti pola مُدَّ.",
+        reasonId: "Fi'il Amr mudha'af Bab 1 mengikuti pola مُدَّ dengan idgham (Kitab Hal. 13).",
       },
       {
         shighatLabel: "Isim Maf'ul",
@@ -677,7 +677,7 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
         shighatLabel: "Fi'il Nahyi",
         wrongWord: 'تَمْدُدْ',
         correctWord: 'تَمُدَّ',
-        reasonId: "Fi'il Nahyi dari مَدَّ adalah لَا تَمُدَّ (Kitab Hal. 13).",
+        reasonId: "Dalam tabel Tashrif Istilahi Bab 1 (Kitab Hal. 13), Fi'il Nahyi dari مَدَّ memakai bentuk idgham standar لَا تَمُدَّ (meski fakkul idgham secara lanjutan ja'iz).",
       },
     ],
     replySeconds: 15,
@@ -792,7 +792,7 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     spokenSentence: 'العَجَلَةُ تَدِيْرُ بِسُرْعَةٍ، يَا أَخِي دُوْرْ حَوْلَ المَلْعَبِ صَبَاحًا.',
     spokenLatin: 'Al-‘ajalatu tadīru bisur‘atin, yā akhī dūr ḥaulal-mal‘abi shabāḥan.',
     correctSentence: 'العَجَلَةُ تَدُوْرُ بِسُرْعَةٍ، يَا أَخِي دُرْ حَوْلَ المَلْعَبِ صَبَاحًا.',
-    artiId: 'Roda itu berputar dengan cepat; wahai saudaraku, berlarilah mengelilingi lapangan di pagi hari.',
+    artiId: 'Roda itu berputar dengan cepat; wahai saudaraku, berkelilinglah di sekitar lapangan di pagi hari.',
     errors: [
       {
         shighatLabel: "Fi'il Mudhari'",
@@ -893,14 +893,14 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     spokenSentence: 'يَا أَخِي، أُرْجُوْ رَحْمَةَ اللَّهِ، فَخَيْرُ اللَّهِ مَرْجُوْوٌ دَائِمًا.',
     spokenLatin: 'Yā akhī, urjū raḥmatallāhi, fa khairullāhi marjūwun dā-iman.',
-    correctSentence: 'يَا أَخِي، أُرْجُ رَحْمَةَ اللَّهِ، فَخَيْرُ اللَّهِ مَرْجُوٌّ دَائِمًا.',
+    correctSentence: 'يَا أَخِي، اُرْجُ رَحْمَةَ اللَّهِ، فَخَيْرُ اللَّهِ مَرْجُوٌّ دَائِمًا.',
     artiId: 'Wahai saudaraku, harapkanlah rahmat Allah, karena kebaikan Allah selalu diharapkan.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
         wrongWord: 'أُرْجُوْ',
-        correctWord: 'أُرْجُ',
-        reasonId: "Fi'il Amr naqish membuang huruf illat wawu di akhir.",
+        correctWord: 'اُرْجُ',
+        reasonId: "Fi'il Amr naqish memakai hamzah washal dan membuang huruf illat wawu di akhir.",
       },
       {
         shighatLabel: "Isim Maf'ul",
