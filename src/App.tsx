@@ -1189,6 +1189,11 @@ export default function App() {
           ...(canAccessReguler2Lisan
             ? [
                 {
+                  id: 'practice' as ActiveSection,
+                  label: 'Ujian Per Bab',
+                  mobileLabel: 'Ujian Bab',
+                },
+                {
                   id: 'reguler2_lisan' as ActiveSection,
                   label: 'Tantangan Reg. 2',
                   mobileLabel: 'Reg. 2',
@@ -1455,7 +1460,9 @@ export default function App() {
                   'Daftar Siswa Terpadu: Reguler 1 & 2 (Ikhwan & Akhwat)'}
                 {isShorof &&
                   currentSection === 'practice' &&
-                  'Ujian Shorof Per Bab (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi)'}
+                  (filterClass === 'Reguler 2' && canAccessReguler2Lisan
+                    ? 'Ujian Utama Shorof Reguler 2 · Bab 1 (فَعَلَ - يَفْعُلُ)'
+                    : 'Ujian Shorof Per Bab (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi)')}
                 {isShorof &&
                   currentSection === 'roster' &&
                   'Daftar Siswa Terpadu: Reguler 1 & 2 (Ikhwan & Akhwat)'}
@@ -1651,7 +1658,7 @@ export default function App() {
           />
         ) : (
           <>
-            {!isSuperadmin && currentSection === 'practice' && (
+            {(!isSuperadmin || canAccessReguler2Lisan) && currentSection === 'practice' && (
               <BabExamView
                 students={students}
                 selectedStudentId={selectedStudentId}
@@ -1665,6 +1672,7 @@ export default function App() {
                 lockedStudent={loggedInStudent}
                 requestedBabId={requestedBabId}
                 onClearRequestedBab={() => setRequestedBabId(null)}
+                canAccessReguler2Exam={canAccessReguler2Lisan}
               />
             )}
 

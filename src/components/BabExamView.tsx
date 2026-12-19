@@ -34,6 +34,7 @@ import {
   isBabWithinSemester1,
 } from '../utils/examAccess';
 import { buildExamUrl, buildReviewUrl } from '../utils/examSession';
+import { Reguler2BabExamRunner } from './Reguler2BabExamRunner';
 
 const CLASS_OPTIONS: StudentClass[] = ['Reguler 1', 'Reguler 2'];
 
@@ -120,6 +121,7 @@ interface BabExamViewProps {
   lockedStudent?: Student;
   requestedBabId?: string | null;
   onClearRequestedBab?: () => void;
+  canAccessReguler2Exam?: boolean;
 }
 
 export const BabExamView: React.FC<BabExamViewProps> = ({
@@ -135,6 +137,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
   lockedStudent,
   requestedBabId,
   onClearRequestedBab,
+  canAccessReguler2Exam = false,
 }) => {
   const [studentSearch, setStudentSearch] = useState('');
   const [openSectionDropdown, setOpenSectionDropdown] = useState<string | null>(null);
@@ -338,7 +341,9 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                 {activeStudent?.name}
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Pilih salah satu Bab di bawah ini untuk mengerjakan ujian (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi, KKM {PASSING_SCORE}).
+                {activeClass === 'Reguler 2' && canAccessReguler2Exam
+                  ? `Ujian Utama Shorof Reguler 2 (Tashrif Istilahi Hal. 12–13 · 4 Format Interaktif, KKM ${PASSING_SCORE}). Khusus Superadmin & Admin Shorof.`
+                  : `Pilih salah satu Bab di bawah ini untuk mengerjakan ujian (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi, KKM ${PASSING_SCORE}).`}
               </p>
             </div>
 
@@ -422,18 +427,33 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
       {/* Grid of All Babs grouped by Kategori */}
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <BookOpenCheck className="w-4 h-4 text-emerald-700" />
             <h3 className="text-base font-bold text-slate-900">
-              Daftar Ujian Per Bab {activeClass} ({activeBabs.length} Bab)
+              {activeClass === 'Reguler 2' && canAccessReguler2Exam
+                ? 'Daftar Ujian Per Bab Reguler 2 (1 Bab · Pratinjau Admin)'
+                : `Daftar Ujian Per Bab ${activeClass} (${activeBabs.length} Bab)`}
             </h3>
+            {canAccessReguler2Exam && activeClass !== 'Reguler 2' && (
+              <button
+                type="button"
+                onClick={() => onChangeClass('Reguler 2')}
+                className="ml-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 transition-colors"
+              >
+                Buka Ujian Utama Reguler 2 →
+              </button>
+            )}
           </div>
           <span className="text-xs text-slate-500">
-            12 Bagian Soal: 6 Tashrif Istilahi (Transformasi, Reverse Tasrif, Deret Rumpang, Kontekstual, Koreksi Wazan, Ekstraksi) + 6 Tashrif Lughawi (Madhi, Dhamir, Deret, Mudhari&apos;, Deret, Amr)
+            {activeClass === 'Reguler 2' && canAccessReguler2Exam
+              ? "Ujian Utama Otomatis: Pilihan Ganda + Rakit Kata + Matching Bina' + Tap-the-Word (Murni Tashrif Istilahi)"
+              : "12 Bagian Soal: 6 Tashrif Istilahi (Transformasi, Reverse Tasrif, Deret Rumpang, Kontekstual, Koreksi Wazan, Ekstraksi) + 6 Tashrif Lughawi (Madhi, Dhamir, Deret, Mudhari', Deret, Amr)"}
           </span>
         </div>
 
-        {groupedBabs.length === 0 ? (
+        {activeClass === 'Reguler 2' && canAccessReguler2Exam ? (
+          <Reguler2BabExamRunner />
+        ) : groupedBabs.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-1.5">
             <div className="text-sm font-bold text-slate-800">
               Belum Ada Soal Ujian untuk {activeClass}
