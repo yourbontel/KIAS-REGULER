@@ -152,7 +152,9 @@ function getSessionSecret(): string {
         '[security] SESSION_SECRET is not set. Set a dedicated random SESSION_SECRET env var in Vercel.'
       );
     }
-    return fallback;
+    return createHmac('sha256', 'kias-reguler-session-key-derivation-v2')
+      .update(fallback)
+      .digest('hex');
   }
   const isProd = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
   if (isProd) {

@@ -92,22 +92,25 @@ export function getInitialSession(): AuthSession | null {
   return null;
 }
 
-export function getInitialAdminToken(): string | null {
+export function clearLegacyAuthTokens(): void {
   try {
-    return localStorage.getItem(AUTH_STORAGE_KEYS.ADMIN_TOKEN) || null;
+    localStorage.removeItem(AUTH_STORAGE_KEYS.ADMIN_TOKEN);
+    localStorage.removeItem(AUTH_STORAGE_KEYS.STUDENT_TOKEN);
   } catch {
-    return null;
+    // ignore
   }
+}
+
+export function getInitialAdminToken(): string | null {
+  clearLegacyAuthTokens();
+  return null;
 }
 
 export function getInitialStudentToken(): string | null {
-  try {
-    return localStorage.getItem(AUTH_STORAGE_KEYS.STUDENT_TOKEN) || null;
-  } catch {
-    return null;
-  }
+  clearLegacyAuthTokens();
+  return null;
 }
 
 export function getActiveAuthToken(): string | null {
-  return getInitialAdminToken() || getInitialStudentToken();
+  return null;
 }

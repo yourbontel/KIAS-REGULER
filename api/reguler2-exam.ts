@@ -1,0 +1,685 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { Pool } from 'pg';
+import { createHmac, randomUUID } from 'node:crypto';
+import {
+  checkRateLimit,
+  normalizeDatabaseUrl,
+  resolveAdminActor,
+  resolveStudentActor,
+} from './_adminAuth.js';
+import {
+  ALL_REGULER2_BAB1_EXAM_QUESTIONS,
+  REGULER2_QUESTIONS_PER_FORMAT,
+  sampleReguler2Bab1ExamQuestions,
+  type Reguler2AssembleQuestion,
+  type Reguler2ExamFormat,
+  type Reguler2ExamQuestion,
+  type Reguler2ExamScope,
+  type Reguler2MatchingQuestion,
+  type Reguler2McqQuestion,
+  type Reguler2TapWordQuestion,
+} from '../src/data/reguler2ExamData.js';
+import {
+  REGULER2_TULIS_DURATION_SEC,
+  type ClientReguler2AnswerPayload,
+  type ClientReguler2ExamQuestion,
+  type GradedReguler2Record,
+} from '../src/data/reguler2ExamMeta.js';
+import { PASSING_SCORE } from '../src/data/students.js';
+
+const rawDatabaseUrl =
+  process.env.DATABASE_URL_POOLED ||
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.POSTGRES_PRISMA_URL ||
+  process.env.POSTGRES_URL_NON_POOLING;
+
+const databaseUrl = normalizeDatabaseUrl(rawDatabaseUrl);
+
+const VALID_SCOPES = new Set<Reguler2ExamScope>([
+  'shahih',
+  'mudhaaf',
+  'ajwaf_wawi',
+  'naqish_wawi',
+  'all',
+]);
+const VALID_FORMATS = new Set<Reguler2ExamFormat>([
+  'mcq',
+  'assemble',
+  'matching',
+  'tap_word',
+]);
+const VALID_LISAN_MODES = new Set(['flashcard', 'sambung', 'gundul']);
+
+const QUESTION_BY_ID = new Map<string, Reguler2ExamQuestion>(
+  ALL_REGULER2_BAB1_EXAM_QUESTIONS.map((q) => [q.id, q])
+);
+
+const TIMER_GRACE_MS = 15_000;
+
+let pool: Pool | null = null;
+let tablesReadyPromise: Promise<void> | null = null;
+
+function getPool(): Pool {
+  if (!pool) {
+    pool = new Pool({
+      connectionString: databaseUrl,
+      max: 5,
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 10000,
+      allowExitOnIdle: true,
+    });
+    pool.on('error', (err) => {
+      console.error('PostgreSQL idle client error (reguler2-exam):', err.message);
+    });
+  }
+  return pool;
+}
+
+function ensureTables(db: Pool): Promise<void> {
+  if (!tablesReadyPromise) {
+    tablesReadyPromise = (async () => {
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS reguler2_exam_sessions (
+          id TEXT PRIMARY KEY,
+          actor_id TEXT NOT NULL,
+          actor_role TEXT NOT NULL,
+          scope TEXT NOT NULL,
+          format TEXT NOT NULL,
+          question_ids JSONB NOT NULL,
+          right_key_maps JSONB NOT NULL DEFAULT '{}'::jsonb,
+          started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          expires_at TIMESTAMPTZ NOT NULL,
+          submitted_at TIMESTAMPTZ,
+          score INTEGER,
+          correct_count INTEGER,
+          total_questions INTEGER,
+          verification_code TEXT
+        )
+      `);
+      await db.query(`
+        CREATE INDEX IF NOT EXISTS idx_r2_sessions_actor
+        ON reguler2_exam_sessions (actor_id, started_at DESC)
+      `);
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS reguler2_scores (
+          student_id TEXT NOT NULL,
+          score_key TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          score INTEGER NOT NULL,
+          correct_count INTEGER,
+          total_questions INTEGER,
+          note TEXT,
+          item_label TEXT,
+          graded_by TEXT,
+          verification_code TEXT,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (student_id, score_key)
+        )
+      `);
+    })().catch((err) => {
+      tablesReadyPromise = null;
+      throw err;
+    });
+  }
+  return tablesReadyPromise;
+}
+
+function getVerificationSecret(): string {
+  const base =
+    process.env.SESSION_SECRET ||
+    process.env.DATABASE_URL ||
+    process.env.DATABASE_URL_POOLED ||
+    'dev-only-r2-verify';
+  return createHmac('sha256', 'kias-r2-verification-code-v1').update(base).digest('hex');
+}
+
+function makeVerificationCode(
+  sessionId: string,
+  actorId: string,
+  scope: string,
+  format: string,
+  score: number,
+  submittedIso: string
+): string {
+  const digest = createHmac('sha256', getVerificationSecret())
+    .update(`${sessionId}|${actorId}|${scope}|${format}|${score}|${submittedIso}`)
+    .digest('hex')
+    .slice(0, 8)
+    .toUpperCase();
+  return `R2-${digest.slice(0, 4)}-${digest.slice(4, 8)}`;
+}
+
+function formatTimeId(date: Date): string {
+  return date.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jakarta',
+  });
+}
+
+async function isReguler2Bab1Open(db: Pool): Promise<boolean> {
+  try {
+    const { rows } = await db.query(
+      "SELECT config FROM exam_access_config WHERE id = 'default' LIMIT 1"
+    );
+    const cfg = rows[0]?.config;
+    if (cfg && typeof cfg === 'object' && cfg.babs && typeof cfg.babs === 'object') {
+      if (cfg.babs['r2-bab-1'] === false) return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function sanitizeQuestionForClient(
+  q: Reguler2ExamQuestion,
+  rightKeyMaps: Record<string, Record<string, string>>
+): ClientReguler2ExamQuestion {
+  const base = {
+    id: q.id,
+    format: q.format,
+    bina: q.bina,
+    binaBadge: q.binaBadge,
+    halaman: q.halaman,
+    shighatTag: q.shighatTag,
+    prompt: q.prompt,
+  };
+
+  if (q.format === 'mcq') {
+    const mcq = q as Reguler2McqQuestion;
+    return {
+      ...base,
+      format: 'mcq',
+      arabicCue: mcq.arabicCue,
+      options: mcq.options.map((o) => ({
+        id: o.id,
+        labelAr: o.labelAr,
+        labelText: o.labelText,
+      })),
+    };
+  }
+
+  if (q.format === 'assemble') {
+    const asm = q as Reguler2AssembleQuestion;
+    return {
+      ...base,
+      format: 'assemble',
+      rootCue: asm.rootCue,
+      wazanCue: asm.wazanCue,
+      availableTiles: [...asm.availableTiles],
+      joinWithSpace: asm.joinWithSpace,
+    };
+  }
+
+  if (q.format === 'matching') {
+    const mat = q as Reguler2MatchingQuestion;
+    const pairById = new Map(mat.pairs.map((p) => [p.id, p]));
+    const rightItems: { rightKey: string; rightLabel: string }[] = [];
+    const keyMap: Record<string, string> = {};
+    mat.rightOrder.forEach((origPairId, idx) => {
+      const pair = pairById.get(origPairId);
+      if (!pair) return;
+      const opaqueKey = `r${idx}`;
+      keyMap[opaqueKey] = origPairId;
+      rightItems.push({ rightKey: opaqueKey, rightLabel: pair.rightLabel });
+    });
+    rightKeyMaps[q.id] = keyMap;
+    return {
+      ...base,
+      format: 'matching',
+      leftItems: mat.pairs.map((p) => ({ id: p.id, leftAr: p.leftAr })),
+      rightItems,
+    };
+  }
+
+  const tap = q as Reguler2TapWordQuestion;
+  return {
+    ...base,
+    format: 'tap_word',
+    tokens: [...tap.tokens],
+    sentenceTranslation: tap.sentenceTranslation,
+  };
+}
+
+function gradeOneAnswer(
+  q: Reguler2ExamQuestion,
+  ans: ClientReguler2AnswerPayload | undefined,
+  rightKeyMaps: Record<string, Record<string, string>>
+): GradedReguler2Record {
+  let isCorrect = false;
+  let userAnswerSummary = 'Tidak dijawab';
+  let correctAnswerSummary = '-';
+
+  if (q.format === 'mcq') {
+    const mcq = q as Reguler2McqQuestion;
+    const correct = mcq.options.find((o) => o.id === mcq.correctOptionId);
+    correctAnswerSummary = correct?.labelAr
+      ? `${correct.labelAr} (${correct.labelText})`
+      : correct?.labelText || '-';
+    if (ans && ans.format === 'mcq') {
+      const chosen = mcq.options.find((o) => o.id === ans.selectedOptionId);
+      isCorrect = ans.selectedOptionId === mcq.correctOptionId;
+      userAnswerSummary = chosen?.labelAr
+        ? `${chosen.labelAr} (${chosen.labelText})`
+        : chosen?.labelText || '-';
+    }
+  } else if (q.format === 'assemble') {
+    const asm = q as Reguler2AssembleQuestion;
+    correctAnswerSummary = asm.targetAr;
+    if (ans && ans.format === 'assemble' && Array.isArray(ans.selectedTileIndices)) {
+      const validIndices = ans.selectedTileIndices.filter(
+        (idx) => Number.isInteger(idx) && idx >= 0 && idx < asm.availableTiles.length
+      );
+      const assembledTiles = validIndices.map((idx) => asm.availableTiles[idx]);
+      const joined = asm.joinWithSpace ? assembledTiles.join(' ') : assembledTiles.join('');
+      userAnswerSummary = joined || 'Tidak dijawab';
+      isCorrect =
+        assembledTiles.length === asm.correctTiles.length &&
+        assembledTiles.every((t, i) => t === asm.correctTiles[i]);
+    }
+  } else if (q.format === 'matching') {
+    const mat = q as Reguler2MatchingQuestion;
+    correctAnswerSummary = mat.pairs.map((p) => `${p.leftAr} = ${p.rightLabel}`).join(' · ');
+    const keyMap = rightKeyMaps[q.id] || {};
+    if (ans && ans.format === 'matching' && ans.matchedPairs && typeof ans.matchedPairs === 'object') {
+      const correctPairsCount = mat.pairs.filter((p) => {
+        const chosenRightKey = ans.matchedPairs[p.id];
+        return typeof chosenRightKey === 'string' && keyMap[chosenRightKey] === p.id;
+      }).length;
+      isCorrect = correctPairsCount === mat.pairs.length;
+      userAnswerSummary = `${correctPairsCount}/${mat.pairs.length} pasangan tepat`;
+    }
+  } else {
+    const tap = q as Reguler2TapWordQuestion;
+    correctAnswerSummary = tap.tokens[tap.correctTokenIndex] || '-';
+    if (ans && ans.format === 'tap_word' && Number.isInteger(ans.selectedTokenIndex)) {
+      isCorrect = ans.selectedTokenIndex === tap.correctTokenIndex;
+      userAnswerSummary = tap.tokens[ans.selectedTokenIndex] || '-';
+    }
+  }
+
+  return {
+    questionId: q.id,
+    format: q.format,
+    binaBadge: q.binaBadge,
+    shighatTag: q.shighatTag,
+    prompt: q.prompt,
+    isCorrect,
+    userAnswerSummary,
+    correctAnswerSummary,
+    explanation: q.explanation,
+  };
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!databaseUrl) {
+    return res.status(503).json({ error: 'Database belum dikonfigurasi.' });
+  }
+
+  let db: Pool;
+  try {
+    db = getPool();
+    await ensureTables(db);
+  } catch (err) {
+    console.error('reguler2-exam db init error:', err);
+    return res.status(503).json({ error: 'Gagal terhubung ke database.' });
+  }
+
+  const adminActor = await resolveAdminActor(req, db);
+  const studentActor = adminActor ? null : await resolveStudentActor(req, db);
+  if (!adminActor && !studentActor) {
+    return res.status(401).json({ error: 'Sesi login tidak valid. Silakan login ulang.' });
+  }
+
+  const canAdminShorof = Boolean(
+    adminActor && (adminActor.scope === 'all' || adminActor.scope === 'shorof')
+  );
+  const actorId = adminActor ? `admin:${adminActor.username}` : studentActor!.studentId;
+  const actorRole = adminActor ? 'admin' : 'student';
+  const isDemoStudent = Boolean(studentActor && studentActor.studentId.startsWith('demo-'));
+
+  if (req.method === 'GET') {
+    if (req.query.action === 'scores') {
+      const requestedStudentId =
+        canAdminShorof && typeof req.query.studentId === 'string' && req.query.studentId.trim()
+          ? req.query.studentId.trim()
+          : actorId;
+      const { rows } = await db.query(
+        'SELECT score_key, kind, score, correct_count, total_questions, note, item_label, verification_code, updated_at FROM reguler2_scores WHERE student_id = $1',
+        [requestedStudentId]
+      );
+      const tulisScores: Record<string, unknown> = {};
+      const lisanScores: Record<string, unknown> = {};
+      for (const row of rows) {
+        const updatedAt = formatTimeId(new Date(row.updated_at));
+        if (row.kind === 'tulis') {
+          tulisScores[row.score_key] = {
+            score: Number(row.score),
+            correct: Number(row.correct_count ?? 0),
+            total: Number(row.total_questions ?? 0),
+            updatedAt,
+            verificationCode: row.verification_code || undefined,
+          };
+        } else if (row.kind === 'lisan') {
+          lisanScores[row.score_key] = {
+            score: Number(row.score),
+            note: String(row.note || ''),
+            itemLabel: String(row.item_label || ''),
+            updatedAt,
+          };
+        }
+      }
+      const examOpen = await isReguler2Bab1Open(db);
+      return res.status(200).json({
+        tulisScores,
+        lisanScores,
+        examOpen,
+        actorId,
+        actorRole,
+        canGradeLisan: canAdminShorof,
+      });
+    }
+    return res.status(400).json({ error: 'Aksi GET tidak dikenal.' });
+  }
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ error: 'Metode tidak didukung.' });
+  }
+
+  const action = req.body?.action;
+
+  if (action === 'start-tulis') {
+    if (!checkRateLimit(req, 'r2-start-tulis', 30, 5 * 60 * 1000)) {
+      return res.status(429).json({ error: 'Terlalu banyak permintaan mulai ujian. Tunggu sebentar.' });
+    }
+    const scope = req.body?.scope as Reguler2ExamScope;
+    const format = req.body?.format as Reguler2ExamFormat;
+    if (!VALID_SCOPES.has(scope) || !VALID_FORMATS.has(format)) {
+      return res.status(400).json({ error: 'Scope atau format ujian tidak valid.' });
+    }
+
+    if (actorRole === 'student') {
+      const open = await isReguler2Bab1Open(db);
+      if (!open) {
+        return res.status(403).json({
+          error: 'Akses Ujian Reguler 2 Bab 1 sedang ditutup oleh pengajar.',
+        });
+      }
+      if (!isDemoStudent) {
+        const existing = await db.query(
+          "SELECT score, verification_code FROM reguler2_scores WHERE student_id = $1 AND score_key = $2 AND kind = 'tulis' LIMIT 1",
+          [actorId, `${scope}:${format}`]
+        );
+        if (existing.rows[0]) {
+          return res.status(409).json({
+            error:
+              'Kamu sudah menyelesaikan format ujian ini (batas 1 kali percobaan). Hubungi pengajar jika perlu reset.',
+            locked: true,
+            score: Number(existing.rows[0].score),
+            verificationCode: existing.rows[0].verification_code || null,
+          });
+        }
+      }
+    }
+
+    // Fetch recently seen question IDs from DB for server-side anti-repeat
+    const prevRes = await db.query(
+      'SELECT question_ids FROM reguler2_exam_sessions WHERE actor_id = $1 AND scope = $2 AND format = $3 ORDER BY started_at DESC LIMIT 6',
+      [actorId, scope, format]
+    );
+    const seenIds = new Set<string>();
+    for (const r of prevRes.rows) {
+      if (Array.isArray(r.question_ids)) {
+        for (const qid of r.question_ids) seenIds.add(String(qid));
+      }
+    }
+
+    // Sample questions server-side, preferring unseen DB questions
+    const fullPool = ALL_REGULER2_BAB1_EXAM_QUESTIONS.filter(
+      (q) => q.format === format && (scope === 'all' || q.bina === scope || q.bina === 'campuran')
+    );
+    const unseen = fullPool.filter((q) => !seenIds.has(q.id));
+    let sampled: Reguler2ExamQuestion[];
+    if (unseen.length >= REGULER2_QUESTIONS_PER_FORMAT) {
+      // Use standard sampler first, then swap any seen items with unseen items
+      const base = sampleReguler2Bab1ExamQuestions(scope, format, REGULER2_QUESTIONS_PER_FORMAT);
+      const chosenIds = new Set(base.map((q) => q.id));
+      const extraUnseen = unseen.filter((q) => !chosenIds.has(q.id));
+      sampled = base.map((q) => {
+        if (seenIds.has(q.id) && extraUnseen.length > 0) {
+          return extraUnseen.shift()!;
+        }
+        return q;
+      });
+    } else {
+      sampled = sampleReguler2Bab1ExamQuestions(scope, format, REGULER2_QUESTIONS_PER_FORMAT);
+    }
+
+    const rightKeyMaps: Record<string, Record<string, string>> = {};
+    const clientQuestions = sampled.map((q) => sanitizeQuestionForClient(q, rightKeyMaps));
+
+    const sessionId = randomUUID();
+    const startedAt = new Date();
+    const expiresAt = new Date(startedAt.getTime() + REGULER2_TULIS_DURATION_SEC * 1000);
+
+    await db.query(
+      `INSERT INTO reguler2_exam_sessions
+        (id, actor_id, actor_role, scope, format, question_ids, right_key_maps, started_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9)`,
+      [
+        sessionId,
+        actorId,
+        actorRole,
+        scope,
+        format,
+        JSON.stringify(sampled.map((q) => q.id)),
+        JSON.stringify(rightKeyMaps),
+        startedAt.toISOString(),
+        expiresAt.toISOString(),
+      ]
+    );
+
+    return res.status(200).json({
+      sessionId,
+      scope,
+      format,
+      startedAt: startedAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      durationSec: REGULER2_TULIS_DURATION_SEC,
+      questions: clientQuestions,
+    });
+  }
+
+  if (action === 'submit-tulis') {
+    const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+    const answers = Array.isArray(req.body?.answers)
+      ? (req.body.answers as ClientReguler2AnswerPayload[])
+      : [];
+    if (!sessionId) {
+      return res.status(400).json({ error: 'ID sesi ujian tidak valid.' });
+    }
+
+    const { rows } = await db.query(
+      'SELECT * FROM reguler2_exam_sessions WHERE id = $1 LIMIT 1',
+      [sessionId]
+    );
+    const sess = rows[0];
+    if (!sess || sess.actor_id !== actorId) {
+      return res.status(404).json({ error: 'Sesi ujian tidak ditemukan.' });
+    }
+    if (sess.submitted_at) {
+      return res.status(409).json({ error: 'Sesi ujian ini sudah pernah dikirim.' });
+    }
+
+    const now = new Date();
+    const expiresAtMs = new Date(sess.expires_at).getTime();
+    const timedOut = now.getTime() > expiresAtMs + TIMER_GRACE_MS;
+
+    const questionIds: string[] = Array.isArray(sess.question_ids) ? sess.question_ids : [];
+    const rightKeyMaps: Record<string, Record<string, string>> =
+      sess.right_key_maps && typeof sess.right_key_maps === 'object' ? sess.right_key_maps : {};
+    const answerById = new Map<string, ClientReguler2AnswerPayload>(
+      answers.map((a) => [a.questionId, a])
+    );
+
+    const records: GradedReguler2Record[] = [];
+    for (const qid of questionIds) {
+      const q = QUESTION_BY_ID.get(qid);
+      if (!q) continue;
+      records.push(gradeOneAnswer(q, answerById.get(qid), rightKeyMaps));
+    }
+
+    const total = records.length;
+    const correctCount = records.filter((r) => r.isCorrect).length;
+    const score = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+    const submittedIso = now.toISOString();
+    const verificationCode = makeVerificationCode(
+      sessionId,
+      actorId,
+      sess.scope,
+      sess.format,
+      score,
+      submittedIso
+    );
+
+    await db.query(
+      `UPDATE reguler2_exam_sessions
+       SET submitted_at = $2, score = $3, correct_count = $4, total_questions = $5, verification_code = $6
+       WHERE id = $1`,
+      [sessionId, submittedIso, score, correctCount, total, verificationCode]
+    );
+
+    await db.query(
+      `INSERT INTO reguler2_scores
+        (student_id, score_key, kind, score, correct_count, total_questions, graded_by, verification_code, updated_at)
+       VALUES ($1, $2, 'tulis', $3, $4, $5, 'server', $6, $7)
+       ON CONFLICT (student_id, score_key) DO UPDATE SET
+        score = EXCLUDED.score,
+        correct_count = EXCLUDED.correct_count,
+        total_questions = EXCLUDED.total_questions,
+        graded_by = 'server',
+        verification_code = EXCLUDED.verification_code,
+        updated_at = EXCLUDED.updated_at`,
+      [actorId, `${sess.scope}:${sess.format}`, score, correctCount, total, verificationCode, submittedIso]
+    );
+
+    return res.status(200).json({
+      score,
+      correctCount,
+      total,
+      passed: score >= PASSING_SCORE,
+      timedOut,
+      verificationCode,
+      submittedAt: submittedIso,
+      updatedAt: formatTimeId(now),
+      records,
+    });
+  }
+
+  if (action === 'save-lisan-score') {
+    if (!canAdminShorof) {
+      return res.status(403).json({
+        error: 'Hanya Superadmin atau Admin Shorof yang dapat menyimpan nilai Ujian Lisan.',
+      });
+    }
+    const bina = req.body?.bina as Reguler2ExamScope;
+    const mode = String(req.body?.mode || '');
+    const scoreNum = Number(req.body?.score);
+    const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+    const itemLabel =
+      typeof req.body?.itemLabel === 'string' ? req.body.itemLabel.trim().slice(0, 200) : '';
+    const targetStudentId =
+      typeof req.body?.studentId === 'string' && req.body.studentId.trim()
+        ? req.body.studentId.trim().slice(0, 128)
+        : actorId;
+
+    if (
+      !VALID_SCOPES.has(bina) ||
+      !VALID_LISAN_MODES.has(mode) ||
+      !Number.isFinite(scoreNum) ||
+      scoreNum < 0 ||
+      scoreNum > 100
+    ) {
+      return res.status(400).json({ error: 'Data nilai lisan tidak valid.' });
+    }
+
+    const rounded = Math.round(scoreNum);
+    const now = new Date();
+    const scoreKey = `${bina}:${mode}`;
+
+    await db.query(
+      `INSERT INTO reguler2_scores
+        (student_id, score_key, kind, score, note, item_label, graded_by, updated_at)
+       VALUES ($1, $2, 'lisan', $3, $4, $5, $6, $7)
+       ON CONFLICT (student_id, score_key) DO UPDATE SET
+        score = EXCLUDED.score,
+        note = EXCLUDED.note,
+        item_label = EXCLUDED.item_label,
+        graded_by = EXCLUDED.graded_by,
+        updated_at = EXCLUDED.updated_at`,
+      [targetStudentId, scoreKey, rounded, note, itemLabel, adminActor!.username, now.toISOString()]
+    );
+
+    return res.status(200).json({
+      ok: true,
+      scoreKey,
+      entry: {
+        score: rounded,
+        note,
+        itemLabel,
+        updatedAt: formatTimeId(now),
+      },
+    });
+  }
+
+  if (action === 'delete-lisan-score') {
+    if (!canAdminShorof) {
+      return res.status(403).json({ error: 'Akses ditolak.' });
+    }
+    const bina = req.body?.bina as Reguler2ExamScope;
+    const mode = String(req.body?.mode || '');
+    const targetStudentId =
+      typeof req.body?.studentId === 'string' && req.body.studentId.trim()
+        ? req.body.studentId.trim().slice(0, 128)
+        : actorId;
+    if (!VALID_SCOPES.has(bina) || !VALID_LISAN_MODES.has(mode)) {
+      return res.status(400).json({ error: 'Parameter tidak valid.' });
+    }
+    await db.query(
+      "DELETE FROM reguler2_scores WHERE student_id = $1 AND score_key = $2 AND kind = 'lisan'",
+      [targetStudentId, `${bina}:${mode}`]
+    );
+    return res.status(200).json({ ok: true });
+  }
+
+  if (action === 'reset-tulis-attempt') {
+    if (!canAdminShorof) {
+      return res.status(403).json({ error: 'Hanya Admin Shorof/Superadmin yang dapat mereset ujian.' });
+    }
+    const targetStudentId =
+      typeof req.body?.studentId === 'string' ? req.body.studentId.trim() : '';
+    const scope = req.body?.scope as Reguler2ExamScope | undefined;
+    const format = req.body?.format as Reguler2ExamFormat | undefined;
+    if (!targetStudentId) {
+      return res.status(400).json({ error: 'studentId wajib diisi.' });
+    }
+    if (scope && format && VALID_SCOPES.has(scope) && VALID_FORMATS.has(format)) {
+      await db.query(
+        "DELETE FROM reguler2_scores WHERE student_id = $1 AND score_key = $2 AND kind = 'tulis'",
+        [targetStudentId, `${scope}:${format}`]
+      );
+    } else {
+      await db.query(
+        "DELETE FROM reguler2_scores WHERE student_id = $1 AND kind = 'tulis'",
+        [targetStudentId]
+      );
+    }
+    return res.status(200).json({ ok: true });
+  }
+
+  return res.status(400).json({ error: 'Aksi POST tidak dikenal.' });
+}

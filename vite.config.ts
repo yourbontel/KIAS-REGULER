@@ -97,6 +97,7 @@ function localApiPlugin(): Plugin {
       dotenv.config();
       mountLocalApiRoute(server, '/api/student-auth', '/api/student-auth.ts');
       mountLocalApiRoute(server, '/api/student-data', '/api/student-data.ts');
+      mountLocalApiRoute(server, '/api/reguler2-exam', '/api/reguler2-exam.ts');
     },
   };
 }

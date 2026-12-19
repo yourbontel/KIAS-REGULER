@@ -330,29 +330,55 @@ export default function App() {
     }
   }, [session]);
 
+  // Hapus token mentah dari localStorage; autentikasi mengandalkan cookie HttpOnly dari server
   useEffect(() => {
     try {
-      if (adminToken) {
-        localStorage.setItem(AUTH_STORAGE_KEYS.ADMIN_TOKEN, adminToken);
-      } else {
-        localStorage.removeItem(AUTH_STORAGE_KEYS.ADMIN_TOKEN);
-      }
+      localStorage.removeItem(AUTH_STORAGE_KEYS.ADMIN_TOKEN);
+      localStorage.removeItem(AUTH_STORAGE_KEYS.STUDENT_TOKEN);
     } catch {
       // ignore
     }
-  }, [adminToken]);
+  }, [adminToken, studentToken]);
 
+  // Verifikasi sesi aktif terhadap cookie HttpOnly di server agar manipulasi localStorage ditolak
   useEffect(() => {
-    try {
-      if (studentToken) {
-        localStorage.setItem(AUTH_STORAGE_KEYS.STUDENT_TOKEN, studentToken);
-      } else {
-        localStorage.removeItem(AUTH_STORAGE_KEYS.STUDENT_TOKEN);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/student-auth?action=me', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.authenticated && data.role === 'superadmin' && data.admin) {
+          setSession((prev) => ({
+            role: 'superadmin',
+            username: String(data.admin.username),
+            displayName: String(data.admin.displayName || data.admin.username),
+            adminScope: data.admin.scope,
+            loggedInAt: prev?.loggedInAt || new Date().toISOString(),
+          }));
+        } else if (data?.authenticated && data.role === 'student' && data.studentId) {
+          setSession((prev) => ({
+            role: 'student',
+            studentId: String(data.studentId),
+            loggedInAt: prev?.loggedInAt || new Date().toISOString(),
+          }));
+        } else if (data?.authenticated === false) {
+          setSession(null);
+          setAdminToken(null);
+          setStudentToken(null);
+        }
+      } catch {
+        // Biarkan sesi sementara saat offline/jaringan gangguan; aksi server tetap menolak tanpa cookie sah
       }
-    } catch {
-      // ignore
-    }
-  }, [studentToken]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Escape closes logout confirmation modal
   useEffect(() => {

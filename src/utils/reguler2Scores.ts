@@ -1,5 +1,11 @@
 import { PASSING_SCORE } from '../data/students';
-import type { Reguler2ExamFormat, Reguler2ExamScope } from '../data/reguler2ExamData';
+import type {
+  ClientReguler2AnswerPayload,
+  ClientReguler2ExamQuestion,
+  GradedReguler2Record,
+  Reguler2ExamFormat,
+  Reguler2ExamScope,
+} from '../data/reguler2ExamMeta';
 
 export type LisanMode = 'flashcard' | 'sambung' | 'gundul';
 
@@ -17,48 +23,139 @@ export interface TulisScoreEntry {
   correct: number;
   total: number;
   updatedAt: string;
+  verificationCode?: string;
 }
 
 export type TulisScoreMap = Record<string, TulisScoreEntry>;
 
+export interface ServerReguler2ScoresResponse {
+  tulisScores: TulisScoreMap;
+  lisanScores: LisanScoreMap;
+  examOpen: boolean;
+  actorId: string;
+  actorRole: 'admin' | 'student';
+  canGradeLisan: boolean;
+}
+
+export interface StartReguler2TulisResponse {
+  sessionId: string;
+  scope: Reguler2ExamScope;
+  format: Reguler2ExamFormat;
+  startedAt: string;
+  expiresAt: string;
+  durationSec: number;
+  questions: ClientReguler2ExamQuestion[];
+}
+
+export interface SubmitReguler2TulisResponse {
+  score: number;
+  correctCount: number;
+  total: number;
+  passed: boolean;
+  timedOut: boolean;
+  verificationCode: string;
+  submittedAt: string;
+  updatedAt: string;
+  records: GradedReguler2Record[];
+}
+
 export const LISAN_SCORES_STORAGE_KEY = 'albarkah_r2_lisan_scores_v2';
 export const TULIS_SCORES_STORAGE_KEY = 'albarkah_r2_tulis_scores_v1';
 
-export function loadLisanScores(): LisanScoreMap {
+/** Bersihkan cache skor lokal lama agar tidak menimpa data resmi dari server */
+export function clearLegacyLocalReguler2Scores(): void {
   try {
-    const raw = localStorage.getItem(LISAN_SCORES_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as LisanScoreMap) : {};
-  } catch {
-    return {};
-  }
-}
-
-export function saveLisanScores(map: LisanScoreMap): void {
-  try {
-    localStorage.setItem(LISAN_SCORES_STORAGE_KEY, JSON.stringify(map));
+    localStorage.removeItem(LISAN_SCORES_STORAGE_KEY);
+    localStorage.removeItem(TULIS_SCORES_STORAGE_KEY);
   } catch {
     // ignore storage errors
   }
 }
 
-export function loadTulisScores(): TulisScoreMap {
-  try {
-    const raw = localStorage.getItem(TULIS_SCORES_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as TulisScoreMap) : {};
-  } catch {
-    return {};
+export async function fetchReguler2ScoresFromServer(
+  studentId?: string
+): Promise<ServerReguler2ScoresResponse> {
+  const qs = studentId ? `&studentId=${encodeURIComponent(studentId)}` : '';
+  const res = await fetch(`/api/reguler2-exam?action=scores${qs}`, {
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memuat nilai Reguler 2 (HTTP ${res.status}).`);
   }
+  return data as ServerReguler2ScoresResponse;
 }
 
-export function saveTulisScores(map: TulisScoreMap): void {
-  try {
-    localStorage.setItem(TULIS_SCORES_STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // ignore storage errors
+export async function startReguler2TulisSession(
+  scope: Reguler2ExamScope,
+  format: Reguler2ExamFormat
+): Promise<StartReguler2TulisResponse> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'start-tulis', scope, format }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memulai sesi ujian (HTTP ${res.status}).`);
+  }
+  return data as StartReguler2TulisResponse;
+}
+
+export async function submitReguler2TulisSession(
+  sessionId: string,
+  answers: ClientReguler2AnswerPayload[]
+): Promise<SubmitReguler2TulisResponse> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'submit-tulis', sessionId, answers }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal mengirim jawaban ujian (HTTP ${res.status}).`);
+  }
+  return data as SubmitReguler2TulisResponse;
+}
+
+export async function saveReguler2LisanScoreToServer(params: {
+  bina: Reguler2ExamScope;
+  mode: LisanMode;
+  score: number;
+  note: string;
+  itemLabel: string;
+  studentId?: string;
+}): Promise<{ scoreKey: string; entry: LisanScoreEntry }> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'save-lisan-score', ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal menyimpan nilai lisan (HTTP ${res.status}).`);
+  }
+  return data as { scoreKey: string; entry: LisanScoreEntry };
+}
+
+export async function deleteReguler2LisanScoreFromServer(params: {
+  bina: Reguler2ExamScope;
+  mode: LisanMode;
+  studentId?: string;
+}): Promise<void> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'delete-lisan-score', ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal menghapus nilai lisan (HTTP ${res.status}).`);
   }
 }
 
@@ -77,12 +174,6 @@ export interface Reguler2Bab1ScoreSummary {
 const ALL_TULIS_FORMATS: Reguler2ExamFormat[] = ['mcq', 'assemble', 'matching', 'tap_word'];
 const ALL_LISAN_MODES: LisanMode[] = ['flashcard', 'sambung', 'gundul'];
 
-/**
- * Menghitung rekap Nilai Akhir Ujian Utama Bab 1 per bina' dengan menggabungkan:
- * - Ujian Tulis / Interaktif (rata-rata 4 format: Pilihan Ganda, Rakit Kata, Matching, Tap-the-Word)
- * - Ujian Lisan (rata-rata 3 mode: Flashcard Kilat, Sambung Suara, Kalimat Gundul)
- * Bobot gabungan: 50% Ujian Tulis + 50% Ujian Lisan.
- */
 export function computeReguler2Bab1Summary(
   bina: Reguler2ExamScope,
   tulisScores: TulisScoreMap,

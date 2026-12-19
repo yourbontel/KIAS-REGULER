@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   Layers,
   Lock,
   MousePointerClick,
@@ -26,22 +27,25 @@ import {
 import {
   REGULER2_EXAM_FORMAT_META,
   REGULER2_QUESTIONS_PER_FORMAT,
-  Reguler2AssembleQuestion,
-  Reguler2ExamFormat,
-  Reguler2ExamQuestion,
-  Reguler2ExamScope,
-  Reguler2MatchingQuestion,
-  Reguler2McqQuestion,
-  Reguler2TapWordQuestion,
-  getReguler2Bab1BankSize,
-  sampleReguler2Bab1ExamQuestions,
-} from '../data/reguler2ExamData';
+  REGULER2_TULIS_DURATION_SEC,
+  type ClientReguler2AnswerPayload,
+  type ClientReguler2AssembleQuestion,
+  type ClientReguler2ExamQuestion,
+  type ClientReguler2MatchingQuestion,
+  type ClientReguler2McqQuestion,
+  type ClientReguler2TapWordQuestion,
+  type GradedReguler2Record,
+  type Reguler2ExamFormat,
+  type Reguler2ExamScope,
+} from '../data/reguler2ExamMeta';
 import {
+  clearLegacyLocalReguler2Scores,
   computeReguler2Bab1Summary,
-  loadLisanScores,
-  loadTulisScores,
-  saveTulisScores,
+  fetchReguler2ScoresFromServer,
+  startReguler2TulisSession,
+  submitReguler2TulisSession,
   type LisanScoreMap,
+  type SubmitReguler2TulisResponse,
   type TulisScoreMap,
 } from '../utils/reguler2Scores';
 import { Reguler2LisanView } from './Reguler2LisanView';
@@ -54,11 +58,11 @@ const SCOPE_LABELS: Record<Reguler2ExamScope, string> = {
   all: "Semua Bina' Hal. 12–13",
 };
 
-interface AnsweredRecord {
-  question: Reguler2ExamQuestion;
-  isCorrect: boolean;
-  userAnswerSummary: string;
-  correctAnswerSummary: string;
+function formatCountdown(totalSec: number): string {
+  const safe = Math.max(0, Math.floor(totalSec));
+  const m = String(Math.floor(safe / 60)).padStart(2, '0');
+  const s = String(safe % 60).padStart(2, '0');
+  return `${m}:${s}`;
 }
 
 const PAIR_COLORS = [
@@ -105,22 +109,40 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [showRefTable, setShowRefTable] = useState(false);
   const [lisanSessionActive, setLisanSessionActive] = useState(false);
 
-  // Persisted scores: Ujian Tulis (per bina:format) + Ujian Lisan (per bina:mode)
-  const [tulisScores, setTulisScores] = useState<TulisScoreMap>(() => loadTulisScores());
-  const [lisanScores, setLisanScores] = useState<LisanScoreMap>(() => loadLisanScores());
+  // Persisted scores from PostgreSQL server (per bina:format & bina:mode)
+  const [tulisScores, setTulisScores] = useState<TulisScoreMap>({});
+  const [lisanScores, setLisanScores] = useState<LisanScoreMap>({});
+  const [examOpen, setExamOpen] = useState(true);
+  const [actorRole, setActorRole] = useState<'admin' | 'student'>('student');
+  const [actorId, setActorId] = useState<string>('');
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const syncScoresFromServer = async () => {
+    try {
+      const data = await fetchReguler2ScoresFromServer();
+      setTulisScores(data.tulisScores || {});
+      setLisanScores(data.lisanScores || {});
+      setExamOpen(data.examOpen !== false);
+      setActorRole(data.actorRole);
+      setActorId(data.actorId || '');
+    } catch {
+      // Abaikan sementara jika offline; aksi mulai/kirim ujian tetap membutuhkan server
+    }
+  };
 
   useEffect(() => {
-    const syncScores = () => {
-      setTulisScores(loadTulisScores());
-      setLisanScores(loadLisanScores());
+    clearLegacyLocalReguler2Scores();
+    void syncScoresFromServer();
+    const onSync = () => {
+      void syncScoresFromServer();
     };
-    window.addEventListener('focus', syncScores);
-    window.addEventListener('storage', syncScores);
-    window.addEventListener('reguler2-scores-updated', syncScores);
+    window.addEventListener('focus', onSync);
+    window.addEventListener('reguler2-scores-updated', onSync);
     return () => {
-      window.removeEventListener('focus', syncScores);
-      window.removeEventListener('storage', syncScores);
-      window.removeEventListener('reguler2-scores-updated', syncScores);
+      window.removeEventListener('focus', onSync);
+      window.removeEventListener('reguler2-scores-updated', onSync);
     };
   }, []);
 
@@ -129,11 +151,16 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     [scope, tulisScores, lisanScores]
   );
 
-  // Active exam state
+  // Active exam state (soal bersih tanpa kunci dari server)
   const [phase, setPhase] = useState<'lobby' | 'exam' | 'result'>('lobby');
-  const [activeQuestions, setActiveQuestions] = useState<Reguler2ExamQuestion[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [expiresAtMs, setExpiresAtMs] = useState<number | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number>(REGULER2_TULIS_DURATION_SEC);
+  const [activeQuestions, setActiveQuestions] = useState<ClientReguler2ExamQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [records, setRecords] = useState<AnsweredRecord[]>([]);
+  const [collectedAnswers, setCollectedAnswers] = useState<ClientReguler2AnswerPayload[]>([]);
+  const [gradedResult, setGradedResult] = useState<SubmitReguler2TulisResponse | null>(null);
+  const autoSubmitTriggeredRef = useRef(false);
 
   // Per-question draft states
   const [selectedMcqId, setSelectedMcqId] = useState<string | null>(null);
@@ -141,7 +168,6 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [selectedLeftPairId, setSelectedLeftPairId] = useState<string | null>(null);
   const [matchedPairs, setMatchedPairs] = useState<Record<string, string>>({});
   const [selectedTapIndex, setSelectedTapIndex] = useState<number | null>(null);
-  const [currentResult, setCurrentResult] = useState<AnsweredRecord | null>(null);
 
   const scopeCounts = useMemo(
     () => ({
@@ -153,13 +179,6 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     }),
     []
   );
-
-  const activeFormatBankSize = useMemo(
-    () => getReguler2Bab1BankSize(scope, formatFilter),
-    [scope, formatFilter]
-  );
-
-  const totalBankSize = useMemo(() => getReguler2Bab1BankSize('all', 'all'), []);
 
   const formatCounts = useMemo(
     () => ({
@@ -177,116 +196,144 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     setSelectedLeftPairId(null);
     setMatchedPairs({});
     setSelectedTapIndex(null);
-    setCurrentResult(null);
   };
 
-  const handleStartExam = () => {
-    const sampled = sampleReguler2Bab1ExamQuestions(
-      scope,
-      formatFilter,
-      REGULER2_QUESTIONS_PER_FORMAT
-    );
-    if (sampled.length === 0) return;
-    setActiveQuestions(sampled);
-    setCurrentIndex(0);
-    setRecords([]);
-    resetQuestionDraft();
-    setPhase('exam');
+  const buildCurrentAnswerPayload = (): ClientReguler2AnswerPayload | null => {
+    if (!currentQuestion) return null;
+    if (currentQuestion.format === 'mcq') {
+      if (!selectedMcqId) return null;
+      return { questionId: currentQuestion.id, format: 'mcq', selectedOptionId: selectedMcqId };
+    }
+    if (currentQuestion.format === 'assemble') {
+      if (selectedTileIndices.length === 0) return null;
+      return {
+        questionId: currentQuestion.id,
+        format: 'assemble',
+        selectedTileIndices: [...selectedTileIndices],
+      };
+    }
+    if (currentQuestion.format === 'matching') {
+      if (Object.keys(matchedPairs).length < currentQuestion.leftItems.length) return null;
+      return {
+        questionId: currentQuestion.id,
+        format: 'matching',
+        matchedPairs: { ...matchedPairs },
+      };
+    }
+    if (selectedTapIndex === null) return null;
+    return {
+      questionId: currentQuestion.id,
+      format: 'tap_word',
+      selectedTokenIndex: selectedTapIndex,
+    };
+  };
+
+  const finalizeSessionWithServer = async (finalAnswers: ClientReguler2AnswerPayload[]) => {
+    if (!activeSessionId || isSubmitting) return;
+    setIsSubmitting(true);
+    setApiError(null);
+    try {
+      const result = await submitReguler2TulisSession(activeSessionId, finalAnswers);
+      setGradedResult(result);
+      setTulisScores((prev) => ({
+        ...prev,
+        [`${scope}:${formatFilter}`]: {
+          score: result.score,
+          correct: result.correctCount,
+          total: result.total,
+          updatedAt: result.updatedAt,
+          verificationCode: result.verificationCode,
+        },
+      }));
+      window.dispatchEvent(new Event('reguler2-scores-updated'));
+      setActiveSessionId(null);
+      setExpiresAtMs(null);
+      setPhase('result');
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Gagal mengirim jawaban ke server.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleStartExam = async () => {
+    if (isStarting) return;
+    setIsStarting(true);
+    setApiError(null);
+    try {
+      const data = await startReguler2TulisSession(scope, formatFilter);
+      if (!data.questions || data.questions.length === 0) {
+        setApiError('Soal ujian belum tersedia.');
+        return;
+      }
+      autoSubmitTriggeredRef.current = false;
+      setActiveSessionId(data.sessionId);
+      const expMs = new Date(data.expiresAt).getTime();
+      setExpiresAtMs(expMs);
+      setSecondsLeft(Math.max(1, Math.ceil((expMs - Date.now()) / 1000)));
+      setActiveQuestions(data.questions);
+      setCurrentIndex(0);
+      setCollectedAnswers([]);
+      setGradedResult(null);
+      resetQuestionDraft();
+      setShowRefTable(false);
+      setPhase('exam');
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Gagal memulai sesi ujian.');
+    } finally {
+      setIsStarting(false);
+    }
   };
 
   const handleExitToLobby = () => {
+    if (phase === 'exam' && activeSessionId) {
+      const ok = window.confirm(
+        'Keluar sekarang akan membatalkan sesi ujian ini tanpa mengirim jawaban. Yakin ingin keluar?'
+      );
+      if (!ok) return;
+    }
     setPhase('lobby');
+    setActiveSessionId(null);
+    setExpiresAtMs(null);
     setActiveQuestions([]);
     setCurrentIndex(0);
-    setRecords([]);
+    setCollectedAnswers([]);
+    setGradedResult(null);
+    setApiError(null);
     resetQuestionDraft();
+    void syncScoresFromServer();
   };
 
   const currentQuestion = activeQuestions[currentIndex];
 
-  const handleSubmitCurrent = () => {
-    if (!currentQuestion || currentResult) return;
+  // Countdown timer tersinkronisasi dengan expiresAt dari server
+  useEffect(() => {
+    if (phase !== 'exam' || !expiresAtMs) return;
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
+      setSecondsLeft(rem);
+      if (rem === 0 && !autoSubmitTriggeredRef.current) {
+        autoSubmitTriggeredRef.current = true;
+        const currentPayload = buildCurrentAnswerPayload();
+        const allAnswers = currentPayload
+          ? [...collectedAnswers, currentPayload]
+          : [...collectedAnswers];
+        void finalizeSessionWithServer(allAnswers);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, expiresAtMs, collectedAnswers, selectedMcqId, selectedTileIndices, matchedPairs, selectedTapIndex]);
 
-    let record: AnsweredRecord;
-
-    if (currentQuestion.format === 'mcq') {
-      const q = currentQuestion as Reguler2McqQuestion;
-      if (!selectedMcqId) return;
-      const chosen = q.options.find((o) => o.id === selectedMcqId);
-      const correct = q.options.find((o) => o.id === q.correctOptionId);
-      record = {
-        question: q,
-        isCorrect: selectedMcqId === q.correctOptionId,
-        userAnswerSummary: chosen?.labelAr
-          ? `${chosen.labelAr} (${chosen.labelText})`
-          : chosen?.labelText || '-',
-        correctAnswerSummary: correct?.labelAr
-          ? `${correct.labelAr} (${correct.labelText})`
-          : correct?.labelText || '-',
-      };
-    } else if (currentQuestion.format === 'assemble') {
-      const q = currentQuestion as Reguler2AssembleQuestion;
-      if (selectedTileIndices.length === 0) return;
-      const assembledTiles = selectedTileIndices.map((idx) => q.availableTiles[idx]);
-      const joined = q.joinWithSpace ? assembledTiles.join(' ') : assembledTiles.join('');
-      const isCorrect =
-        assembledTiles.length === q.correctTiles.length &&
-        assembledTiles.every((t, i) => t === q.correctTiles[i]);
-      record = {
-        question: q,
-        isCorrect,
-        userAnswerSummary: joined,
-        correctAnswerSummary: q.targetAr,
-      };
-    } else if (currentQuestion.format === 'matching') {
-      const q = currentQuestion as Reguler2MatchingQuestion;
-      if (Object.keys(matchedPairs).length < q.pairs.length) return;
-      const correctPairsCount = q.pairs.filter((p) => matchedPairs[p.id] === p.id).length;
-      const isCorrect = correctPairsCount === q.pairs.length;
-      record = {
-        question: q,
-        isCorrect,
-        userAnswerSummary: `${correctPairsCount}/${q.pairs.length} pasangan tepat`,
-        correctAnswerSummary: q.pairs
-          .map((p) => `${p.leftAr} = ${p.rightLabel}`)
-          .join(' · '),
-      };
-    } else {
-      const q = currentQuestion as Reguler2TapWordQuestion;
-      if (selectedTapIndex === null) return;
-      record = {
-        question: q,
-        isCorrect: selectedTapIndex === q.correctTokenIndex,
-        userAnswerSummary: q.tokens[selectedTapIndex] || '-',
-        correctAnswerSummary: q.tokens[q.correctTokenIndex] || '-',
-      };
-    }
-
-    setCurrentResult(record);
-    setRecords((prev) => [...prev, record]);
-  };
-
-  const handleNextQuestion = () => {
+  const handleCommitAndAdvance = () => {
+    const payload = buildCurrentAnswerPayload();
+    if (!payload || isSubmitting) return;
+    const nextAnswers = [...collectedAnswers, payload];
+    setCollectedAnswers(nextAnswers);
     if (currentIndex + 1 >= activeQuestions.length) {
-      const total = records.length;
-      const correctCount = records.filter((r) => r.isCorrect).length;
-      const sessionScore = total > 0 ? Math.round((correctCount / total) * 100) : 0;
-      const updatedTulis: TulisScoreMap = {
-        ...tulisScores,
-        [`${scope}:${formatFilter}`]: {
-          score: sessionScore,
-          correct: correctCount,
-          total,
-          updatedAt: new Date().toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        },
-      };
-      setTulisScores(updatedTulis);
-      saveTulisScores(updatedTulis);
-      setLisanScores(loadLisanScores());
-      setPhase('result');
+      void finalizeSessionWithServer(nextAnswers);
       return;
     }
     setCurrentIndex((prev) => prev + 1);
@@ -294,11 +341,11 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   };
 
   const canSubmitCurrent = (() => {
-    if (!currentQuestion || currentResult) return false;
+    if (!currentQuestion || isSubmitting) return false;
     if (currentQuestion.format === 'mcq') return selectedMcqId !== null;
     if (currentQuestion.format === 'assemble') return selectedTileIndices.length > 0;
     if (currentQuestion.format === 'matching') {
-      return Object.keys(matchedPairs).length === currentQuestion.pairs.length;
+      return Object.keys(matchedPairs).length === currentQuestion.leftItems.length;
     }
     return selectedTapIndex !== null;
   })();
@@ -369,8 +416,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 Kerjakan satu per satu per format: <strong>Pilihan Ganda</strong> (analisis shighat
                 &amp; alasan i&apos;lal), <strong>Rakit Kata</strong>,{' '}
                 <strong>Matching Bina&apos;</strong>, dan <strong>Tap-the-Word</strong>. Setiap sesi
-                diacak otomatis dari <strong>{totalBankSize} bank soal</strong> (acak soal &amp;
-                opsi) agar tiap santri mendapat paket soal berbeda.
+                diacak otomatis di server (penilaian server-side dengan timer 10 menit &amp; kode
+                verifikasi) agar tiap santri mendapat paket soal berbeda.
               </p>
             </div>
 
@@ -649,6 +696,19 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </div>
           </div>
 
+          {apiError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+              {apiError}
+            </div>
+          )}
+
+          {!examOpen && actorRole === 'student' && (
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+              <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>Akses Ujian Reguler 2 Bab 1 sedang ditutup oleh pengajar.</span>
+            </div>
+          )}
+
           {/* Launch Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
@@ -657,24 +717,26 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 <strong className="text-slate-900">
                   {REGULER2_QUESTIONS_PER_FORMAT} Soal
                 </strong>{' '}
-                <span className="text-slate-400">(acak dari {activeFormatBankSize} bank)</span>
+                <span className="text-slate-400">
+                  (waktu {Math.round(REGULER2_TULIS_DURATION_SEC / 60)} menit)
+                </span>
               </span>
               <span aria-hidden="true">·</span>
               <span>
                 KKM: <strong className="text-emerald-800">{PASSING_SCORE}</strong>
               </span>
               <span aria-hidden="true">·</span>
-              <span>Mode Uji Coba (tidak masuk rekap nilai santri)</span>
+              <span>Nilai terverifikasi server</span>
             </div>
 
             <button
               type="button"
-              onClick={handleStartExam}
-              disabled={activeFormatBankSize === 0}
+              onClick={() => void handleStartExam()}
+              disabled={isStarting || (!examOpen && actorRole === 'student')}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white px-5 py-2.5 text-sm font-bold shadow-xs transition-colors"
             >
               <Play className="w-4 h-4 fill-current" />
-              Mulai Ujian Utama Bab 1
+              {isStarting ? 'Menyiapkan Soal...' : 'Mulai Ujian Utama Bab 1'}
             </button>
           </div>
         </div>
@@ -694,15 +756,16 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   // =========================================================================
   // RENDER: RESULT & PEMBAHASAN SCREEN
   // =========================================================================
-  if (phase === 'result') {
-    const total = records.length;
-    const correctCount = records.filter((r) => r.isCorrect).length;
-    const score = total > 0 ? Math.round((correctCount / total) * 100) : 0;
-    const passed = score >= PASSING_SCORE;
+  if (phase === 'result' && gradedResult) {
+    const records: GradedReguler2Record[] = gradedResult.records || [];
+    const total = gradedResult.total;
+    const correctCount = gradedResult.correctCount;
+    const score = gradedResult.score;
+    const passed = gradedResult.passed;
 
     const breakdownByFormat = (['mcq', 'assemble', 'matching', 'tap_word'] as Reguler2ExamFormat[])
       .map((fmt) => {
-        const subset = records.filter((r) => r.question.format === fmt);
+        const subset = records.filter((r) => r.format === fmt);
         if (subset.length === 0) return null;
         return {
           format: fmt,
@@ -731,8 +794,21 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 {passed ? 'Lulus Standar KKM!' : 'Perlu Latihan Lagi'}
               </h3>
               <p className="text-xs text-slate-500">
-                Benar {correctCount} dari {total} soal · KKM {PASSING_SCORE} · Mode Uji Coba Admin
+                Benar {correctCount} dari {total} soal · KKM {PASSING_SCORE} · Tersimpan di server
+                pukul {gradedResult.updatedAt}
+                {gradedResult.timedOut ? ' · Waktu habis (auto-kirim)' : ''}
               </p>
+              <div className="inline-flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-900 text-white font-mono font-bold">
+                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                  Kode Verifikasi: {gradedResult.verificationCode}
+                </span>
+                {actorId && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
+                    Akun: {actorId}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div
@@ -797,14 +873,16 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={handleStartExam}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 text-xs font-bold transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Ulangi Paket Ini
-            </button>
+            {(actorRole === 'admin' || actorId.startsWith('demo-')) && (
+              <button
+                type="button"
+                onClick={() => void handleStartExam()}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 text-xs font-bold transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Ulangi Paket Ini
+              </button>
+            )}
             <button
               type="button"
               onClick={handleExitToLobby}
@@ -823,7 +901,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
           </h4>
           {records.map((rec, idx) => (
             <div
-              key={rec.question.id}
+              key={rec.questionId}
               className={`rounded-xl border p-4 space-y-2 bg-white ${
                 rec.isCorrect ? 'border-emerald-200' : 'border-rose-200'
               }`}
@@ -832,10 +910,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-bold text-slate-800">Soal {idx + 1}</span>
                   <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
-                    {REGULER2_EXAM_FORMAT_META[rec.question.format].shortLabel}
+                    {REGULER2_EXAM_FORMAT_META[rec.format].shortLabel}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-medium">
-                    {rec.question.binaBadge}
+                    {rec.binaBadge}
                   </span>
                 </div>
                 {rec.isCorrect ? (
@@ -850,7 +928,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-sm font-medium text-slate-800">{rec.question.prompt}</p>
+              <p className="text-sm font-medium text-slate-800">{rec.prompt}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
                   <span className="text-slate-500">Jawaban Anda: </span>
@@ -863,9 +941,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   </span>
                 </div>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed pt-1">
-                {rec.question.explanation}
-              </p>
+              <p className="text-xs text-slate-600 leading-relaxed pt-1">{rec.explanation}</p>
             </div>
           ))}
         </div>
@@ -907,8 +983,20 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </span>
           </div>
 
-          <div className="text-xs font-bold text-slate-700 tabular-nums">
-            Soal {currentIndex + 1} / {activeQuestions.length}
+          <div className="flex items-center gap-3 text-xs font-bold tabular-nums">
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border ${
+                secondsLeft <= 60
+                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  : 'bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              {formatCountdown(secondsLeft)}
+            </span>
+            <span className="text-slate-700">
+              Soal {currentIndex + 1} / {activeQuestions.length}
+            </span>
           </div>
         </div>
 
@@ -945,28 +1033,17 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {currentQuestion.options.map((opt) => {
+              {(currentQuestion as ClientReguler2McqQuestion).options.map((opt) => {
                 const isSelected = selectedMcqId === opt.id;
-                const isCorrectOpt = opt.id === currentQuestion.correctOptionId;
-                let stateClass =
-                  'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30';
-                if (currentResult) {
-                  if (isCorrectOpt) {
-                    stateClass = 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500/30';
-                  } else if (isSelected) {
-                    stateClass = 'border-rose-400 bg-rose-50 ring-1 ring-rose-400/30';
-                  } else {
-                    stateClass = 'border-slate-200 bg-slate-50 opacity-60';
-                  }
-                } else if (isSelected) {
-                  stateClass = 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20';
-                }
+                const stateClass = isSelected
+                  ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20'
+                  : 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30';
 
                 return (
                   <button
                     key={opt.id}
                     type="button"
-                    disabled={Boolean(currentResult)}
+                    disabled={isSubmitting}
                     onClick={() => setSelectedMcqId(opt.id)}
                     className={`rounded-xl border p-4 text-left transition-all ${stateClass}`}
                   >
@@ -1038,14 +1115,14 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       <button
                         key={`${tileIdx}-${pos}`}
                         type="button"
-                        disabled={Boolean(currentResult)}
+                        disabled={isSubmitting}
                         onClick={() =>
                           setSelectedTileIndices((prev) => prev.filter((_, i) => i !== pos))
                         }
                         className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 font-arabic text-lg font-bold text-emerald-950 hover:bg-rose-50 hover:border-rose-300 transition-colors"
                         title="Klik untuk melepas potongan ini"
                       >
-                        {currentQuestion.availableTiles[tileIdx]}
+                        {(currentQuestion as ClientReguler2AssembleQuestion).availableTiles[tileIdx]}
                       </button>
                     ))}
                   </div>
@@ -1057,7 +1134,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Potongan tersedia (ada pengecoh):</span>
-                {selectedTileIndices.length > 0 && !currentResult && (
+                {selectedTileIndices.length > 0 && !isSubmitting && (
                   <button
                     type="button"
                     onClick={() => setSelectedTileIndices([])}
@@ -1068,13 +1145,13 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2.5" dir="rtl">
-                {currentQuestion.availableTiles.map((tile, idx) => {
+                {(currentQuestion as ClientReguler2AssembleQuestion).availableTiles.map((tile, idx) => {
                   const used = selectedTileIndices.includes(idx);
                   return (
                     <button
                       key={`${tile}-${idx}`}
                       type="button"
-                      disabled={used || Boolean(currentResult)}
+                      disabled={used || isSubmitting}
                       onClick={() => setSelectedTileIndices((prev) => [...prev, idx])}
                       className={`min-w-[64px] px-4 py-2.5 rounded-xl border font-arabic text-2xl font-bold transition-all ${
                         used
@@ -1092,14 +1169,16 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         )}
 
         {/* FORMAT 3: MATCHING BINA' / SHIGHAT */}
-        {currentQuestion.format === 'matching' && (
+        {currentQuestion.format === 'matching' && (() => {
+          const matQ = currentQuestion as ClientReguler2MatchingQuestion;
+          return (
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>
                 Klik 1 kata Arab di kiri, lalu klik pasangannya di kanan ({Object.keys(matchedPairs).length}/
-                {currentQuestion.pairs.length} terpasang).
+                {matQ.leftItems.length} terpasang).
               </span>
-              {Object.keys(matchedPairs).length > 0 && !currentResult && (
+              {Object.keys(matchedPairs).length > 0 && !isSubmitting && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1116,20 +1195,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Left Column (Arabic Words) */}
               <div className="space-y-2.5">
-                {currentQuestion.pairs.map((pair, idx) => {
-                  const assignedRightId = matchedPairs[pair.id];
+                {matQ.leftItems.map((pair, idx) => {
+                  const assignedRightKey = matchedPairs[pair.id];
                   const isActiveLeft = selectedLeftPairId === pair.id;
                   const color = PAIR_COLORS[idx % PAIR_COLORS.length];
 
                   let cls = 'border-slate-200 bg-white hover:border-emerald-400';
-                  if (currentResult) {
-                    cls =
-                      assignedRightId === pair.id
-                        ? 'border-emerald-500 bg-emerald-50'
-                        : 'border-rose-400 bg-rose-50';
-                  } else if (isActiveLeft) {
+                  if (isActiveLeft) {
                     cls = 'border-slate-900 bg-slate-900 text-white ring-2 ring-slate-900/20';
-                  } else if (assignedRightId) {
+                  } else if (assignedRightKey) {
                     cls = color.chip;
                   }
 
@@ -1137,9 +1211,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     <button
                       key={pair.id}
                       type="button"
-                      disabled={Boolean(currentResult)}
+                      disabled={isSubmitting}
                       onClick={() => {
-                        if (assignedRightId) {
+                        if (assignedRightKey) {
                           setMatchedPairs((prev) => {
                             const next = { ...prev };
                             delete next[pair.id];
@@ -1156,7 +1230,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         className={`w-6 h-6 rounded-full text-xs font-bold inline-flex items-center justify-center shrink-0 ${
                           isActiveLeft
                             ? 'bg-white text-slate-900'
-                            : assignedRightId
+                            : assignedRightKey
                             ? color.badge
                             : 'bg-slate-100 text-slate-600'
                         }`}
@@ -1175,18 +1249,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 })}
               </div>
 
-              {/* Right Column (Shighat / Bina' Labels) */}
+              {/* Right Column (Shighat / Bina' Labels — opaque keys) */}
               <div className="space-y-2.5">
-                {currentQuestion.rightOrder.map((rightId) => {
-                  const rightItem = currentQuestion.pairs.find((p) => p.id === rightId);
-                  if (!rightItem) return null;
-
+                {matQ.rightItems.map((rightItem) => {
                   const linkedLeftEntry = Object.entries(matchedPairs).find(
-                    ([, rId]) => rId === rightId
+                    ([, rKey]) => rKey === rightItem.rightKey
                   );
                   const linkedLeftId = linkedLeftEntry?.[0];
                   const linkedLeftIdx = linkedLeftId
-                    ? currentQuestion.pairs.findIndex((p) => p.id === linkedLeftId)
+                    ? matQ.leftItems.findIndex((p) => p.id === linkedLeftId)
                     : -1;
                   const color =
                     linkedLeftIdx >= 0
@@ -1194,12 +1265,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       : null;
 
                   let cls = 'border-slate-200 bg-white hover:border-emerald-400';
-                  if (currentResult) {
-                    cls =
-                      linkedLeftId === rightId
-                        ? 'border-emerald-500 bg-emerald-50'
-                        : 'border-rose-400 bg-rose-50';
-                  } else if (color) {
+                  if (color) {
                     cls = color.chip;
                   } else if (selectedLeftPairId) {
                     cls = 'border-emerald-300 bg-emerald-50/30 hover:bg-emerald-50';
@@ -1207,18 +1273,17 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
 
                   return (
                     <button
-                      key={rightId}
+                      key={rightItem.rightKey}
                       type="button"
-                      disabled={Boolean(currentResult)}
+                      disabled={isSubmitting}
                       onClick={() => {
                         if (!selectedLeftPairId) return;
                         setMatchedPairs((prev) => {
                           const next = { ...prev };
-                          // Remove any existing link to this rightId
                           Object.keys(next).forEach((k) => {
-                            if (next[k] === rightId) delete next[k];
+                            if (next[k] === rightItem.rightKey) delete next[k];
                           });
-                          next[selectedLeftPairId] = rightId;
+                          next[selectedLeftPairId] = rightItem.rightKey;
                           return next;
                         });
                         setSelectedLeftPairId(null);
@@ -1241,7 +1306,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* FORMAT 4: TAP-THE-WORD */}
         {currentQuestion.format === 'tap_word' && (
@@ -1251,29 +1317,17 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               lang="ar"
               className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 flex flex-wrap items-center justify-center gap-3"
             >
-              {currentQuestion.tokens.map((token, idx) => {
+              {(currentQuestion as ClientReguler2TapWordQuestion).tokens.map((token, idx) => {
                 const isSelected = selectedTapIndex === idx;
-                const isCorrectTok = idx === currentQuestion.correctTokenIndex;
-
-                let cls =
-                  'border-slate-300 bg-white text-slate-900 hover:border-emerald-500 hover:bg-emerald-50';
-                if (currentResult) {
-                  if (isCorrectTok) {
-                    cls = 'border-emerald-600 bg-emerald-100 text-emerald-950 ring-2 ring-emerald-500/30';
-                  } else if (isSelected) {
-                    cls = 'border-rose-500 bg-rose-100 text-rose-950';
-                  } else {
-                    cls = 'border-slate-200 bg-white text-slate-400';
-                  }
-                } else if (isSelected) {
-                  cls = 'border-emerald-600 bg-emerald-600 text-white shadow-sm';
-                }
+                const cls = isSelected
+                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                  : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-500 hover:bg-emerald-50';
 
                 return (
                   <button
                     key={`${token}-${idx}`}
                     type="button"
-                    disabled={Boolean(currentResult)}
+                    disabled={isSubmitting}
                     onClick={() => setSelectedTapIndex(idx)}
                     className={`px-4 py-2.5 rounded-xl border font-arabic text-2xl sm:text-3xl font-bold transition-all ${cls}`}
                   >
@@ -1282,68 +1336,32 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 );
               })}
             </div>
-
-            {currentResult && (
-              <div className="text-xs text-slate-600 text-center italic">
-                Arti kalimat: &ldquo;{currentQuestion.sentenceTranslation}&rdquo;
-              </div>
-            )}
           </div>
         )}
 
-        {/* Instant Feedback Panel */}
-        {currentResult && (
-          <div
-            className={`rounded-xl border p-4 space-y-1.5 ${
-              currentResult.isCorrect
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                : 'bg-rose-50 border-rose-200 text-rose-950'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-sm font-bold">
-              {currentResult.isCorrect ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                  Jawaban Tepat!
-                </>
-              ) : (
-                <>
-                  <XCircle className="w-4 h-4 text-rose-700" />
-                  Belum Tepat — Kunci: {currentResult.correctAnswerSummary}
-                </>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed opacity-90">
-              {currentQuestion.explanation}
-            </p>
+        {apiError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+            {apiError}
           </div>
         )}
 
         {/* Footer Action Bar */}
         <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
-          {!currentResult ? (
-            <button
-              type="button"
-              disabled={!canSubmitCurrent}
-              onClick={handleSubmitCurrent}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
-            >
-              Periksa Jawaban
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleNextQuestion}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
-            >
-              <span>
-                {currentIndex + 1 >= activeQuestions.length
-                  ? 'Lihat Skor & Pembahasan'
-                  : 'Soal Berikutnya'}
-              </span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={!canSubmitCurrent}
+            onClick={handleCommitAndAdvance}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
+          >
+            <span>
+              {isSubmitting
+                ? 'Menilai di Server...'
+                : currentIndex + 1 >= activeQuestions.length
+                ? 'Kirim Jawaban & Lihat Nilai'
+                : 'Simpan & Soal Berikutnya'}
+            </span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </div>

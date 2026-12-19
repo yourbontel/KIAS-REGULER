@@ -41,8 +41,10 @@ import {
   type SambungSuaraItem,
 } from '../data/reguler2LisanData';
 import {
-  loadLisanScores,
-  saveLisanScores,
+  clearLegacyLocalReguler2Scores,
+  deleteReguler2LisanScoreFromServer,
+  fetchReguler2ScoresFromServer,
+  saveReguler2LisanScoreToServer,
   type LisanMode,
   type LisanScoreEntry,
   type LisanScoreMap,
@@ -188,10 +190,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [recordings, setRecordings] = useState<Record<string, RecordedAudioItem>>({});
   const [promptCopied, setPromptCopied] = useState(false);
   const [showPromptPreview, setShowPromptPreview] = useState(false);
-  const [lisanScores, setLisanScores] = useState<LisanScoreMap>(() => loadLisanScores());
+  const [lisanScores, setLisanScores] = useState<LisanScoreMap>({});
   const [scoreInput, setScoreInput] = useState<string>('');
   const [noteInput, setNoteInput] = useState<string>('');
   const [scoreSavedToast, setScoreSavedToast] = useState(false);
+  const [scoreSyncError, setScoreSyncError] = useState<string | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const promptAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -393,9 +396,33 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   }, [recordings]);
 
   useEffect(() => {
+    clearLegacyLocalReguler2Scores();
+    let cancelled = false;
+    const syncFromServer = async () => {
+      try {
+        const data = await fetchReguler2ScoresFromServer();
+        if (!cancelled) {
+          setLisanScores(data.lisanScores || {});
+          setScoreSyncError(null);
+        }
+      } catch {
+        // Abaikan sementara jika offline; aksi simpan tetap wajib ke server
+      }
+    };
+    void syncFromServer();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     return () => {
       stopAllTimers();
       stopRecording();
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
       Object.values(recordingsRef.current).forEach((item) => {
         URL.revokeObjectURL(item.url);
       });
@@ -1016,37 +1043,52 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     }
   };
 
-  const handleSaveScore = () => {
+  const handleSaveScore = async () => {
     const parsed = Number(scoreInput);
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) return;
-    const rounded = Math.round(parsed);
-    const updated: LisanScoreMap = {
-      ...lisanScores,
-      [scoreKey]: {
-        score: rounded,
+    setScoreSyncError(null);
+    try {
+      const res = await saveReguler2LisanScoreToServer({
+        bina: selectedBina,
+        mode: activeMode,
+        score: Math.round(parsed),
         note: noteInput.trim(),
         itemLabel: activeItemSummary,
-        updatedAt: new Date().toLocaleTimeString('id-ID', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      },
-    };
-    setLisanScores(updated);
-    saveLisanScores(updated);
-    window.dispatchEvent(new Event('reguler2-scores-updated'));
-    setScoreSavedToast(true);
-    window.setTimeout(() => setScoreSavedToast(false), 2500);
+      });
+      setLisanScores((prev) => ({
+        ...prev,
+        [res.scoreKey]: res.entry,
+      }));
+      window.dispatchEvent(new Event('reguler2-scores-updated'));
+      setScoreSavedToast(true);
+      window.setTimeout(() => setScoreSavedToast(false), 2500);
+    } catch (err) {
+      setScoreSyncError(
+        err instanceof Error ? err.message : 'Gagal menyimpan nilai lisan ke server.'
+      );
+    }
   };
 
-  const handleClearModeScore = () => {
-    const updated: LisanScoreMap = { ...lisanScores };
-    delete updated[scoreKey];
-    setLisanScores(updated);
-    setScoreInput('');
-    setNoteInput('');
-    saveLisanScores(updated);
-    window.dispatchEvent(new Event('reguler2-scores-updated'));
+  const handleClearModeScore = async () => {
+    setScoreSyncError(null);
+    try {
+      await deleteReguler2LisanScoreFromServer({
+        bina: selectedBina,
+        mode: activeMode,
+      });
+      setLisanScores((prev) => {
+        const updated: LisanScoreMap = { ...prev };
+        delete updated[scoreKey];
+        return updated;
+      });
+      setScoreInput('');
+      setNoteInput('');
+      window.dispatchEvent(new Event('reguler2-scores-updated'));
+    } catch (err) {
+      setScoreSyncError(
+        err instanceof Error ? err.message : 'Gagal menghapus nilai lisan di server.'
+      );
+    }
   };
 
   const lisanSummary = useMemo(() => {
@@ -2099,10 +2141,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </span>
                 {activeScoreEntry && (
                   <span className="text-[11px] text-slate-500">
-                    Terakhir disimpan pukul {activeScoreEntry.updatedAt}
+                    Tersimpan di server pukul {activeScoreEntry.updatedAt}
                   </span>
                 )}
               </div>
+              {scoreSyncError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+                  {scoreSyncError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                 <div className="sm:col-span-3">
                   <input

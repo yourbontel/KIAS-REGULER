@@ -11,6 +11,7 @@ import {
   normalizeAdminScope,
   normalizeDatabaseUrl,
   resolveAdminActor,
+  resolveStudentActor,
   setSessionCookie,
   signAdminSession,
   signStudentSession,
@@ -168,6 +169,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     try {
       await ensureTable(db);
+      if (req.query.action === 'me') {
+        const adminActor = await resolveAdminActor(req, db);
+        if (adminActor) {
+          return res.status(200).json({
+            authenticated: true,
+            role: 'superadmin',
+            admin: {
+              username: adminActor.username,
+              displayName: adminActor.displayName,
+              scope: adminActor.scope,
+            },
+          });
+        }
+        const studentActor = await resolveStudentActor(req, db);
+        if (studentActor) {
+          return res.status(200).json({
+            authenticated: true,
+            role: 'student',
+            studentId: studentActor.studentId,
+          });
+        }
+        return res.status(200).json({ authenticated: false });
+      }
       if (req.query.action === 'login' || req.query.action === 'status') {
         if (!checkRateLimit(req, 'student-status', 60, 60 * 1000)) {
           return res.status(429).json({ error: 'Terlalu banyak permintaan. Tunggu sebentar.' });
