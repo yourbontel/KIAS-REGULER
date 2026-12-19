@@ -102,6 +102,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const scopeCounts = useMemo(
     () => ({
       shahih: getReguler2Bab1ExamQuestions('shahih', 'all').length,
+      mudhaaf: getReguler2Bab1ExamQuestions('mudhaaf', 'all').length,
+      ajwaf_wawi: getReguler2Bab1ExamQuestions('ajwaf_wawi', 'all').length,
+      naqish_wawi: getReguler2Bab1ExamQuestions('naqish_wawi', 'all').length,
       all: getReguler2Bab1ExamQuestions('all', 'all').length,
     }),
     []
@@ -355,39 +358,69 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
 
           {/* Scope & Format Picker */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-            {/* Scope: Start with Shahih or All 4 Bina' */}
+            {/* Scope: Individual Bina' or All 4 Bina' */}
             <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
               <div className="text-xs font-bold text-slate-800">
                 1. Pilih Cakupan Bina&apos;
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setScope('shahih')}
-                  className={`rounded-lg border p-3 text-left transition-all ${
-                    scope === 'shahih'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold">Mulai Fi&apos;il Shahih</span>
-                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200">
-                      {scopeCounts.shahih} Soal
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
-                    Variasi 7 fi&apos;il:{' '}
-                    <span className="font-arabic text-sm text-slate-800">
-                      نَصَرَ · قَتَلَ · رَزَقَ · كَتَبَ · دَخَلَ · خَرَجَ · دَرَسَ
-                    </span>
-                  </div>
-                </button>
+                {(
+                  [
+                    {
+                      id: 'shahih' as Reguler2ExamScope,
+                      title: "Fi'il Shahih",
+                      count: scopeCounts.shahih,
+                      verbs: 'نَصَرَ · قَتَلَ · رَزَقَ · كَتَبَ · دَخَلَ · خَرَجَ · دَرَسَ',
+                    },
+                    {
+                      id: 'mudhaaf' as Reguler2ExamScope,
+                      title: "Fi'il Mudha'af",
+                      count: scopeCounts.mudhaaf,
+                      verbs: 'مَدَّ · رَدَّ · دَقَّ · تَبَّ · جَرَّ · دَلَّ · مَرَّ',
+                    },
+                    {
+                      id: 'ajwaf_wawi' as Reguler2ExamScope,
+                      title: 'Ajwaf Wawi',
+                      count: scopeCounts.ajwaf_wawi,
+                      verbs: 'صَانَ · قَالَ · صَامَ · تَابَ · زَارَ · عَادَ',
+                    },
+                    {
+                      id: 'naqish_wawi' as Reguler2ExamScope,
+                      title: 'Naqish Wawi',
+                      count: scopeCounts.naqish_wawi,
+                      verbs: 'غَزَا · دَعَا · تَلَا · رَجَا · نَجَا',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const active = scope === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setScope(item.id)}
+                      className={`rounded-lg border p-3 text-left transition-all ${
+                        active
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold">{item.title}</span>
+                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
+                          {item.count} Soal
+                        </span>
+                      </div>
+                      <div className="font-arabic text-sm text-slate-800 mt-1 leading-relaxed">
+                        {item.verbs}
+                      </div>
+                    </button>
+                  );
+                })}
 
                 <button
                   type="button"
                   onClick={() => setScope('all')}
-                  className={`rounded-lg border p-3 text-left transition-all ${
+                  className={`sm:col-span-2 rounded-lg border p-3 text-left transition-all ${
                     scope === 'all'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
                       : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
@@ -395,12 +428,13 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
-                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200">
+                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
                       {scopeCounts.all} Soal
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-1">
-                    Shahih, Mudha&apos;af, Ajwaf Wawi &amp; Naqish Wawi (18 fi&apos;il)
+                    Gabungan lengkap Shahih, Mudha&apos;af, Ajwaf Wawi &amp; Naqish Wawi (termasuk
+                    4 soal Matching lintas bina&apos;)
                   </div>
                 </button>
               </div>
