@@ -82,7 +82,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   onOpenLisan,
 }) => {
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
-  const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat | 'all'>('all');
+  const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
 
   // Active exam state
@@ -118,7 +118,6 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const formatCounts = useMemo(() => {
     const allInScope = getReguler2Bab1ExamQuestions(scope, 'all');
     return {
-      all: allInScope.length,
       mcq: allInScope.filter((q) => q.format === 'mcq').length,
       assemble: allInScope.filter((q) => q.format === 'assemble').length,
       matching: allInScope.filter((q) => q.format === 'matching').length,
@@ -296,10 +295,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
-                Campuran <strong>Pilihan Ganda</strong> (analisis shighat &amp; alasan i&apos;lal),{' '}
-                <strong>Rakit Kata</strong>, <strong>Matching Bina&apos;</strong>, dan{' '}
-                <strong>Tap-the-Word</strong>. Dinilai otomatis dengan pembahasan lengkap
-                berdasarkan tabel Kitab Halaman 12–13.
+                Kerjakan satu per satu per format: <strong>Pilihan Ganda</strong> (analisis shighat
+                &amp; alasan i&apos;lal), <strong>Rakit Kata</strong>,{' '}
+                <strong>Matching Bina&apos;</strong>, dan <strong>Tap-the-Word</strong>. Dinilai
+                otomatis dengan pembahasan lengkap berdasarkan tabel Kitab Halaman 12–13.
               </p>
             </div>
 
@@ -440,15 +439,14 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </div>
             </div>
 
-            {/* Format Filter */}
+            {/* Format Filter — 1 format per session */}
             <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
               <div className="text-xs font-bold text-slate-800">
-                2. Pilih Format Soal
+                2. Pilih Format Soal (Kerjakan Satu per Satu)
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(
                   [
-                    { id: 'all', label: `Campuran Lengkap (${formatCounts.all})` },
                     { id: 'mcq', label: `Pilihan Ganda (${formatCounts.mcq})` },
                     { id: 'assemble', label: `Rakit Kata (${formatCounts.assemble})` },
                     { id: 'matching', label: `Matching Bina' (${formatCounts.matching})` },
@@ -461,7 +459,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => setFormatFilter(item.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      className={`px-3 py-2 rounded-lg text-xs font-semibold border text-left transition-colors ${
                         active
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -473,9 +471,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 })}
               </div>
               <p className="text-[11px] text-slate-500">
-                {formatFilter === 'all'
-                  ? 'Menggabungkan keempat format interaktif dalam satu paket ujian otomatis.'
-                  : REGULER2_EXAM_FORMAT_META[formatFilter].description}
+                {REGULER2_EXAM_FORMAT_META[formatFilter].description}
               </p>
             </div>
           </div>
