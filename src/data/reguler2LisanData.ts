@@ -69,7 +69,7 @@ export const REGULER2_BAB1_WAZAN: Reguler2IstilahiRow = {
   mashdar: 'فَعْلًا',
   isimFail: 'فَاعِلٌ',
   isimMaful: 'مَفْعُوْلٌ',
-  fiilAmr: 'أُفْعُلْ',
+  fiilAmr: 'اُفْعُلْ',
   fiilNahyi: 'لَا تَفْعُلْ',
   isimZamanMakanMim: 'مَفْعَلٌ',
   isimAlat: 'مِفْعَلٌ',
@@ -86,7 +86,7 @@ export const REGULER2_BAB1_ENTRIES: Reguler2IstilahiRow[] = [
     mashdar: 'نَصْرًا',
     isimFail: 'نَاصِرٌ',
     isimMaful: 'مَنْصُوْرٌ',
-    fiilAmr: 'أُنْصُرْ',
+    fiilAmr: 'اُنْصُرْ',
     fiilNahyi: 'لَا تَنْصُرْ',
     isimZamanMakanMim: 'مَنْصَرٌ',
     isimAlat: 'مِنْصَرٌ',
@@ -134,12 +134,12 @@ export const REGULER2_BAB1_ENTRIES: Reguler2IstilahiRow[] = [
     mashdar: 'غَزْوًا',
     isimFail: 'غَازٍ',
     isimMaful: 'مَغْزُوٌّ',
-    fiilAmr: 'أُغْزُ',
+    fiilAmr: 'اُغْزُ',
     fiilNahyi: 'لَا تَغْزُ',
     isimZamanMakanMim: 'مَغْزًى',
     isimAlat: 'مِغْزًى',
     catatanIlaal:
-      "Akar غ-ز-و: Isim Fa'il menjadi isim manqush (غَازٍ), Isim Maf'ul bertasydid (مَغْزُوٌّ), dan huruf wawu gugur di Amr/Nahyi (أُغْزُ · لَا تَغْزُ). Contoh lain: دَعَا، بَدَا، تَلَا، رَجَا.",
+      "Akar غ-ز-و: Isim Fa'il menjadi isim manqush (غَازٍ), Isim Maf'ul bertasydid (مَغْزُوٌّ), dan huruf wawu gugur di Amr/Nahyi (اُغْزُ · لَا تَغْزُ). Contoh lain: دَعَا، بَدَا، تَلَا، رَجَا.",
   },
 ];
 
@@ -490,7 +490,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Hal. 12–13)',
     promptItems: ['نَصَرَ', 'يَنْصُرُ', 'نَصْرًا', 'نَاصِرٌ'],
     promptLatin: 'Nashara · yanshuru · nashran · nāshirun',
-    expectedReply: ['مَنْصُوْرٌ', 'أُنْصُرْ', 'لَا تَنْصُرْ', 'مَنْصَرٌ', 'مِنْصَرٌ'],
+    expectedReply: ['مَنْصُوْرٌ', 'اُنْصُرْ', 'لَا تَنْصُرْ', 'مَنْصَرٌ', 'مِنْصَرٌ'],
     replySeconds: 12,
   },
   {
@@ -500,7 +500,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['قَتَلَ', 'يَقْتُلُ', 'قَتْلًا', 'قَاتِلٌ'],
     promptLatin: 'Qatala · yaqtulu · qatlan · qātilun',
-    expectedReply: ['مَقْتُوْلٌ', 'أُقْتُلْ', 'لَا تَقْتُلْ', 'مَقْتَلٌ', 'مِقْتَلٌ'],
+    expectedReply: ['مَقْتُوْلٌ', 'اُقْتُلْ', 'لَا تَقْتُلْ', 'مَقْتَلٌ', 'مِقْتَلٌ'],
     replySeconds: 12,
   },
   {
@@ -510,7 +510,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['رَزَقَ', 'يَرْزُقُ', 'رَزْقًا', 'رَازِقٌ'],
     promptLatin: 'Razaqa · yarzuqu · razqan · rāziqun',
-    expectedReply: ['مَرْزُوْقٌ', 'أُرْزُقْ', 'لَا تَرْزُقْ', 'مَرْزَقٌ', 'مِرْزَقٌ'],
+    expectedReply: ['مَرْزُوْقٌ', 'اُرْزُقْ', 'لَا تَرْزُقْ', 'مَرْزَقٌ', 'مِرْزَقٌ'],
     replySeconds: 12,
   },
   {
@@ -520,7 +520,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['كَتَبَ', 'يَكْتُبُ', 'كَتْبًا', 'كَاتِبٌ'],
     promptLatin: 'Kataba · yaktubu · katban · kātibun',
-    expectedReply: ['مَكْتُوْبٌ', 'أُكْتُبْ', 'لَا تَكْتُبْ', 'مَكْتَبٌ', 'مِكْتَبٌ'],
+    expectedReply: ['مَكْتُوْبٌ', 'اُكْتُبْ', 'لَا تَكْتُبْ', 'مَكْتَبٌ', 'مِكْتَبٌ'],
     replySeconds: 12,
   },
   {
@@ -530,7 +530,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['دَخَلَ', 'يَدْخُلُ', 'دُخُوْلًا', 'دَاخِلٌ'],
     promptLatin: 'Dakhala · yadkhulu · dukhūlan · dākhilun',
-    expectedReply: ['مَدْخُوْلٌ', 'أُدْخُلْ', 'لَا تَدْخُلْ', 'مَدْخَلٌ', 'مِدْخَلٌ'],
+    expectedReply: ['مَدْخُوْلٌ', 'اُدْخُلْ', 'لَا تَدْخُلْ', 'مَدْخَلٌ', 'مِدْخَلٌ'],
     replySeconds: 12,
   },
   {
@@ -640,7 +640,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'ناقص واوي (Hal. 12–13)',
     promptItems: ['غَزَا', 'يَغْزُوْ', 'غَزْوًا', 'غَازٍ'],
     promptLatin: 'Ghazā · yaghzū · ghazwan · ghāzin',
-    expectedReply: ['مَغْزُوٌّ', 'أُغْزُ', 'لَا تَغْزُ', 'مَغْزًى', 'مِغْزًى'],
+    expectedReply: ['مَغْزُوٌّ', 'اُغْزُ', 'لَا تَغْزُ', 'مَغْزًى', 'مِغْزًى'],
     replySeconds: 12,
   },
   {
@@ -650,7 +650,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     promptItems: ['دَعَا', 'يَدْعُوْ', 'دَعْوًا', 'دَاعٍ'],
     promptLatin: "Da'ā · yad'ū · da'wan · dā'in",
-    expectedReply: ['مَدْعُوٌّ', 'أُدْعُ', 'لَا تَدْعُ', 'مَدْعًى', 'مِدْعًى'],
+    expectedReply: ['مَدْعُوٌّ', 'اُدْعُ', 'لَا تَدْعُ', 'مَدْعًى', 'مِدْعًى'],
     replySeconds: 12,
   },
   {
@@ -660,7 +660,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     promptItems: ['تَلَا', 'يَتْلُوْ', 'تِلَاوَةً', 'تَالٍ'],
     promptLatin: 'Talā · yatlū · tilāwatan · tālin',
-    expectedReply: ['مَتْلُوٌّ', 'أُتْلُ', 'لَا تَتْلُ', 'مَتْلًى', 'مِتْلًى'],
+    expectedReply: ['مَتْلُوٌّ', 'اُتْلُ', 'لَا تَتْلُ', 'مَتْلًى', 'مِتْلًى'],
     replySeconds: 12,
   },
   {
@@ -670,7 +670,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     promptItems: ['رَجَا', 'يَرْجُوْ', 'رَجْوًا', 'رَاجٍ'],
     promptLatin: 'Rajā · yarjū · rajwan · rājin',
-    expectedReply: ['مَرْجُوٌّ', 'أُرْجُ', 'لَا تَرْجُ', 'مَرْجًى', 'مِرْجًى'],
+    expectedReply: ['مَرْجُوٌّ', 'اُرْجُ', 'لَا تَرْجُ', 'مَرْجًى', 'مِرْجًى'],
     replySeconds: 12,
   },
   {
@@ -680,7 +680,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     promptItems: ['نَجَا', 'يَنْجُوْ', 'نَجْوًا', 'نَاجٍ'],
     promptLatin: 'Najā · yanjū · najwan · nājin',
-    expectedReply: ['مَنْجُوٌّ', 'أُنْجُ', 'لَا تَنْجُ', 'مَنْجًى', 'مِنْجًى'],
+    expectedReply: ['مَنْجُوٌّ', 'اُنْجُ', 'لَا تَنْجُ', 'مَنْجًى', 'مِنْجًى'],
     replySeconds: 12,
   },
 ];
@@ -703,14 +703,14 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     unvoweled:
       'نصر المؤمن أخاه المظلوم، والله ينصر كل ناصر للحق، يا أخي أنصر المظلوم ولا تنصر الظالم، فإن الحق منصور دائما.',
     voweled:
-      'نَصَرَ الْمُؤْمِنُ أَخَاهُ الْمَظْلُومَ، وَاللَّهُ يَنْصُرُ كُلَّ نَاصِرٍ لِلْحَقِّ، يَا أَخِي أُنْصُرِ الْمَظْلُومَ وَلَا تَنْصُرِ الظَّالِمَ، فَإِنَّ الْحَقَّ مَنْصُوْرٌ دَائِمًا.',
+      'نَصَرَ الْمُؤْمِنُ أَخَاهُ الْمَظْلُومَ، وَاللَّهُ يَنْصُرُ كُلَّ نَاصِرٍ لِلْحَقِّ، يَا أَخِي اُنْصُرِ الْمَظْلُومَ وَلَا تَنْصُرِ الظَّالِمَ، فَإِنَّ الْحَقَّ مَنْصُوْرٌ دَائِمًا.',
     artiId:
       'Seorang mukmin menolong saudaranya yang terzalimi, dan Allah menolong setiap penolong kebenaran. Wahai saudaraku, tolonglah yang terzalimi dan jangan menolong orang zalim, karena kebenaran senantiasa tertolong.',
     highlights: [
       { word: 'نَصَرَ', shighat: "Fi'il Madhi", bina: 'Shahih' },
       { word: 'يَنْصُرُ', shighat: "Fi'il Mudhari'", bina: 'Shahih' },
       { word: 'نَاصِرٍ', shighat: "Isim Fa'il", bina: 'Shahih' },
-      { word: 'أُنْصُرْ', shighat: "Fi'il Amr", bina: 'Shahih' },
+      { word: 'اُنْصُرْ', shighat: "Fi'il Amr", bina: 'Shahih' },
       { word: 'لَا تَنْصُرْ', shighat: "Fi'il Nahyi", bina: 'Shahih' },
       { word: 'مَنْصُوْرٌ', shighat: "Isim Maf'ul", bina: 'Shahih' },
     ],
@@ -722,14 +722,14 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     unvoweled:
       'دخل الطالب الفصل ودرس العلم بجد، ثم كتب الدرس في الدفتر، يا بني أكتب الفائدة ولا تخرج قبل انتهاء الدرس، فإن العلم مكتوب ومدروس.',
     voweled:
-      'دَخَلَ الطَّالِبُ الْفَصْلَ وَدَرَسَ الْعِلْمَ بِجِدٍّ، ثُمَّ كَتَبَ الدَّرْسَ فِي الدَّفْتَرِ، يَا بُنَيَّ أُكْتُبِ الْفَائِدَةَ وَلَا تَخْرُجْ قَبْلَ انْتِهَاءِ الدَّرْسِ، فَإِنَّ الْعِلْمَ مَكْتُوْبٌ وَمَدْرُوْسٌ.',
+      'دَخَلَ الطَّالِبُ الْفَصْلَ وَدَرَسَ الْعِلْمَ بِجِدٍّ، ثُمَّ كَتَبَ الدَّرْسَ فِي الدَّفْتَرِ، يَا بُنَيَّ اُكْتُبِ الْفَائِدَةَ وَلَا تَخْرُجْ قَبْلَ انْتِهَاءِ الدَّرْسِ، فَإِنَّ الْعِلْمَ مَكْتُوْبٌ وَمَدْرُوْسٌ.',
     artiId:
       'Santri itu masuk kelas dan mempelajari ilmu dengan sungguh-sungguh, lalu menulis pelajaran di buku catatan. Wahai anakku, tulislah faedah dan jangan keluar sebelum pelajaran selesai, karena ilmu itu tertulis dan dipelajari.',
     highlights: [
       { word: 'دَخَلَ', shighat: "Fi'il Madhi", bina: 'Shahih' },
       { word: 'دَرَسَ', shighat: "Fi'il Madhi", bina: 'Shahih' },
       { word: 'كَتَبَ', shighat: "Fi'il Madhi", bina: 'Shahih' },
-      { word: 'أُكْتُبْ', shighat: "Fi'il Amr", bina: 'Shahih' },
+      { word: 'اُكْتُبْ', shighat: "Fi'il Amr", bina: 'Shahih' },
       { word: 'لَا تَخْرُجْ', shighat: "Fi'il Nahyi", bina: 'Shahih' },
       { word: 'مَكْتُوْبٌ', shighat: "Isim Maf'ul", bina: 'Shahih' },
     ],
@@ -832,13 +832,13 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     unvoweled:
       'دعا العبد ربه وتلا القرآن في الفجر، وهو راج رحمة الله، يا أخي أدع الله بإخلاص وأتل كتابه ولا ترج غير الله.',
     voweled:
-      'دَعَا الْعَبْدُ رَبَّهُ وَتَلَا الْقُرْآنَ فِي الْفَجْرِ، وَهُوَ رَاجٍ رَحْمَةَ اللَّهِ، يَا أَخِي أُدْعُ اللَّهَ بِإِخْلَاصٍ وَأُتْلُ كِتَابَهُ وَلَا تَرْجُ غَيْرَ اللَّهِ.',
+      'دَعَا الْعَبْدُ رَبَّهُ وَتَلَا الْقُرْآنَ فِي الْفَجْرِ، وَهُوَ رَاجٍ رَحْمَةَ اللَّهِ، يَا أَخِي اُدْعُ اللَّهَ بِإِخْلَاصٍ وَاتْلُ كِتَابَهُ وَلَا تَرْجُ غَيْرَ اللَّهِ.',
     artiId:
       'Seorang hamba berdoa kepada Rabb-nya dan membaca Al-Qur\'an di waktu fajar sambil mengharap rahmat Allah. Wahai saudaraku, berdoalah kepada Allah dengan ikhlas, bacalah kitab-Nya, dan jangan berharap kepada selain Allah.',
     highlights: [
       { word: 'دَعَا / تَلَا', shighat: "Fi'il Madhi", bina: 'Naqish Wawi' },
       { word: 'رَاجٍ', shighat: "Isim Fa'il (manqush)", bina: 'Naqish Wawi' },
-      { word: 'أُدْعُ / أُتْلُ', shighat: "Fi'il Amr (wawu gugur)", bina: 'Naqish Wawi' },
+      { word: 'اُدْعُ / اُتْلُ', shighat: "Fi'il Amr (wawu gugur)", bina: 'Naqish Wawi' },
       { word: 'لَا تَرْجُ', shighat: "Fi'il Nahyi (wawu gugur)", bina: 'Naqish Wawi' },
     ],
   },
@@ -849,14 +849,14 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     unvoweled:
       'علا شأن الصادق ونجا من الخسارة، والمسلم داع إلى الخير ورجاؤه مرجو عند ربه، يا بني أنج بصدقك ولا تغز أخاك بالظلم.',
     voweled:
-      'عَلَا شَأْنُ الصَّادِقِ وَنَجَا مِنَ الْخَسَارَةِ، وَالْمُسْلِمُ دَاعٍ إِلَى الْخَيْرِ وَرَجَاؤُهُ مَرْجُوٌّ عِنْدَ رَبِّهِ، يَا بُنَيَّ أُنْجُ بِصِدْقِكَ وَلَا تَغْزُ أَخَاكَ بِالظُّلْمِ.',
+      'عَلَا شَأْنُ الصَّادِقِ وَنَجَا مِنَ الْخَسَارَةِ، وَالْمُسْلِمُ دَاعٍ إِلَى الْخَيْرِ وَرَجَاؤُهُ مَرْجُوٌّ عِنْدَ رَبِّهِ، يَا بُنَيَّ اُنْجُ بِصِدْقِكَ وَلَا تَغْزُ أَخَاكَ بِالظُّلْمِ.',
     artiId:
       'Kedudukan orang jujur itu tinggi dan ia selamat dari kerugian. Seorang muslim adalah penyeru kebaikan dan harapannya dinantikan di sisi Rabb-nya. Wahai anakku, selamatkan dirimu dengan kejujuranmu dan jangan serang saudaramu dengan kezaliman.',
     highlights: [
       { word: 'عَلَا / نَجَا', shighat: "Fi'il Madhi", bina: 'Naqish Wawi' },
       { word: 'دَاعٍ', shighat: "Isim Fa'il (manqush)", bina: 'Naqish Wawi' },
       { word: 'مَرْجُوٌّ', shighat: "Isim Maf'ul (tasydid)", bina: 'Naqish Wawi' },
-      { word: 'أُنْجُ', shighat: "Fi'il Amr (wawu gugur)", bina: 'Naqish Wawi' },
+      { word: 'اُنْجُ', shighat: "Fi'il Amr (wawu gugur)", bina: 'Naqish Wawi' },
       { word: 'لَا تَغْزُ', shighat: "Fi'il Nahyi (wawu gugur)", bina: 'Naqish Wawi' },
     ],
   },
@@ -867,14 +867,14 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     unvoweled:
       'يا طالب العلم، أدرس بجد وأكتب الفائدة، ورد الأمانة، وقل الحق، وأدع الله بالثبات، فإن الصادق منصور ومصون عند ربه.',
     voweled:
-      'يَا طَالِبَ الْعِلْمِ، أُدْرُسْ بِجِدٍّ وَأُكْتُبِ الْفَائِدَةَ، وَرُدَّ الْأَمَانَةَ، وَقُلِ الْحَقَّ، وَأُدْعُ اللَّهَ بِالثَّبَاتِ، فَإِنَّ الصَّادِقَ مَنْصُوْرٌ وَمَصُوْنٌ عِنْدَ رَبِّهِ.',
+      'يَا طَالِبَ الْعِلْمِ، اُدْرُسْ بِجِدٍّ وَاكْتُبِ الْفَائِدَةَ، وَرُدَّ الْأَمَانَةَ، وَقُلِ الْحَقَّ، وَادْعُ اللَّهَ بِالثَّبَاتِ، فَإِنَّ الصَّادِقَ مَنْصُوْرٌ وَمَصُوْنٌ عِنْدَ رَبِّهِ.',
     artiId:
       'Wahai penuntut ilmu, belajarlah dengan sungguh-sungguh, tulislah faedah, kembalikan amanah, katakan kebenaran, dan berdoalah kepada Allah memohon keteguhan, karena orang jujur tertolong dan terjaga di sisi Rabb-nya.',
     highlights: [
-      { word: 'أُدْرُسْ / أُكْتُبْ', shighat: "Fi'il Amr", bina: 'Shahih' },
+      { word: 'اُدْرُسْ / اُكْتُبْ', shighat: "Fi'il Amr", bina: 'Shahih' },
       { word: 'رُدَّ', shighat: "Fi'il Amr", bina: "Mudha'af" },
       { word: 'قُلْ', shighat: "Fi'il Amr", bina: 'Ajwaf Wawi' },
-      { word: 'أُدْعُ', shighat: "Fi'il Amr", bina: 'Naqish Wawi' },
+      { word: 'اُدْعُ', shighat: "Fi'il Amr", bina: 'Naqish Wawi' },
       { word: 'مَنْصُوْرٌ', shighat: "Isim Maf'ul", bina: 'Shahih' },
       { word: 'مَصُوْنٌ', shighat: "Isim Maf'ul", bina: 'Ajwaf Wawi' },
     ],
@@ -1283,14 +1283,14 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaId: 'naqish_wawi',
     label: "Naqish Wawi 1 · Berdoa Setelah Shalat (دَعَا)",
     binaLabel: 'ناقص واوي (Hal. 12–13)',
-    spokenSentence: 'يَا أَخِي، أُدْعُوْ رَبَّكَ بَعْدَ الصَّلَاةِ، فَالْمُسْلِمُ دَاعِوٌ إِلَى الْخَيْرِ.',
+    spokenSentence: 'يَا أَخِي، اُدْعُوْ رَبَّكَ بَعْدَ الصَّلَاةِ، فَالْمُسْلِمُ دَاعِوٌ إِلَى الْخَيْرِ.',
     spokenLatin: 'Yā akhī, ud‘ū rabbaka ba‘dash-shalāti, fal-muslimu dā‘iwun ilal-khair.',
     correctSentence: 'يَا أَخِي، اُدْعُ رَبَّكَ بَعْدَ الصَّلَاةِ، فَالْمُسْلِمُ دَاعٍ إِلَى الْخَيْرِ.',
     artiId: 'Wahai saudaraku, berdoalah kepada Rabb-mu setelah shalat, karena seorang muslim adalah penyeru kepada kebaikan.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
-        wrongWord: 'أُدْعُوْ',
+        wrongWord: 'اُدْعُوْ',
         correctWord: 'اُدْعُ',
         reasonId: "Fi'il Amr naqish memakai hamzah washal dan mabni dengan membuang huruf illat wawu.",
       },
@@ -1308,14 +1308,14 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaId: 'naqish_wawi',
     label: "Naqish Wawi 2 · Membaca Al-Qur'an Pagi (تَلَا)",
     binaLabel: 'ناقص واوي (Variasi Kitab)',
-    spokenSentence: 'أُتْلُوْ الْقُرْآنَ كُلَّ صَبَاحٍ وَلَا تَتْلُوْ بِسُرْعَةٍ شَدِيدَةٍ.',
+    spokenSentence: 'اُتْلُوْ الْقُرْآنَ كُلَّ صَبَاحٍ وَلَا تَتْلُوْ بِسُرْعَةٍ شَدِيدَةٍ.',
     spokenLatin: 'Utlūl-Qur-āna kulla shabāḥin wa lā tatlū bisur‘atin syadīdah.',
     correctSentence: 'اُتْلُ الْقُرْآنَ كُلَّ صَبَاحٍ وَلَا تَتْلُ بِسُرْعَةٍ شَدِيدَةٍ.',
     artiId: "Bacalah Al-Qur'an setiap pagi dan jangan membacanya dengan terlalu tergesa-gesa.",
     errors: [
       {
         shighatLabel: "Fi'il Amr",
-        wrongWord: 'أُتْلُوْ',
+        wrongWord: 'اُتْلُوْ',
         correctWord: 'اُتْلُ',
         reasonId: "Fi'il Amr naqish memakai hamzah washal dan mabni dengan membuang huruf illat wawu.",
       },
@@ -1358,7 +1358,7 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     binaId: 'naqish_wawi',
     label: 'Naqish Wawi 4 · Selamat dari Kerugian (نَجَا)',
     binaLabel: 'ناقص واوي (Variasi Kitab)',
-    spokenSentence: 'الصَّادِقُ نَاجِوٌ مِنَ الْخَسَارَةِ، يَا بُنَيَّ أُنْجُوْ بِنَفْسِكَ بِالصِّدْقِ.',
+    spokenSentence: 'الصَّادِقُ نَاجِوٌ مِنَ الْخَسَارَةِ، يَا بُنَيَّ اُنْجُوْ بِنَفْسِكَ بِالصِّدْقِ.',
     spokenLatin: 'Ash-shādiqu nājiwun minal-khasārati, yā bunayya unjū binafsika bish-shidq.',
     correctSentence: 'الصَّادِقُ نَاجٍ مِنَ الْخَسَارَةِ، يَا بُنَيَّ اُنْجُ بِنَفْسِكَ بِالصِّدْقِ.',
     artiId: 'Orang jujur selamat dari kerugian; wahai anakku, selamatkanlah dirimu dengan kejujuran.',
@@ -1371,7 +1371,7 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
       },
       {
         shighatLabel: "Fi'il Amr",
-        wrongWord: 'أُنْجُوْ',
+        wrongWord: 'اُنْجُوْ',
         correctWord: 'اُنْجُ',
         reasonId: "Fi'il Amr naqish memakai hamzah washal dan mabni dengan membuang huruf illat wawu.",
       },

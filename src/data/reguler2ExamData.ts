@@ -133,8 +133,8 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     halaman: 'Hal. 12–13',
     shighatTag: 'فعل الأمر',
     prompt:
-      "Pada Fi'il Shahih كَتَبَ - يَكْتُبُ, mengapa hamzah pada Fi'il Amr أُكْتُبْ berharakat dhammah (أُ), bukan kasrah?",
-    arabicCue: 'كَتَبَ ← يَكْتُبُ ← أُكْتُبْ',
+      "Pada Fi'il Shahih كَتَبَ - يَكْتُبُ, mengapa hamzah pada Fi'il Amr اُكْتُبْ berharakat dhammah (اُ), bukan kasrah?",
+    arabicCue: 'كَتَبَ ← يَكْتُبُ ← اُكْتُبْ',
     options: [
       {
         id: 'a',
@@ -155,7 +155,7 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     ],
     correctOptionId: 'a',
     explanation:
-      "Hamzah washal pada Fi'il Amr mengikuti harakat 'ain fi'il di Fi'il Mudhari'. Karena يَكْتُبُ ber-'ain dhammah (Bab 1 فَعَلَ - يَفْعُلُ), maka Fi'il Amr-nya berharakat dhammah: أُكْتُبْ (wazan أُفْعُلْ).",
+      "Hamzah washal pada Fi'il Amr mengikuti harakat 'ain fi'il di Fi'il Mudhari'. Karena يَكْتُبُ ber-'ain dhammah (Bab 1 فَعَلَ - يَفْعُلُ), maka Fi'il Amr-nya berharakat dhammah: اُكْتُبْ (wazan اُفْعُلْ).",
   },
   {
     id: 'r2-b1-mcq-3',
@@ -471,7 +471,7 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       { id: 'a', labelAr: 'يَدُوْرُ · دُرْ   |   يَعُوْدُ · عُدْ', labelText: 'Wawu tampak di Mudhari\', gugur di Amr' },
       { id: 'b', labelAr: 'يَدَارُ · دَارْ   |   يَعَادُ · عَادْ', labelText: 'Alif tetap dipertahankan' },
       { id: 'c', labelAr: 'يَدِيْرُ · دِرْ   |   يَعِيْدُ · عِدْ', labelText: 'Mengikuti pola Ajwaf Ya\'i' },
-      { id: 'd', labelAr: 'يَدُوْرُ · أُدُوْرْ   |   يَعُوْدُ · أُعُوْدْ', labelText: 'Memakai hamzah washal & wawu utuh' },
+      { id: 'd', labelAr: 'يَدُوْرُ · اُدُوْرْ   |   يَعُوْدُ · اُعُوْدْ', labelText: 'Memakai hamzah washal & wawu utuh' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -525,17 +525,17 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     halaman: 'Hal. 13',
     shighatTag: 'الأمر والناهي',
     prompt:
-      "Mengikuti pola غَزَا - يَغْزُوْ (أُغْزُ · لَا تَغْزُ), manakah pasangan Fi'il Amr dan Fi'il Nahyi yang tepat dari Naqish Wawi دَعَا - يَدْعُوْ?",
+      "Mengikuti pola غَزَا - يَغْزُوْ (اُغْزُ · لَا تَغْزُ), manakah pasangan Fi'il Amr dan Fi'il Nahyi yang tepat dari Naqish Wawi دَعَا - يَدْعُوْ?",
     arabicCue: 'دَعَا — يَدْعُوْ (فعل الأمر + الفعل الناهي)',
     options: [
-      { id: 'a', labelAr: 'أُدْعُ  ·  لَا تَدْعُ', labelText: 'Wawu gugur, menyisakan dhammah' },
-      { id: 'b', labelAr: 'أُدْعُوْ  ·  لَا تَدْعُوْ', labelText: 'Wawu tetap ada' },
+      { id: 'a', labelAr: 'اُدْعُ  ·  لَا تَدْعُ', labelText: 'Wawu gugur, menyisakan dhammah' },
+      { id: 'b', labelAr: 'اُدْعُوْ  ·  لَا تَدْعُوْ', labelText: 'Wawu tetap ada' },
       { id: 'c', labelAr: 'دُعْ  ·  لَا تَدُعْ', labelText: 'Tanpa hamzah washal' },
-      { id: 'd', labelAr: 'أُدْعِ  ·  لَا تَدْعِ', labelText: 'Diakhiri kasrah' },
+      { id: 'd', labelAr: 'اُدْعِ  ·  لَا تَدْعِ', labelText: 'Diakhiri kasrah' },
     ],
     correctOptionId: 'a',
     explanation:
-      "Pada Naqish Wawi دَعَا - يَدْعُوْ, tanda mabni Fi'il Amr dan jazm Fi'il Nahyi adalah membuang huruf illat wawu (حذف حرف العلة), menyisakan dhammah pada ع: أُدْعُ dan لَا تَدْعُ.",
+      "Pada Naqish Wawi دَعَا - يَدْعُوْ, tanda mabni Fi'il Amr dan jazm Fi'il Nahyi adalah membuang huruf illat wawu (حذف حرف العلة), menyisakan dhammah pada ع: اُدْعُ dan لَا تَدْعُ.",
   },
   {
     id: 'r2-b1-mcq-naq-2',
@@ -707,7 +707,7 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     wazanCue: 'لَا تَفْعُلْ',
     targetAr: 'لَا تَكْتُبْ',
     correctTiles: ['لَا', 'تَكْتُبْ'],
-    availableTiles: ['تَكْتُبْ', 'أُكْتُبْ', 'لَا', 'يَكْتُبُ', 'لَمْ'],
+    availableTiles: ['تَكْتُبْ', 'اُكْتُبْ', 'لَا', 'يَكْتُبُ', 'لَمْ'],
     joinWithSpace: true,
     explanation:
       "Fi'il Nahyi dari كَتَبَ dibentuk dengan لَا nahiyah + Fi'il Mudhari' majzum: لَا تَكْتُبْ (wazan لَا تَفْعُلْ).",
@@ -735,14 +735,14 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     binaBadge: 'Shahih (خَرَجَ)',
     halaman: 'Hal. 13',
     shighatTag: 'فعل الأمر',
-    prompt: "Rakit bentuk Fi'il Amr dari Fi'il Shahih خَرَجَ sesuai wazan أُفْعُلْ!",
+    prompt: "Rakit bentuk Fi'il Amr dari Fi'il Shahih خَرَجَ sesuai wazan اُفْعُلْ!",
     rootCue: 'خَرَجَ — يَخْرُجُ',
-    wazanCue: 'أُفْعُلْ',
-    targetAr: 'أُخْرُجْ',
-    correctTiles: ['أُ', 'خْ', 'رُ', 'جْ'],
-    availableTiles: ['رُ', 'إِ', 'خْ', 'جْ', 'أُ', 'رَ'],
+    wazanCue: 'اُفْعُلْ',
+    targetAr: 'اُخْرُجْ',
+    correctTiles: ['اُ', 'خْ', 'رُ', 'جْ'],
+    availableTiles: ['رُ', 'اِ', 'خْ', 'جْ', 'اُ', 'رَ'],
     explanation:
-      "Fi'il Amr dari خَرَجَ berhamzah washal dhammah mengikuti 'ain fi'il Mudhari' يَخْرُجُ: أُ + خْ + رُ + جْ = أُخْرُجْ.",
+      "Fi'il Amr dari خَرَجَ berhamzah washal dhammah mengikuti 'ain fi'il Mudhari' يَخْرُجُ: اُ + خْ + رُ + جْ = اُخْرُجْ.",
   },
 
   // =========================================================================
@@ -946,7 +946,7 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     wazanCue: 'لَا تَفْعُلْ',
     targetAr: 'لَا تَغْزُ',
     correctTiles: ['لَا', 'تَغْزُ'],
-    availableTiles: ['تَغْزُوْ', 'أُغْزُ', 'لَا', 'تَغْزُ', 'لَمْ'],
+    availableTiles: ['تَغْزُوْ', 'اُغْزُ', 'لَا', 'تَغْزُ', 'لَمْ'],
     joinWithSpace: true,
     explanation:
       "Pada Fi'il Nahyi Naqish Wawi غَزَا, tanda jazm-nya membuang huruf illat wawu sehingga menjadi لَا تَغْزُ (Hal. 13).",
@@ -1049,16 +1049,16 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     halaman: 'Hal. 13',
     shighatTag: "فعل الأمر (Fi'il Amr)",
     prompt:
-      "Pasangkan 4 Fi'il Amr Shahih (wazan أُفْعُلْ) di kiri dengan Fi'il Madhi-nya di kanan!",
+      "Pasangkan 4 Fi'il Amr Shahih (wazan اُفْعُلْ) di kiri dengan Fi'il Madhi-nya di kanan!",
     pairs: [
-      { id: 'p1', leftAr: 'أُنْصُرْ', rightLabel: 'نَصَرَ — يَنْصُرُ' },
-      { id: 'p2', leftAr: 'أُكْتُبْ', rightLabel: 'كَتَبَ — يَكْتُبُ' },
-      { id: 'p3', leftAr: 'أُدْخُلْ', rightLabel: 'دَخَلَ — يَدْخُلُ' },
-      { id: 'p4', leftAr: 'أُدْرُسْ', rightLabel: 'دَرَسَ — يَدْرُسُ' },
+      { id: 'p1', leftAr: 'اُنْصُرْ', rightLabel: 'نَصَرَ — يَنْصُرُ' },
+      { id: 'p2', leftAr: 'اُكْتُبْ', rightLabel: 'كَتَبَ — يَكْتُبُ' },
+      { id: 'p3', leftAr: 'اُدْخُلْ', rightLabel: 'دَخَلَ — يَدْخُلُ' },
+      { id: 'p4', leftAr: 'اُدْرُسْ', rightLabel: 'دَرَسَ — يَدْرُسُ' },
     ],
     rightOrder: ['p4', 'p1', 'p3', 'p2'],
     explanation:
-      "Keempat Fi'il Shahih Bab 1 ini membentuk Fi'il Amr berwazan أُفْعُلْ: نَصَرَ → أُنْصُرْ, كَتَبَ → أُكْتُبْ, دَخَلَ → أُدْخُلْ, dan دَرَسَ → أُدْرُسْ.",
+      "Keempat Fi'il Shahih Bab 1 ini membentuk Fi'il Amr berwazan اُفْعُلْ: نَصَرَ → اُنْصُرْ, كَتَبَ → اُكْتُبْ, دَخَلَ → اُدْخُلْ, dan دَرَسَ → اُدْرُسْ.",
   },
   {
     id: 'r2-b1-mat-sha-4',
@@ -1348,14 +1348,14 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     prompt:
       "Pasangkan 4 Fi'il Amr Naqish Wawi (wawu akhir gugur) di kiri dengan Fi'il Madhi & Mudhari'-nya di kanan!",
     pairs: [
-      { id: 'p1', leftAr: 'أُغْزُ', rightLabel: 'غَزَا — يَغْزُوْ' },
-      { id: 'p2', leftAr: 'أُدْعُ', rightLabel: 'دَعَا — يَدْعُوْ' },
-      { id: 'p3', leftAr: 'أُتْلُ', rightLabel: 'تَلَا — يَتْلُوْ' },
-      { id: 'p4', leftAr: 'أُرْجُ', rightLabel: 'رَجَا — يَرْجُوْ' },
+      { id: 'p1', leftAr: 'اُغْزُ', rightLabel: 'غَزَا — يَغْزُوْ' },
+      { id: 'p2', leftAr: 'اُدْعُ', rightLabel: 'دَعَا — يَدْعُوْ' },
+      { id: 'p3', leftAr: 'اُتْلُ', rightLabel: 'تَلَا — يَتْلُوْ' },
+      { id: 'p4', leftAr: 'اُرْجُ', rightLabel: 'رَجَا — يَرْجُوْ' },
     ],
     rightOrder: ['p2', 'p4', 'p1', 'p3'],
     explanation:
-      "Fi'il Amr Naqish Wawi Bab 1 membuang huruf illat wawu di akhir dan tetap memakai hamzah washal dhammah: غَزَا → أُغْزُ, دَعَا → أُدْعُ, تَلَا → أُتْلُ, dan رَجَا → أُرْجُ.",
+      "Fi'il Amr Naqish Wawi Bab 1 membuang huruf illat wawu di akhir dan tetap memakai hamzah washal dhammah: غَزَا → اُغْزُ, دَعَا → اُدْعُ, تَلَا → اُتْلُ, dan رَجَا → اُرْجُ.",
   },
   {
     id: 'r2-b1-mat-naq-4',
@@ -1427,14 +1427,14 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     shighatTag: 'الأمر ← الماضي',
     prompt: "Pasangkan 4 bentuk Fi'il Amr Bab 1 di kiri dengan Fi'il Madhi asalnya di kanan!",
     pairs: [
-      { id: 'p1', leftAr: 'أُقْتُلْ', rightLabel: 'قَتَلَ (صحيح)' },
+      { id: 'p1', leftAr: 'اُقْتُلْ', rightLabel: 'قَتَلَ (صحيح)' },
       { id: 'p2', leftAr: 'رُدَّ', rightLabel: 'رَدَّ (مضاعف)' },
       { id: 'p3', leftAr: 'صُمْ', rightLabel: 'صَامَ (أجواف واوي)' },
-      { id: 'p4', leftAr: 'أُتْلُ', rightLabel: 'تَلَا (ناقص واوي)' },
+      { id: 'p4', leftAr: 'اُتْلُ', rightLabel: 'تَلَا (ناقص واوي)' },
     ],
     rightOrder: ['p3', 'p1', 'p4', 'p2'],
     explanation:
-      "Pola Fi'il Amr Bab 1 pada keempat bina': قَتَلَ → أُقْتُلْ, رَدَّ → رُدَّ, صَامَ → صُمْ, dan تَلَا → أُتْلُ.",
+      "Pola Fi'il Amr Bab 1 pada keempat bina': قَتَلَ → اُقْتُلْ, رَدَّ → رُدَّ, صَامَ → صُمْ, dan تَلَا → اُتْلُ.",
   },
   {
     id: 'r2-b1-mat-6',
@@ -1513,10 +1513,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     halaman: 'Hal. 13',
     shighatTag: 'فعل الأمر',
     prompt: "Ketuk kata yang merupakan Fi'il Amr dari دَرَسَ dalam kalimat berikut!",
-    tokens: ['يَا', 'طَالِبُ', 'أُدْرُسْ', 'عِلْمَ', 'الصَّرْفِ', 'بِجِدٍّ'],
+    tokens: ['يَا', 'طَالِبُ', 'اُدْرُسْ', 'عِلْمَ', 'الصَّرْفِ', 'بِجِدٍّ'],
     correctTokenIndex: 2,
     sentenceTranslation: 'Wahai penuntut ilmu, pelajarilah ilmu shorof dengan sungguh-sungguh.',
-    explanation: "Kata أُدْرُسْ adalah Fi'il Amr dari دَرَسَ - يَدْرُسُ mengikuti wazan أُفْعُلْ.",
+    explanation: "Kata اُدْرُسْ adalah Fi'il Amr dari دَرَسَ - يَدْرُسُ mengikuti wazan اُفْعُلْ.",
   },
   {
     id: 'r2-b1-tap-sha-4',
@@ -1706,11 +1706,11 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     halaman: 'Hal. 13',
     shighatTag: 'فعل الأمر',
     prompt: "Ketuk kata yang merupakan Fi'il Amr dari تَلَا dalam kalimat berikut!",
-    tokens: ['يَا', 'بُنَيَّ', 'أُتْلُ', 'القُرْآنَ', 'كُلَّ', 'صَبَاحٍ'],
+    tokens: ['يَا', 'بُنَيَّ', 'اُتْلُ', 'القُرْآنَ', 'كُلَّ', 'صَبَاحٍ'],
     correctTokenIndex: 2,
     sentenceTranslation: "Wahai anakku, bacalah Al-Qur'an setiap pagi.",
     explanation:
-      "أُتْلُ adalah Fi'il Amr dari Naqish Wawi تَلَا - يَتْلُوْ (wawu akhir gugur, sepola dengan أُغْزُ).",
+      "اُتْلُ adalah Fi'il Amr dari Naqish Wawi تَلَا - يَتْلُوْ (wawu akhir gugur, sepola dengan اُغْزُ).",
   },
   {
     id: 'r2-b1-tap-naq-2',

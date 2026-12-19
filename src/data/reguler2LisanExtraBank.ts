@@ -313,7 +313,7 @@ export const EXTRA_SAMBUNG_SUARA_ITEMS: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['خَرَجَ', 'يَخْرُجُ', 'خُرُوْجًا', 'خَارِجٌ'],
     promptLatin: 'Kharaja · yakhruju · khurūjan · khārijun',
-    expectedReply: ['مَخْرُوْجٌ', 'أُخْرُجْ', 'لَا تَخْرُجْ', 'مَخْرَجٌ', 'مِخْرَجٌ'],
+    expectedReply: ['مَخْرُوْجٌ', 'اُخْرُجْ', 'لَا تَخْرُجْ', 'مَخْرَجٌ', 'مِخْرَجٌ'],
     replySeconds: 12,
   },
   {
@@ -323,7 +323,7 @@ export const EXTRA_SAMBUNG_SUARA_ITEMS: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['دَرَسَ', 'يَدْرُسُ', 'دَرْسًا', 'دَارِسٌ'],
     promptLatin: 'Darasa · yadrusu · darsan · dārisun',
-    expectedReply: ['مَدْرُوْسٌ', 'أُدْرُسْ', 'لَا تَدْرُسْ', 'مَدْرَسٌ', 'مِدْرَسٌ'],
+    expectedReply: ['مَدْرُوْسٌ', 'اُدْرُسْ', 'لَا تَدْرُسْ', 'مَدْرَسٌ', 'مِدْرَسٌ'],
     replySeconds: 12,
   },
   {
@@ -333,7 +333,7 @@ export const EXTRA_SAMBUNG_SUARA_ITEMS: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['سَتَرَ', 'يَسْتُرُ', 'سَتْرًا', 'سَاتِرٌ'],
     promptLatin: 'Satara · yasturu · satran · sātirun',
-    expectedReply: ['مَسْتُوْرٌ', 'أُسْتُرْ', 'لَا تَسْتُرْ', 'مَسْتَرٌ', 'مِسْتَرٌ'],
+    expectedReply: ['مَسْتُوْرٌ', 'اُسْتُرْ', 'لَا تَسْتُرْ', 'مَسْتَرٌ', 'مِسْتَرٌ'],
     replySeconds: 12,
   },
   {
@@ -343,7 +343,7 @@ export const EXTRA_SAMBUNG_SUARA_ITEMS: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['كَنَسَ', 'يَكْنُسُ', 'كَنْسًا', 'كَانِسٌ'],
     promptLatin: 'Kanasa · yaknusu · kansan · kānisun',
-    expectedReply: ['مَكْنُوْسٌ', 'أُكْنُسْ', 'لَا تَكْنُسْ', 'مَكْنَسٌ', 'مِكْنَسٌ'],
+    expectedReply: ['مَكْنُوْسٌ', 'اُكْنُسْ', 'لَا تَكْنُسْ', 'مَكْنَسٌ', 'مِكْنَسٌ'],
     replySeconds: 12,
   },
   {
@@ -353,7 +353,7 @@ export const EXTRA_SAMBUNG_SUARA_ITEMS: SambungSuaraItem[] = [
     binaLabel: 'صحيح (Variasi Kitab)',
     promptItems: ['رَقَدَ', 'يَرْقُدُ', 'رُقُوْدًا', 'رَاقِدٌ'],
     promptLatin: 'Raqada · yarqudu · ruqūdan · rāqidun',
-    expectedReply: ['مَرْقُوْدٌ', 'أُرْقُدْ', 'لَا تَرْقُدْ', 'مَرْقَدٌ', 'مِرْقَدٌ'],
+    expectedReply: ['مَرْقُوْدٌ', 'اُرْقُدْ', 'لَا تَرْقُدْ', 'مَرْقَدٌ', 'مِرْقَدٌ'],
     replySeconds: 12,
   },
 
@@ -449,7 +449,7 @@ export const EXTRA_SAMBUNG_SUARA_ITEMS: SambungSuaraItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     promptItems: ['بَدَا', 'يَبْدُوْ', 'بُدُوًّا', 'بَادٍ'],
     promptLatin: 'Badā · yabdū · budūwan · bādin',
-    expectedReply: ['مَبْدُوٌّ', 'أُبْدُ', 'لَا تَبْدُ', 'مَبْدًى', 'مِبْدًى'],
+    expectedReply: ['مَبْدُوٌّ', 'اُبْدُ', 'لَا تَبْدُ', 'مَبْدًى', 'مِبْدًى'],
     replySeconds: 12,
   },
   {
@@ -459,7 +459,7 @@ export const EXTRA_SAMBUNG_SUARA_ITEMS: SambungSuaraItem[] = [
     binaLabel: 'ناقص واوي (Variasi Kitab)',
     promptItems: ['عَلَا', 'يَعْلُوْ', 'عُلُوًّا', 'عَالٍ'],
     promptLatin: '‘Alā · ya‘lū · ‘ulūwan · ‘ālin',
-    expectedReply: ['مَعْلُوٌّ', 'أُعْلُ', 'لَا تَعْلُ', 'مَعْلًى', 'مِعْلًى'],
+    expectedReply: ['مَعْلُوٌّ', 'اُعْلُ', 'لَا تَعْلُ', 'مَعْلًى', 'مِعْلًى'],
     replySeconds: 12,
   },
 ];
@@ -927,14 +927,14 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     binaId: 'naqish_wawi',
     label: 'Naqish Wawi 9 · Harapan Orang Beriman (رَجَا)',
     binaLabel: 'ناقص واوي (Variasi Kitab)',
-    spokenSentence: 'يَا أَخِي، أُرْجُوْ رَحْمَةَ اللَّهِ، فَخَيْرُ اللَّهِ مَرْجِيٌّ دَائِمًا.',
+    spokenSentence: 'يَا أَخِي، اُرْجُوْ رَحْمَةَ اللَّهِ، فَخَيْرُ اللَّهِ مَرْجِيٌّ دَائِمًا.',
     spokenLatin: 'Yā akhī, urjū raḥmatallāhi, fa khairullāhi marjiyyun dā-iman.',
     correctSentence: 'يَا أَخِي، اُرْجُ رَحْمَةَ اللَّهِ، فَخَيْرُ اللَّهِ مَرْجُوٌّ دَائِمًا.',
     artiId: 'Wahai saudaraku, harapkanlah rahmat Allah, karena kebaikan Allah selalu diharapkan.',
     errors: [
       {
         shighatLabel: "Fi'il Amr",
-        wrongWord: 'أُرْجُوْ',
+        wrongWord: 'اُرْجُوْ',
         correctWord: 'اُرْجُ',
         reasonId: "Fi'il Amr naqish memakai hamzah washal dan membuang huruf illat wawu di akhir.",
       },
