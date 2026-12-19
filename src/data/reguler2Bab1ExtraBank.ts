@@ -809,8 +809,18 @@ function buildExtraMcqQuestions(): Reguler2McqQuestion[] {
 
 function buildExtraAssembleQuestions(): Reguler2AssembleQuestion[] {
   const result: Reguler2AssembleQuestion[] = [];
+  // Hindari duplikasi targetAr dengan bank utama sekaligus hadirkan Isim Zaman/Makan & Isim Alat di semua bina'
+  const shighatOverride: Record<string, 'zamanMakan' | 'isimAlat'> = {
+    'sh-qatala': 'zamanMakan',
+    'sh-razaqa': 'isimAlat',
+    'sh-satara': 'isimAlat',
+    'md-khaththa': 'zamanMakan',
+    'aj-shama': 'zamanMakan',
+  };
+
   BAB1_EXTRA_VERBS.forEach((v, idx) => {
     const binaBadge = `${v.binaName} (${v.madhi})`;
+    const override = shighatOverride[v.id];
     const mode = idx % 3;
     let targetAr = v.isimMaful;
     let shighatTag = 'اسم المفعول';
@@ -818,7 +828,19 @@ function buildExtraAssembleQuestions(): Reguler2AssembleQuestion[] {
     let wazanCue = 'مَفْعُوْلٌ';
     let halaman: 'Hal. 12' | 'Hal. 13' = 'Hal. 13';
 
-    if (mode === 1) {
+    if (override === 'zamanMakan') {
+      targetAr = v.zamanMakan;
+      shighatTag = 'الزمان والمكان ومصدر الميم';
+      shighatName = 'Isim Zaman/Makan';
+      wazanCue = 'مَفْعَلٌ';
+      halaman = 'Hal. 13';
+    } else if (override === 'isimAlat') {
+      targetAr = v.isimAlat;
+      shighatTag = 'اسم الآلة';
+      shighatName = 'Isim Alat';
+      wazanCue = 'مِفْعَلٌ';
+      halaman = 'Hal. 13';
+    } else if (mode === 1) {
       targetAr = v.isimFail;
       shighatTag = 'اسم الفاعل';
       shighatName = "Isim Fa'il";
@@ -828,7 +850,7 @@ function buildExtraAssembleQuestions(): Reguler2AssembleQuestion[] {
       targetAr = v.fiilAmr;
       shighatTag = 'فعل الأمر';
       shighatName = "Fi'il Amr";
-      wazanCue = 'أُفْعُلْ';
+      wazanCue = 'اُفْعُلْ';
       halaman = 'Hal. 13';
     }
 
@@ -898,14 +920,14 @@ const EXTRA_TAP_WORD_QUESTIONS: Reguler2TapWordQuestion[] = [
     id: 'r2-b1-xtap-sh-1',
     format: 'tap_word',
     bina: 'shahih',
-    binaBadge: 'Shahih (كَتَبَ)',
+    binaBadge: 'Shahih (كَنَسَ)',
     halaman: 'Hal. 13',
-    shighatTag: 'اسم المفعول',
-    prompt: "Ketuk kata yang merupakan Isim Maf'ul dari كَتَبَ dalam kalimat berikut!",
-    tokens: ['الدَّرْسُ', 'مَكْتُوْبٌ', 'عَلَى', 'السَّبُّورَةِ', 'بِخَطٍّ', 'جَمِيلٍ'],
+    shighatTag: 'اسم الآلة',
+    prompt: 'Ketuk kata yang merupakan Isim Alat dari كَنَسَ dalam kalimat berikut!',
+    tokens: ['هَذَا', 'مِكْنَسٌ', 'جَدِيْدٌ', 'لِتَنْظِيْفِ', 'المَسْجِدِ'],
     correctTokenIndex: 1,
-    sentenceTranslation: 'Pelajaran itu tertulis di papan tulis dengan tulisan yang indah.',
-    explanation: "مَكْتُوْبٌ adalah Isim Maf'ul dari Fi'il Shahih كَتَبَ - يَكْتُبُ (wazan مَفْعُوْلٌ).",
+    sentenceTranslation: 'Ini adalah alat penyapu baru untuk membersihkan masjid.',
+    explanation: 'مِكْنَسٌ adalah Isim Alat dari Fi\'il Shahih كَنَسَ - يَكْنُسُ mengikuti wazan مِفْعَلٌ (mim berharakat kasrah).',
   },
   {
     id: 'r2-b1-xtap-sh-2',
@@ -950,14 +972,14 @@ const EXTRA_TAP_WORD_QUESTIONS: Reguler2TapWordQuestion[] = [
     id: 'r2-b1-xtap-sh-5',
     format: 'tap_word',
     bina: 'shahih',
-    binaBadge: 'Shahih (دَرَسَ)',
+    binaBadge: 'Shahih (خَرَجَ)',
     halaman: 'Hal. 13',
-    shighatTag: 'فعل الأمر',
-    prompt: "Ketuk kata yang merupakan Fi'il Amr dari دَرَسَ dalam kalimat berikut!",
-    tokens: ['يَا', 'طَالِبُ', 'أُدْرُسْ', 'دَرْسَكَ', 'بِجِدٍّ'],
+    shighatTag: 'الزمان والمكان ومصدر الميم',
+    prompt: 'Ketuk kata yang merupakan Isim Zaman/Makan dari خَرَجَ dalam kalimat berikut!',
+    tokens: ['لِكُلِّ', 'مُشْكِلَةٍ', 'مَخْرَجٌ', 'قَرِيْبٌ', 'بِإِذْنِ', 'اللهِ'],
     correctTokenIndex: 2,
-    sentenceTranslation: 'Wahai santri, pelajarilah pelajaranmu dengan sungguh-sungguh.',
-    explanation: "أُدْرُسْ adalah Fi'il Amr dari دَرَسَ - يَدْرُسُ mengikuti wazan أُفْعُلْ.",
+    sentenceTranslation: 'Bagi setiap masalah ada jalan keluar yang dekat dengan izin Allah.',
+    explanation: 'مَخْرَجٌ adalah Isim Makan/Zaman dari خَرَجَ - يَخْرُجُ mengikuti wazan مَفْعَلٌ (mim berharakat fathah).',
   },
 
   // --- MUDHA'AF (+5) ---
@@ -965,14 +987,14 @@ const EXTRA_TAP_WORD_QUESTIONS: Reguler2TapWordQuestion[] = [
     id: 'r2-b1-xtap-md-1',
     format: 'tap_word',
     bina: 'mudhaaf',
-    binaBadge: "Mudha'af (رَدَّ)",
+    binaBadge: "Mudha'af (دَقَّ)",
     halaman: 'Hal. 13',
-    shighatTag: 'فعل الأمر',
-    prompt: "Ketuk kata yang merupakan Fi'il Amr dari رَدَّ dalam kalimat berikut!",
-    tokens: ['يَا', 'بُنَيَّ', 'رُدَّ', 'السَّلَامَ', 'بِأَحْسَنَ', 'مِنْهُ'],
-    correctTokenIndex: 2,
-    sentenceTranslation: 'Wahai anakku, jawablah salam dengan jawaban yang lebih baik.',
-    explanation: "رُدَّ adalah Fi'il Amr dari Mudha'af رَدَّ - يَرُدُّ (idgham sepola dengan مُدَّ).",
+    shighatTag: 'اسم الآلة',
+    prompt: 'Ketuk kata yang merupakan Isim Alat dari دَقَّ dalam kalimat berikut!',
+    tokens: ['هَذَا', 'مِدَقٌّ', 'قَوِيٌّ', 'لِدَقِّ', 'الحَبِّ'],
+    correctTokenIndex: 1,
+    sentenceTranslation: 'Ini adalah alat penumbuk yang kuat untuk menumbuk biji-bijian.',
+    explanation: "مِدَقٌّ adalah Isim Alat dari Mudha'af دَقَّ - يَدُقُّ (wazan مِفْعَلٌ dengan idgham, sepola dengan مِمَدٌّ).",
   },
   {
     id: 'r2-b1-xtap-md-2',
@@ -991,27 +1013,27 @@ const EXTRA_TAP_WORD_QUESTIONS: Reguler2TapWordQuestion[] = [
     id: 'r2-b1-xtap-md-3',
     format: 'tap_word',
     bina: 'mudhaaf',
-    binaBadge: "Mudha'af (دَلَّ)",
-    halaman: 'Hal. 12',
-    shighatTag: 'اسم الفاعل',
-    prompt: "Ketuk kata yang merupakan Isim Fa'il dari دَلَّ dalam kalimat berikut!",
-    tokens: ['المُؤْمِنُ', 'دَالٌّ', 'عَلَى', 'الخَيْرِ', 'لِلنَّاسِ'],
+    binaBadge: "Mudha'af (مَرَّ)",
+    halaman: 'Hal. 13',
+    shighatTag: 'الزمان والمكان ومصدر الميم',
+    prompt: 'Ketuk kata yang merupakan Isim Makan/Zaman dari مَرَّ dalam kalimat berikut!',
+    tokens: ['هَذَا', 'مَمَرٌّ', 'وَاسِعٌ', 'أَمَامَ', 'المَدْرَسَةِ'],
     correctTokenIndex: 1,
-    sentenceTranslation: 'Seorang mukmin adalah penunjuk kebaikan bagi manusia.',
-    explanation: "دَالٌّ adalah Isim Fa'il dari Mudha'af دَلَّ - يَدُلُّ (idgham dua lam sepola dengan مَادٌّ).",
+    sentenceTranslation: 'Ini adalah tempat melintas (lorong) yang luas di depan madrasah.',
+    explanation: "مَمَرٌّ adalah Isim Makan/Zaman dari Mudha'af مَرَّ - يَمُرُّ (wazan مَفْعَلٌ dengan idgham, sepola dengan مَمَدٌّ).",
   },
   {
     id: 'r2-b1-xtap-md-4',
     format: 'tap_word',
     bina: 'mudhaaf',
-    binaBadge: "Mudha'af (خَطَّ)",
+    binaBadge: "Mudha'af (جَرَّ)",
     halaman: 'Hal. 13',
-    shighatTag: 'اسم المفعول',
-    prompt: "Ketuk kata yang merupakan Isim Maf'ul dari خَطَّ dalam kalimat berikut!",
-    tokens: ['هَذَا', 'الكِتَابُ', 'مَخْطُوْطٌ', 'بِخَطٍّ', 'عَرَبِيٍّ'],
+    shighatTag: 'اسم الآلة',
+    prompt: 'Ketuk kata yang merupakan Isim Alat dari جَرَّ dalam kalimat berikut!',
+    tokens: ['فِي', 'الخِزَانَةِ', 'مِجَرٌّ', 'صَغِيْرٌ', 'لِلأَقْلَامِ'],
     correctTokenIndex: 2,
-    sentenceTranslation: 'Kitab ini ditulis tangan dengan khat Arab.',
-    explanation: "مَخْطُوْطٌ adalah Isim Maf'ul dari Mudha'af خَطَّ (idgham terurai sepola dengan مَمْدُوْدٌ).",
+    sentenceTranslation: 'Di dalam lemari ada laci penarik kecil untuk pena-pena.',
+    explanation: "مِجَرٌّ adalah Isim Alat dari Mudha'af جَرَّ - يَجُرُّ (mim kasrah + idgham, sepola dengan مِمَدٌّ).",
   },
   {
     id: 'r2-b1-xtap-md-5',
@@ -1045,40 +1067,40 @@ const EXTRA_TAP_WORD_QUESTIONS: Reguler2TapWordQuestion[] = [
     id: 'r2-b1-xtap-aj-2',
     format: 'tap_word',
     bina: 'ajwaf_wawi',
-    binaBadge: 'Ajwaf Wawi (صَامَ)',
-    halaman: 'Hal. 12',
-    shighatTag: 'اسم الفاعل',
-    prompt: "Ketuk kata yang merupakan Isim Fa'il dari صَامَ dalam kalimat berikut!",
-    tokens: ['المُسْلِمُ', 'صَائِمٌ', 'فِي', 'شَهْرِ', 'رَمَضَانَ'],
-    correctTokenIndex: 1,
-    sentenceTranslation: 'Seorang muslim berpuasa pada bulan Ramadhan.',
-    explanation: "صَائِمٌ adalah Isim Fa'il dari Ajwaf Wawi صَامَ (wawu berubah menjadi hamzah sepola dengan صَائِنٌ).",
+    binaBadge: 'Ajwaf Wawi (تَابَ)',
+    halaman: 'Hal. 13',
+    shighatTag: 'الزمان والمكان ومصدر الميم',
+    prompt: 'Ketuk kata yang merupakan Isim Zaman/Makan dari تَابَ dalam kalimat berikut!',
+    tokens: ['شَهْرُ', 'رَمَضَانَ', 'مَتَابٌ', 'كَرِيْمٌ', 'لِلْعِبَادِ'],
+    correctTokenIndex: 2,
+    sentenceTranslation: 'Bulan Ramadhan adalah waktu bertaubat yang mulia bagi para hamba.',
+    explanation: 'مَتَابٌ adalah Isim Zaman/Makan dari Ajwaf Wawi تَابَ - يَتُوْبُ (i\'lal sepola dengan مَصَانٌ).',
   },
   {
     id: 'r2-b1-xtap-aj-3',
     format: 'tap_word',
     bina: 'ajwaf_wawi',
-    binaBadge: 'Ajwaf Wawi (تَابَ)',
+    binaBadge: 'Ajwaf Wawi (دَارَ)',
     halaman: 'Hal. 13',
-    shighatTag: 'فعل الأمر',
-    prompt: "Ketuk kata yang merupakan Fi'il Amr dari تَابَ dalam kalimat berikut!",
-    tokens: ['يَا', 'عَبْدَ اللهِ', 'تُبْ', 'إِلَى', 'رَبِّكَ', 'بِصِدْقٍ'],
-    correctTokenIndex: 2,
-    sentenceTranslation: 'Wahai hamba Allah, bertaubatlah kepada Rabb-mu dengan tulus.',
-    explanation: "تُبْ adalah Fi'il Amr dari Ajwaf Wawi تَابَ - يَتُوْبُ (wawu gugur karena dua sukun).",
+    shighatTag: 'الزمان والمكان ومصدر الميم',
+    prompt: 'Ketuk kata yang merupakan Isim Makan/Zaman dari دَارَ dalam kalimat berikut!',
+    tokens: ['لِلْقَمَرِ', 'مَدَارٌ', 'مُنَظَّمٌ', 'فِي', 'السَّمَاءِ'],
+    correctTokenIndex: 1,
+    sentenceTranslation: 'Bulan memiliki orbit (tempat beredar) yang teratur di langit.',
+    explanation: 'مَدَارٌ adalah Isim Makan/Zaman dari Ajwaf Wawi دَارَ - يَدُوْرُ (i\'lal sepola dengan مَصَانٌ).',
   },
   {
     id: 'r2-b1-xtap-aj-4',
     format: 'tap_word',
     bina: 'ajwaf_wawi',
-    binaBadge: 'Ajwaf Wawi (زَارَ)',
-    halaman: 'Hal. 12',
-    shighatTag: 'اسم الفاعل',
-    prompt: "Ketuk kata yang merupakan Isim Fa'il dari زَارَ dalam kalimat berikut!",
-    tokens: ['أَحْمَدُ', 'زَائِرٌ', 'لِأُسْتَاذِهِ', 'فِي', 'البَيْتِ'],
+    binaBadge: 'Ajwaf Wawi (صَانَ)',
+    halaman: 'Hal. 13',
+    shighatTag: 'اسم الآلة',
+    prompt: 'Ketuk kata yang merupakan Isim Alat dari صَانَ dalam kalimat berikut!',
+    tokens: ['هَذَا', 'مِصْوَنٌ', 'جَمِيْلٌ', 'لِحِفْظِ', 'المَلَابِسِ'],
     correctTokenIndex: 1,
-    sentenceTranslation: 'Ahmad sedang mengunjungi ustadznya di rumah.',
-    explanation: "زَائِرٌ adalah Isim Fa'il dari Ajwaf Wawi زَارَ - يَزُوْرُ (sepola dengan صَائِنٌ).",
+    sentenceTranslation: 'Ini adalah lemari/alat penyimpan yang indah untuk menjaga pakaian.',
+    explanation: 'مِصْوَنٌ adalah Isim Alat dari Ajwaf Wawi صَانَ - يَصُوْنُ (wawu tetap tampak sesuai Kitab Hal. 13).',
   },
   {
     id: 'r2-b1-xtap-aj-5',
@@ -1112,14 +1134,27 @@ const EXTRA_TAP_WORD_QUESTIONS: Reguler2TapWordQuestion[] = [
     id: 'r2-b1-xtap-nq-2',
     format: 'tap_word',
     bina: 'naqish_wawi',
-    binaBadge: 'Naqish Wawi (تَلَا)',
+    binaBadge: 'Naqish Wawi (غَزَا)',
     halaman: 'Hal. 13',
-    shighatTag: 'فعل الأمر',
-    prompt: "Ketuk kata yang merupakan Fi'il Amr dari تَلَا dalam kalimat berikut!",
-    tokens: ['أُتْلُ', 'القُرْآنَ', 'كُلَّ', 'صَبَاحٍ', 'بِخُشُوعٍ'],
-    correctTokenIndex: 0,
-    sentenceTranslation: "Bacalah Al-Qur'an setiap pagi dengan khusyuk.",
-    explanation: "أُتْلُ adalah Fi'il Amr dari Naqish Wawi تَلَا - يَتْلُوْ (sepola dengan أُغْزُ).",
+    shighatTag: 'الزمان والمكان ومصدر الميم',
+    prompt: 'Ketuk kata yang merupakan Isim Zaman/Makan/Mim dari غَزَا dalam kalimat berikut!',
+    tokens: ['لِهَذِهِ', 'القِصَّةِ', 'مَغْزًى', 'عَظِيْمٌ', 'لِلطُّلَّابِ'],
+    correctTokenIndex: 2,
+    sentenceTranslation: 'Kisah ini memiliki maksud/pelajaran (tempat tujuan) yang agung bagi para santri.',
+    explanation: 'مَغْزًى adalah Isim Zaman/Makan/Mim dari Naqish Wawi غَزَا - يَغْزُوْ (mim fathah, alif maqshurah).',
+  },
+  {
+    id: 'r2-b1-xtap-nq-6',
+    format: 'tap_word',
+    bina: 'naqish_wawi',
+    binaBadge: 'Naqish Wawi (غَزَا)',
+    halaman: 'Hal. 13',
+    shighatTag: 'اسم الآلة',
+    prompt: 'Ketuk kata yang merupakan Isim Alat dari غَزَا dalam kalimat berikut!',
+    tokens: ['هَذَا', 'مِغْزًى', 'قَدِيْمٌ', 'فِي', 'المَتْحَفِ'],
+    correctTokenIndex: 1,
+    sentenceTranslation: 'Ini adalah alat perang kuno di dalam museum.',
+    explanation: 'مِغْزًى adalah Isim Alat dari Naqish Wawi غَزَا - يَغْزُوْ (mim kasrah sesuai Kitab Hal. 13).',
   },
   {
     id: 'r2-b1-xtap-nq-3',

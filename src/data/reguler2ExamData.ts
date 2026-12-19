@@ -1858,36 +1858,149 @@ export function getReguler2Bab1BankSize(
   }).length;
 }
 
+const TULIS_RECENT_KEY = 'kias_r2_tulis_recent_v1';
+const tulisRecentMemory: Record<string, string[]> = {};
+
+function loadTulisRecent(bucket: string): string[] {
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      const raw = window.sessionStorage.getItem(TULIS_RECENT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, string[]>;
+        if (Array.isArray(parsed[bucket])) return parsed[bucket];
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return tulisRecentMemory[bucket] ?? [];
+}
+
+function saveTulisRecent(bucket: string, ids: string[], maxKeep: number): void {
+  const trimmed = ids.slice(-Math.max(maxKeep, 1));
+  tulisRecentMemory[bucket] = trimmed;
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      const raw = window.sessionStorage.getItem(TULIS_RECENT_KEY);
+      const parsed = raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+      parsed[bucket] = trimmed;
+      window.sessionStorage.setItem(TULIS_RECENT_KEY, JSON.stringify(parsed));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+function isAlatOrZamanQuestion(q: Reguler2ExamQuestion): boolean {
+  const rx = /آل|alat|زمان|مكان|zaman|makan/i;
+  if (rx.test(q.shighatTag) || rx.test(q.prompt)) return true;
+  if (q.format === 'matching') {
+    return q.pairs.some((p) => rx.test(p.rightLabel));
+  }
+  return false;
+}
+
+function pickAntiRepeatTulis(
+  pool: readonly Reguler2ExamQuestion[],
+  bucket: string,
+  count: number
+): Reguler2ExamQuestion[] {
+  if (pool.length <= count) {
+    return shuffleArray(pool).map(randomizeQuestionInternals);
+  }
+  const recent = loadTulisRecent(bucket);
+  const recentSet = new Set(recent);
+  const lastSessionSet = new Set(recent.slice(-count));
+
+  const unseen = shuffleArray(pool.filter((q) => !recentSet.has(q.id)));
+  const seenNotLast = shuffleArray(
+    pool.filter((q) => recentSet.has(q.id) && !lastSessionSet.has(q.id))
+  );
+  const seenLast = shuffleArray(pool.filter((q) => lastSessionSet.has(q.id)));
+  const ordered = [...unseen, ...seenNotLast, ...seenLast];
+
+  const picked: Reguler2ExamQuestion[] = [];
+  const usedIds = new Set<string>();
+
+  // Prioritaskan minimal 1 soal Isim Alat / Isim Zaman-Makan jika tersedia di pool
+  const priorityAz = ordered.find((q) => isAlatOrZamanQuestion(q));
+  if (priorityAz && picked.length < count) {
+    picked.push(priorityAz);
+    usedIds.add(priorityAz.id);
+  }
+
+  for (const q of ordered) {
+    if (picked.length >= count) break;
+    if (usedIds.has(q.id)) continue;
+    picked.push(q);
+    usedIds.add(q.id);
+  }
+
+  const nextRecent =
+    unseen.length < count
+      ? picked.map((q) => q.id)
+      : [...recent, ...picked.map((q) => q.id)];
+  saveTulisRecent(bucket, nextRecent, Math.max(pool.length - 1, count));
+
+  return shuffleArray(picked).map(randomizeQuestionInternals);
+}
+
 export function sampleReguler2Bab1ExamQuestions(
   scope: Reguler2ExamScope,
   formatFilter: Reguler2ExamFormat,
   count: number = REGULER2_QUESTIONS_PER_FORMAT
 ): Reguler2ExamQuestion[] {
   const formatPool = ALL_REGULER2_BAB1_EXAM_QUESTIONS.filter((q) => q.format === formatFilter);
+  const bucket = `${scope}:${formatFilter}`;
 
   if (scope !== 'all') {
     const binaPool = formatPool.filter((q) => q.bina === scope);
-    return shuffleArray(binaPool).slice(0, count).map(randomizeQuestionInternals);
+    return pickAntiRepeatTulis(binaPool, bucket, count);
   }
 
-  // Untuk "Semua Bina' Hal. 12–13": pastikan tiap bina' terwakili minimal 1 soal, lalu acak sisanya
+  // Untuk "Semua Bina' Hal. 12–13": prioritaskan soal belum keluar, pastikan tiap bina' terwakili & ada Isim Alat/Zaman-Makan
+  const recent = loadTulisRecent(bucket);
+  const recentSet = new Set(recent);
   const picked: Reguler2ExamQuestion[] = [];
   const usedIds = new Set<string>();
 
   for (const bina of shuffleArray(ALL_BINA_LIST)) {
-    const candidates = shuffleArray(formatPool.filter((q) => q.bina === bina));
-    if (candidates[0] && picked.length < count) {
-      picked.push(candidates[0]);
-      usedIds.add(candidates[0].id);
+    const binaAll = formatPool.filter((q) => q.bina === bina);
+    const unseenBina = shuffleArray(binaAll.filter((q) => !recentSet.has(q.id)));
+    const fallbackBina = shuffleArray(binaAll.filter((q) => recentSet.has(q.id)));
+    const candidate = unseenBina[0] ?? fallbackBina[0];
+    if (candidate && picked.length < count) {
+      picked.push(candidate);
+      usedIds.add(candidate.id);
     }
   }
 
-  const remaining = shuffleArray(formatPool.filter((q) => !usedIds.has(q.id)));
-  for (const q of remaining) {
+  const restPool = [
+    ...shuffleArray(formatPool.filter((q) => !usedIds.has(q.id) && !recentSet.has(q.id))),
+    ...shuffleArray(formatPool.filter((q) => !usedIds.has(q.id) && recentSet.has(q.id))),
+  ];
+
+  if (!picked.some(isAlatOrZamanQuestion) && picked.length < count) {
+    const az = restPool.find(isAlatOrZamanQuestion);
+    if (az) {
+      picked.push(az);
+      usedIds.add(az.id);
+    }
+  }
+
+  for (const q of restPool) {
     if (picked.length >= count) break;
+    if (usedIds.has(q.id)) continue;
     picked.push(q);
     usedIds.add(q.id);
   }
+
+  const totalUnseen = formatPool.filter((q) => !recentSet.has(q.id)).length;
+  const nextRecent =
+    totalUnseen < count
+      ? picked.map((q) => q.id)
+      : [...recent, ...picked.map((q) => q.id)];
+  saveTulisRecent(bucket, nextRecent, Math.max(formatPool.length - 1, count));
 
   return shuffleArray(picked).map(randomizeQuestionInternals);
 }

@@ -1419,33 +1419,118 @@ function shuffleLisanArray<T>(items: readonly T[]): T[] {
   return arr;
 }
 
+const LISAN_RECENT_KEY = 'kias_r2_lisan_recent_v1';
+const lisanRecentMemory: Record<string, string[]> = {};
+
+function loadLisanRecent(bucket: string): string[] {
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      const raw = window.sessionStorage.getItem(LISAN_RECENT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, string[]>;
+        if (Array.isArray(parsed[bucket])) return parsed[bucket];
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return lisanRecentMemory[bucket] ?? [];
+}
+
+function saveLisanRecent(bucket: string, ids: string[], maxKeep: number): void {
+  const trimmed = ids.slice(-Math.max(maxKeep, 1));
+  lisanRecentMemory[bucket] = trimmed;
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      const raw = window.sessionStorage.getItem(LISAN_RECENT_KEY);
+      const parsed = raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+      parsed[bucket] = trimmed;
+      window.sessionStorage.setItem(LISAN_RECENT_KEY, JSON.stringify(parsed));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+interface SampleLisanOptions<T> {
+  bucket: string;
+  isPriority?: (item: T) => boolean;
+  dedupeKey?: (item: T) => string;
+}
+
 function sampleBalancedLisan<T extends { id: string; binaId: Reguler2BinaId }>(
   pool: readonly T[],
   filter: Reguler2BinaId | 'all',
-  count = 5
+  count = 5,
+  options?: SampleLisanOptions<T>
 ): T[] {
-  if (filter !== 'all') {
-    const binaPool = pool.filter((item) => item.binaId === filter);
-    return shuffleLisanArray(binaPool).slice(0, count);
+  const bucket = options?.bucket ?? `lisan:${filter}`;
+  const isPriority = options?.isPriority;
+  const dedupeKey = options?.dedupeKey;
+  const recent = loadLisanRecent(bucket);
+  const recentSet = new Set(recent);
+  const lastSessionSet = new Set(recent.slice(-count));
+
+  const targetPool = filter === 'all' ? pool : pool.filter((item) => item.binaId === filter);
+  if (targetPool.length <= count) {
+    return shuffleLisanArray(targetPool);
   }
+
+  const ordered = [
+    ...shuffleLisanArray(targetPool.filter((item) => !recentSet.has(item.id))),
+    ...shuffleLisanArray(
+      targetPool.filter((item) => recentSet.has(item.id) && !lastSessionSet.has(item.id))
+    ),
+    ...shuffleLisanArray(targetPool.filter((item) => lastSessionSet.has(item.id))),
+  ];
 
   const picked: T[] = [];
   const usedIds = new Set<string>();
+  const usedKeys = new Set<string>();
 
-  for (const bina of shuffleLisanArray(LISAN_ALL_BINA_LIST)) {
-    const candidates = shuffleLisanArray(pool.filter((item) => item.binaId === bina));
-    if (candidates[0] && picked.length < count) {
-      picked.push(candidates[0]);
-      usedIds.add(candidates[0].id);
+  const tryPick = (item: T | undefined, enforceUniqueKey: boolean): boolean => {
+    if (!item || picked.length >= count || usedIds.has(item.id)) return false;
+    const dk = dedupeKey ? dedupeKey(item) : '';
+    if (enforceUniqueKey && dk && usedKeys.has(dk)) return false;
+    picked.push(item);
+    usedIds.add(item.id);
+    if (dk) usedKeys.add(dk);
+    return true;
+  };
+
+  if (filter === 'all') {
+    for (const bina of shuffleLisanArray(LISAN_ALL_BINA_LIST)) {
+      const candidate = ordered.find(
+        (item) => item.binaId === bina && !usedIds.has(item.id) && (!dedupeKey || !usedKeys.has(dedupeKey(item)))
+      );
+      tryPick(candidate, true);
     }
   }
 
-  const remaining = shuffleLisanArray(pool.filter((item) => !usedIds.has(item.id)));
-  for (const item of remaining) {
-    if (picked.length >= count) break;
-    picked.push(item);
-    usedIds.add(item.id);
+  if (isPriority && !picked.some(isPriority) && picked.length < count) {
+    const prio = ordered.find(
+      (item) => isPriority(item) && !usedIds.has(item.id) && (!dedupeKey || !usedKeys.has(dedupeKey(item)))
+    );
+    tryPick(prio, true);
   }
+
+  for (const item of ordered) {
+    if (picked.length >= count) break;
+    tryPick(item, true);
+  }
+
+  // Fallback jika dedupeKey terlalu ketat untuk melengkapi count
+  for (const item of ordered) {
+    if (picked.length >= count) break;
+    tryPick(item, false);
+  }
+
+  const unseenCount = targetPool.filter((item) => !recentSet.has(item.id)).length;
+  const nextRecent =
+    unseenCount < count
+      ? picked.map((item) => item.id)
+      : [...recent, ...picked.map((item) => item.id)];
+  saveLisanRecent(bucket, nextRecent, Math.max(targetPool.length - 1, count));
 
   return shuffleLisanArray(picked);
 }
@@ -1475,21 +1560,31 @@ export function sampleFlashcardsForFilter(
   filter: Reguler2BinaId | 'all',
   count = 5
 ): FlashcardItem[] {
-  return sampleBalancedLisan(ALL_REGULER2_BAB1_FLASHCARDS, filter, count);
+  return sampleBalancedLisan(ALL_REGULER2_BAB1_FLASHCARDS, filter, count, {
+    bucket: `fc:${filter}`,
+    isPriority: (item) => /alat|zaman|makan/i.test(item.shighatLabelId),
+    dedupeKey: (item) => item.promptAr,
+  });
 }
 
 export function sampleSambungForFilter(
   filter: Reguler2BinaId | 'all',
   count = 5
 ): SambungSuaraItem[] {
-  return sampleBalancedLisan(ALL_REGULER2_BAB1_SAMBUNG_SUARA, filter, count);
+  return sampleBalancedLisan(ALL_REGULER2_BAB1_SAMBUNG_SUARA, filter, count, {
+    bucket: `ss:${filter}`,
+  });
 }
 
 export function sampleKoreksiForFilter(
   filter: Reguler2BinaId | 'all',
   count = 5
 ): KoreksiTashrifItem[] {
-  return sampleBalancedLisan(ALL_REGULER2_BAB1_KOREKSI_TASHRIF, filter, count);
+  return sampleBalancedLisan(ALL_REGULER2_BAB1_KOREKSI_TASHRIF, filter, count, {
+    bucket: `kt:${filter}`,
+    isPriority: (item) =>
+      item.errors.some((e) => /alat|zaman|makan/i.test(e.shighatLabel)),
+  });
 }
 
 export function getReguler2LisanBankSizes(filter: Reguler2BinaId | 'all') {
