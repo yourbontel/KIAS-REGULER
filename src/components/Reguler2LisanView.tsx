@@ -149,7 +149,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 }) => {
   const [phase, setPhase] = useState<'lobby' | 'session'>('lobby');
   const [selectedBina, setSelectedBina] = useState<LisanBinaScope>('shahih');
-  const [activeMode, setActiveMode] = useState<LisanMode>('flashcard');
+  const [activeMode, setActiveMode] = useState<LisanMode>('sambung');
   const [sfxMuted, setSfxMuted] = useState(false);
   const [showRefTable, setShowRefTable] = useState(false);
 
@@ -987,8 +987,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
-                Kerjakan satu per satu per jenis soal: <strong>Flashcard Kilat</strong>,{' '}
-                <strong>Sambung Suara</strong>, dan <strong>Koreksi Tashrif</strong>. Rekam audio
+                Kerjakan satu per satu per jenis soal: <strong>Sambung Suara</strong>,{' '}
+                <strong>Flashcard Kilat</strong>, dan <strong>Koreksi Tashrif</strong>. Rekam audio
                 terpisah untuk setiap jenis soal; nilai Ujian Lisan otomatis digabung (50%) dengan
                 Ujian Tulis ke <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
               </p>
@@ -1075,7 +1075,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 2. Pilih Jenis Soal (Kerjakan Satu per Satu)
               </div>
               <div className="grid grid-cols-1 gap-2">
-                {(['flashcard', 'sambung', 'gundul'] as const).map((modeId) => {
+                {(['sambung', 'flashcard', 'gundul'] as const).map((modeId) => {
                   const active = activeMode === modeId;
                   const savedEntry = lisanScores[`${selectedBina}:${modeId}`];
                   const modeRec = recordings[`${selectedBina}:${modeId}`];
@@ -1159,7 +1159,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {(['flashcard', 'sambung', 'gundul'] as const).map((modeId) => {
+              {(['sambung', 'flashcard', 'gundul'] as const).map((modeId) => {
                 const key = `${selectedBina}:${modeId}`;
                 const entry = lisanScores[key];
                 const rec = recordings[key];
@@ -1317,7 +1317,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                01 · Flashcard Kilat · {BINA_SCOPE_META[selectedBina].title}
+                02 · Flashcard Kilat · {BINA_SCOPE_META[selectedBina].title}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {fcDeck.length} kartu cepat khusus {BINA_SCOPE_META[selectedBina].title} (Bab 1: فَعَلَ - يَفْعُلُ). Ganti bina&apos; lewat kartu di atas.
@@ -1472,7 +1472,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200">
             <h2 className="text-base font-bold text-slate-900">
-              02 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
+              01 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Dengarkan 4 shighat pemancing Halaman 12 (Madhi, Mudhari&apos;, Mashdar, Isim Fa&apos;il), lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.
