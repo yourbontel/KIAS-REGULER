@@ -1708,7 +1708,7 @@ export default function App() {
             )}
 
             {canAccessReguler2Features && currentSection === 'reguler2_lisan' && (
-              <Reguler2LisanView />
+              <Reguler2LisanView canGradeLisan={canAccessReguler2Lisan} />
             )}
 
             {isSuperadmin && currentSection === 'roster' && (

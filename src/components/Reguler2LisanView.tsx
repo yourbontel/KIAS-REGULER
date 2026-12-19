@@ -63,7 +63,13 @@ function formatTimer(sec: number): string {
   return `${m}:${s}`;
 }
 
-export const Reguler2LisanView: React.FC = () => {
+interface Reguler2LisanViewProps {
+  canGradeLisan?: boolean;
+}
+
+export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
+  canGradeLisan = false,
+}) => {
   const [activeMode, setActiveMode] = useState<LisanMode>('flashcard');
   const [sfxMuted, setSfxMuted] = useState(false);
   const [showRefTable, setShowRefTable] = useState(false);
@@ -91,7 +97,9 @@ export const Reguler2LisanView: React.FC = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
   const [recStatus, setRecStatus] = useState(
-    'Rekam suara Anda, unduh file audio, lalu upload manual ke Gemini Web bersama prompt penilaian.'
+    canGradeLisan
+      ? 'Rekam suara, unduh file audio, lalu upload manual ke Gemini Web bersama prompt penilaian.'
+      : 'Rekam suara Anda lalu unduh file audio untuk disetorkan & dinilai oleh Admin Shorof.'
   );
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
   const [recordedExt, setRecordedExt] = useState<string>('webm');
@@ -246,7 +254,9 @@ export const Reguler2LisanView: React.FC = () => {
         setRecordedExt(ext);
         setRecordedUrl(URL.createObjectURL(blob));
         setRecStatus(
-          'Rekaman selesai. Klik "Unduh Audio", lalu upload ke Gemini Web bersama prompt penilaian.'
+          canGradeLisan
+            ? 'Rekaman selesai. Klik "Unduh Audio", lalu upload ke Gemini Web bersama prompt penilaian.'
+            : 'Rekaman selesai. Klik "Unduh Audio" untuk disetorkan ke Admin Shorof.'
         );
       };
 
@@ -1095,7 +1105,9 @@ export const Reguler2LisanView: React.FC = () => {
             </span>
           ) : (
             <span className="text-xs text-slate-500">
-              Rekam suara → upload manual ke Gemini Web → masukkan skor di bawah
+              {canGradeLisan
+                ? 'Rekam suara → upload manual ke Gemini Web → masukkan skor di bawah'
+                : 'Penilaian Tantangan Lisan dilakukan oleh Superadmin / Admin Shorof'}
             </span>
           )}
         </div>
@@ -1158,7 +1170,9 @@ export const Reguler2LisanView: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-900">
-                  Rekam &amp; Nilai dengan Gemini Web (Upload Manual)
+                  {canGradeLisan
+                    ? 'Rekam & Nilai dengan Gemini Web (Upload Manual)'
+                    : 'Rekam & Unduh Audio Setoran Lisan'}
                 </span>
                 <span className="text-xs font-bold text-emerald-700 tabular-nums">
                   {formatTimer(recSeconds)}
@@ -1204,140 +1218,150 @@ export const Reguler2LisanView: React.FC = () => {
           </div>
         </div>
 
-        {/* Step-by-step Gemini Web Prompt & Link */}
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-700" />
-                Paket Penilaian Gemini Web · {activeItemSummary}
+        {/* Panel Penilaian Gemini Web & Input Skor — HANYA Superadmin & Admin Shorof */}
+        {canGradeLisan ? (
+          <>
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-700" />
+                    Paket Penilaian Gemini Web (Khusus Superadmin &amp; Admin Shorof) · {activeItemSummary}
+                  </div>
+                  <p className="text-[11px] text-indigo-900/80 mt-0.5">
+                    1. Unduh/terima file audio santri · 2. Salin prompt kunci penilaian · 3. Upload
+                    audio &amp; paste prompt ke Gemini Web.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyPrompt}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+                  >
+                    {promptCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        Prompt Tersalin!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        Salin Prompt Penilaian
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href="https://gemini.google.com/app"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-indigo-900 text-xs font-semibold hover:bg-indigo-50 transition-colors"
+                  >
+                    <span>Buka Gemini Web</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setShowPromptPreview((v) => !v)}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50"
+                  >
+                    {showPromptPreview ? 'Tutup' : 'Lihat'} Prompt
+                    {showPromptPreview ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
-              <p className="text-[11px] text-indigo-900/80 mt-0.5">
-                1. Unduh rekaman audio di atas · 2. Salin prompt kunci penilaian · 3. Upload audio
-                &amp; paste prompt ke Gemini Web.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCopyPrompt}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
-              >
-                {promptCopied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    Prompt Tersalin!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    Salin Prompt Penilaian
-                  </>
-                )}
-              </button>
-              <a
-                href="https://gemini.google.com/app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-indigo-900 text-xs font-semibold hover:bg-indigo-50 transition-colors"
-              >
-                <span>Buka Gemini Web</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <button
-                type="button"
-                onClick={() => setShowPromptPreview((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50"
-              >
-                {showPromptPreview ? 'Tutup' : 'Lihat'} Prompt
-                {showPromptPreview ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-          </div>
 
-          {showPromptPreview && (
-            <pre className="whitespace-pre-wrap rounded-lg border border-indigo-200 bg-white p-3 text-xs text-slate-700 font-sans leading-relaxed max-h-60 overflow-y-auto">
-              {geminiGradingPrompt}
-            </pre>
-          )}
-        </div>
-
-        {/* Input & Simpan Skor Hasil Penilaian Gemini Web */}
-        <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-800">
-              Catat Skor Hasil Gemini Web untuk Mode Ini ({activeItemSummary})
-            </span>
-            {lisanScores[activeMode] && (
-              <span className="text-[11px] text-slate-500">
-                Terakhir disimpan pukul {lisanScores[activeMode]?.updatedAt}
-              </span>
-            )}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-            <div className="sm:col-span-3">
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={scoreInput}
-                onChange={(e) => setScoreInput(e.target.value)}
-                placeholder="Skor (0–100)"
-                aria-label="Skor Tantangan Lisan (0 sampai 100)"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
-              />
-            </div>
-            <div className="sm:col-span-6">
-              <input
-                type="text"
-                value={noteInput}
-                onChange={(e) => setNoteInput(e.target.value)}
-                placeholder="Catatan singkat dari Gemini Web (opsional)..."
-                aria-label="Catatan hasil penilaian Gemini Web"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
-              />
-            </div>
-            <div className="sm:col-span-3 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSaveScore}
-                disabled={
-                  scoreInput.trim() === '' ||
-                  Number(scoreInput) < 0 ||
-                  Number(scoreInput) > 100
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-xs font-bold transition-colors"
-              >
-                {scoreSavedToast ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    Tersimpan
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-3.5 h-3.5" />
-                    Simpan Nilai
-                  </>
-                )}
-              </button>
-              {lisanScores[activeMode] && (
-                <button
-                  type="button"
-                  onClick={handleClearModeScore}
-                  title="Hapus nilai mode ini"
-                  aria-label="Hapus nilai mode ini"
-                  className="p-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+              {showPromptPreview && (
+                <pre className="whitespace-pre-wrap rounded-lg border border-indigo-200 bg-white p-3 text-xs text-slate-700 font-sans leading-relaxed max-h-60 overflow-y-auto">
+                  {geminiGradingPrompt}
+                </pre>
               )}
             </div>
+
+            {/* Input & Simpan Skor Hasil Penilaian Gemini Web */}
+            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-800">
+                  Input Skor Hasil Penilaian (Admin) · {activeItemSummary}
+                </span>
+                {lisanScores[activeMode] && (
+                  <span className="text-[11px] text-slate-500">
+                    Terakhir disimpan pukul {lisanScores[activeMode]?.updatedAt}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                <div className="sm:col-span-3">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={scoreInput}
+                    onChange={(e) => setScoreInput(e.target.value)}
+                    placeholder="Skor (0–100)"
+                    aria-label="Skor Tantangan Lisan (0 sampai 100)"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                  />
+                </div>
+                <div className="sm:col-span-6">
+                  <input
+                    type="text"
+                    value={noteInput}
+                    onChange={(e) => setNoteInput(e.target.value)}
+                    placeholder="Catatan singkat dari Gemini Web / Admin (opsional)..."
+                    aria-label="Catatan hasil penilaian"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                  />
+                </div>
+                <div className="sm:col-span-3 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveScore}
+                    disabled={
+                      scoreInput.trim() === '' ||
+                      Number(scoreInput) < 0 ||
+                      Number(scoreInput) > 100
+                    }
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-xs font-bold transition-colors"
+                  >
+                    {scoreSavedToast ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        Tersimpan
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-3.5 h-3.5" />
+                        Simpan Nilai
+                      </>
+                    )}
+                  </button>
+                  {lisanScores[activeMode] && (
+                    <button
+                      type="button"
+                      onClick={handleClearModeScore}
+                      title="Hapus nilai mode ini"
+                      aria-label="Hapus nilai mode ini"
+                      className="p-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-xs text-slate-600">
+            Setelah merekam suara dan menekan <strong>Unduh Audio</strong>, kirimkan file rekaman
+            ke pengajar. Penilaian Tantangan Lisan hanya dapat dilakukan oleh{' '}
+            <strong>Superadmin</strong> dan <strong>Admin Shorof</strong>.
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
