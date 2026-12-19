@@ -129,10 +129,14 @@ function formatTimer(sec: number): string {
 
 interface Reguler2LisanViewProps {
   canGradeLisan?: boolean;
+  embedded?: boolean;
+  onSessionChange?: (active: boolean) => void;
 }
 
 export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   canGradeLisan = false,
+  embedded = false,
+  onSessionChange,
 }) => {
   const [phase, setPhase] = useState<'lobby' | 'session'>('lobby');
   const [selectedBina, setSelectedBina] = useState<LisanBinaScope>('shahih');
@@ -549,6 +553,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrReveal(false);
     setGdReveal(false);
     setPhase('session');
+    onSessionChange?.(true);
   };
 
   const handleExitToLobby = () => {
@@ -556,6 +561,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     stopRecording();
     setRecError(null);
     setPhase('lobby');
+    onSessionChange?.(false);
   };
 
   // Sync score input fields when switching bina or mode
@@ -759,6 +765,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     };
     setLisanScores(updated);
     saveLisanScores(updated);
+    window.dispatchEvent(new Event('reguler2-scores-updated'));
     setScoreSavedToast(true);
     window.setTimeout(() => setScoreSavedToast(false), 2500);
   };
@@ -770,6 +777,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setScoreInput('');
     setNoteInput('');
     saveLisanScores(updated);
+    window.dispatchEvent(new Event('reguler2-scores-updated'));
   };
 
   const lisanSummary = useMemo(() => {
@@ -830,32 +838,36 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   if (phase === 'lobby') {
     return (
       <div className="space-y-5">
-        {/* Admin-only visibility notice */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
-            <span>
-              <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Lisan
-              Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
-              <strong>Demo Siswa Reguler 2</strong>. Nilai Ujian Lisan otomatis masuk ke{' '}
-              <strong>Ujian Utama Bab 1</strong>.
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-            <Lock className="w-3 h-3" />
-            Tersembunyi dari Santri
-          </span>
-        </div>
+        {!embedded && (
+          <>
+            {/* Admin-only visibility notice */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>
+                  <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Lisan
+                  Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
+                  <strong>Demo Siswa Reguler 2</strong>. Nilai Ujian Lisan otomatis masuk ke{' '}
+                  <strong>Ujian Utama Bab 1</strong>.
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                <Lock className="w-3 h-3" />
+                Tersembunyi dari Santri
+              </span>
+            </div>
 
-        {/* Category Header matching Ujian Utama style */}
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-          <h4 className="text-sm font-bold text-slate-800">
-            Tsulatsi Mujarrad · Reguler 2 (Ujian Lisan Tashrif Istilahi)
-          </h4>
-          <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-            1 Bab Aktif (Draft Admin)
-          </span>
-        </div>
+            {/* Category Header matching Ujian Utama style */}
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <h4 className="text-sm font-bold text-slate-800">
+                Tsulatsi Mujarrad · Reguler 2 (Ujian Lisan Tashrif Istilahi)
+              </h4>
+              <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                1 Bab Aktif (Draft Admin)
+              </span>
+            </div>
+          </>
+        )}
 
         {/* Bab 1 Main Ujian Lisan Card */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">

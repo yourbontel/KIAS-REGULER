@@ -42,6 +42,7 @@ import {
   type LisanScoreMap,
   type TulisScoreMap,
 } from '../utils/reguler2Scores';
+import { Reguler2LisanView } from './Reguler2LisanView';
 
 const SCOPE_LABELS: Record<Reguler2ExamScope, string> = {
   shahih: "Fi'il Shahih",
@@ -91,15 +92,16 @@ function getFormatIcon(format: Reguler2ExamFormat) {
 }
 
 interface Reguler2BabExamRunnerProps {
-  onOpenLisan?: () => void;
+  canGradeLisan?: boolean;
 }
 
 export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
-  onOpenLisan,
+  canGradeLisan = false,
 }) => {
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
   const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
+  const [lisanSessionActive, setLisanSessionActive] = useState(false);
 
   // Persisted scores: Ujian Tulis (per bina:format) + Ujian Lisan (per bina:mode)
   const [tulisScores, setTulisScores] = useState<TulisScoreMap>(() => loadTulisScores());
@@ -112,9 +114,11 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     };
     window.addEventListener('focus', syncScores);
     window.addEventListener('storage', syncScores);
+    window.addEventListener('reguler2-scores-updated', syncScores);
     return () => {
       window.removeEventListener('focus', syncScores);
       window.removeEventListener('storage', syncScores);
+      window.removeEventListener('reguler2-scores-updated', syncScores);
     };
   }, []);
 
@@ -296,7 +300,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   if (phase === 'lobby') {
     return (
       <div className="space-y-5">
-        {/* Admin-only visibility notice */}
+        {!lisanSessionActive && (
+          <>
+            {/* Admin-only visibility notice */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
@@ -659,62 +665,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Kartu Ujian Lisan Terpisah di Bawah Kartu Ujian Utama */}
-        {onOpenLisan && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Ujian Lisan · Bab 1 · Hal. 12–13
-                </span>
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  3 Jenis Lisan + Rekam Audio
-                </span>
-                <span
-                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                    combinedSummary.lisanAvg !== null
-                      ? combinedSummary.lisanAvg >= PASSING_SCORE
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
-                      : 'bg-slate-50 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  {combinedSummary.lisanAvg !== null
-                    ? `Nilai Lisan (${SCOPE_LABELS[scope]}): ${combinedSummary.lisanAvg}`
-                    : `Nilai Lisan (${SCOPE_LABELS[scope]}): Belum dinilai`}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-baseline gap-3">
-                <h5
-                  dir="rtl"
-                  lang="ar"
-                  className="font-arabic text-2xl font-bold text-slate-900"
-                >
-                  فَعَلَ — يَفْعُلُ
-                </h5>
-                <span className="text-sm font-semibold text-slate-700">
-                  Ujian Lisan Bab 1 (Flashcard Kilat · Sambung Suara · Kalimat Gundul)
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
-                Kerjakan satu per satu per bina&apos; dengan rekaman audio terpisah per jenis soal.
-                Nilai Ujian Lisan otomatis digabung (50%) dengan Ujian Tulis (50%) menjadi{' '}
-                <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={onOpenLisan}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 text-sm font-bold shadow-xs transition-colors shrink-0"
-            >
-              <span>Buka Ujian Lisan Bab 1</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+          </>
         )}
+
+        {/* Kartu Ujian Lisan Langsung Tampil Terpisah di Bawah Kartu Ujian Utama */}
+        <Reguler2LisanView
+          canGradeLisan={canGradeLisan}
+          embedded
+          onSessionChange={setLisanSessionActive}
+        />
       </div>
     );
   }
