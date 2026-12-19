@@ -1180,7 +1180,10 @@ export default function App() {
   const canAccessReguler2Lisan =
     isSuperadmin && (adminScope === 'all' || adminScope === 'shorof');
   const isDemoReguler2Student =
-    session?.role === 'student' && session.studentId === 'demo-02';
+    session?.role === 'student' &&
+    (session.studentId === 'demo-02' ||
+      (Boolean(loggedInStudent?.id.startsWith('demo-')) &&
+        loggedInStudent?.kelas === 'Reguler 2'));
   const canAccessReguler2Features = canAccessReguler2Lisan || isDemoReguler2Student;
 
   const navItems: { id: ActiveSection; label: string; mobileLabel: string }[] = isShorof
@@ -1198,8 +1201,8 @@ export default function App() {
                 },
                 {
                   id: 'reguler2_lisan' as ActiveSection,
-                  label: 'Tantangan Reg. 2',
-                  mobileLabel: 'Reg. 2',
+                  label: 'Tantangan Lisan',
+                  mobileLabel: 'Lisan',
                 },
               ]
             : []),
@@ -1212,8 +1215,8 @@ export default function App() {
             ? [
                 {
                   id: 'reguler2_lisan' as ActiveSection,
-                  label: 'Tantangan Reg. 2',
-                  mobileLabel: 'Tantangan',
+                  label: 'Tantangan Lisan',
+                  mobileLabel: 'Lisan',
                 },
               ]
             : []),
@@ -1686,6 +1689,11 @@ export default function App() {
                 requestedBabId={requestedBabId}
                 onClearRequestedBab={() => setRequestedBabId(null)}
                 canAccessReguler2Exam={canAccessReguler2Features}
+                onOpenReguler2Lisan={
+                  canAccessReguler2Features
+                    ? () => setActiveSection('reguler2_lisan')
+                    : undefined
+                }
               />
             )}
 
