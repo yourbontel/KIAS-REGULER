@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Award,
   BookOpen,
   Check,
@@ -11,6 +12,7 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Lock,
   Mic,
   Play,
   RotateCcw,
@@ -55,6 +57,30 @@ const MODE_LABEL_MAP: Record<LisanMode, string> = {
   flashcard: 'Flashcard Kilat',
   sambung: 'Sambung Suara',
   gundul: 'Kalimat Gundul',
+};
+
+const MODE_META: Record<
+  LisanMode,
+  { label: string; countLabel: string; description: string }
+> = {
+  flashcard: {
+    label: 'Flashcard Kilat',
+    countLabel: '8 Kartu',
+    description:
+      'Kartu berganti otomatis dengan bunyi ting! Uji kecepatan menyebut shighat Tashrif Istilahi.',
+  },
+  sambung: {
+    label: 'Sambung Suara',
+    countLabel: 'Hal. 12 → 13',
+    description:
+      'Dengarkan 4 shighat pemancing Halaman 12, lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.',
+  },
+  gundul: {
+    label: 'Kalimat Gundul',
+    countLabel: "Qira'ah",
+    description:
+      "Uji baca teks Arab tanpa harakat khusus bina' terpilih, lengkap dengan kunci harakat & shighat.",
+  },
 };
 
 const BINA_SCOPE_META: Record<
@@ -108,6 +134,7 @@ interface Reguler2LisanViewProps {
 export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   canGradeLisan = false,
 }) => {
+  const [phase, setPhase] = useState<'lobby' | 'session'>('lobby');
   const [selectedBina, setSelectedBina] = useState<LisanBinaScope>('shahih');
   const [activeMode, setActiveMode] = useState<LisanMode>('flashcard');
   const [sfxMuted, setSfxMuted] = useState(false);
@@ -509,6 +536,28 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setActiveMode(nextMode);
   };
 
+  const handleStartSession = () => {
+    stopAllTimers();
+    stopRecording();
+    setRecError(null);
+    setFcFinished(false);
+    setFcIndex(0);
+    setFcSecLeft(fcSpeedSec);
+    setFcShowKeys(false);
+    setCrPhase('idle');
+    setCrSecLeft(activeCrItem.replySeconds);
+    setCrReveal(false);
+    setGdReveal(false);
+    setPhase('session');
+  };
+
+  const handleExitToLobby = () => {
+    stopAllTimers();
+    stopRecording();
+    setRecError(null);
+    setPhase('lobby');
+  };
+
   // Sync score input fields when switching bina or mode
   useEffect(() => {
     const existing = lisanScores[`${selectedBina}:${activeMode}`];
@@ -738,243 +787,427 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     };
   }, [lisanScores, selectedBina]);
 
-  return (
-    <div className="space-y-6">
-      {/* Admin-Only Notice Banner */}
-      <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                Mode Internal · Khusus Superadmin &amp; Admin Shorof
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[11px] font-semibold text-amber-800">
-                Tersembunyi dari Santri Reguler 2
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-amber-900/90 mt-1 leading-relaxed">
-              Ujian Lisan Reguler 2 (<strong>Murni Tashrif Istilahi</strong> · Bab 1{' '}
-              <span dir="rtl" lang="ar" className="font-arabic font-bold text-base">
-                فَعَلَ - يَفْعُلُ
-              </span>
-              , Kitab Hal. 12–13). Nilai Ujian Lisan otomatis masuk ke rekap{' '}
-              <strong>Ujian Utama Bab 1</strong>.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSfxMuted((m) => !m)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-700 hover:bg-amber-50 transition-colors"
-          >
-            {sfxMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-700" />}
-            <span>{sfxMuted ? 'Bunyi Mati' : 'Bunyi Aktif'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowRefTable((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Tabel Hal. 12–13</span>
-            {showRefTable ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Collapsible Reference Table (Halaman 12-13) */}
-      {showRefTable && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 overflow-x-auto">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                Referensi Kitab Halaman 12–13 (Bab 1: فَعَلَ - يَفْعُلُ)
-              </h2>
-              <p className="text-xs text-slate-500">
-                9 Shighat Tashrif Istilahi untuk Shahih, Mudha&apos;af, Ajwaf Wawi, dan Naqish Wawi.
-              </p>
-            </div>
-          </div>
-          <table className="w-full text-right border-collapse min-w-[780px]" dir="rtl" lang="ar">
-            <thead>
-              <tr className="bg-slate-50 border-y border-slate-200 text-xs text-slate-700">
-                <th className="py-2.5 px-3 font-arabic text-base font-bold">البناء</th>
-                {REGULER2_SHIGHAT_COLUMNS.map((col) => (
-                  <th key={col.key} className="py-2.5 px-2.5 font-arabic text-sm font-bold">
-                    {col.labelAr}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              <tr className="bg-emerald-50/50 font-bold text-emerald-950">
-                <td className="py-2.5 px-3 font-arabic text-base">
-                  {REGULER2_BAB1_WAZAN.binaAr} (الوزن)
+  const renderRefTable = () => (
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+      <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
+        <thead>
+          <tr className="border-b border-slate-200 text-[11px] text-slate-600">
+            <th className="py-2 px-2.5 font-bold">البناء</th>
+            {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+              <th key={col.key} className="py-2 px-2 font-bold whitespace-nowrap">
+                {col.labelAr}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-200/80 text-sm font-arabic">
+          {[REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES].map((row) => (
+            <tr
+              key={row.id}
+              className={row.id === 'wazan' ? 'bg-emerald-50/70 font-bold' : 'bg-white'}
+            >
+              <td className="py-2 px-2.5 text-xs font-sans font-semibold text-slate-700 whitespace-nowrap">
+                {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
+              </td>
+              {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+                <td
+                  key={col.key}
+                  className="py-2 px-2 text-base text-slate-900 whitespace-nowrap"
+                >
+                  {row[col.key]}
                 </td>
-                {REGULER2_SHIGHAT_COLUMNS.map((col) => (
-                  <td key={col.key} className="py-2.5 px-2.5 font-arabic text-lg">
-                    {REGULER2_BAB1_WAZAN[col.key]}
-                  </td>
-                ))}
-              </tr>
-              {REGULER2_BAB1_ENTRIES.map((row) => (
-                <tr key={row.id} className="hover:bg-slate-50/70">
-                  <td className="py-2.5 px-3 font-arabic text-base font-bold text-slate-800">
-                    {row.binaAr}
-                  </td>
-                  {REGULER2_SHIGHAT_COLUMNS.map((col) => (
-                    <td key={col.key} className="py-2.5 px-2.5 font-arabic text-lg text-slate-900">
-                      {row[col.key]}
-                    </td>
-                  ))}
-                </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 
-      {/* 1. Pilih Cakupan Bina' (Selaras dengan Ujian Utama Bab 1) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-bold text-slate-800">
-            1. Pilih Cakupan Bina&apos; Ujian Lisan
+  // =========================================================================
+  // RENDER: LOBBY (Selaras dengan tampilan Ujian Utama Bab 1)
+  // =========================================================================
+  if (phase === 'lobby') {
+    return (
+      <div className="space-y-5">
+        {/* Admin-only visibility notice */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Lisan
+              Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
+              <strong>Demo Siswa Reguler 2</strong>. Nilai Ujian Lisan otomatis masuk ke{' '}
+              <strong>Ujian Utama Bab 1</strong>.
+            </span>
           </div>
-          <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-            Aktif: {BINA_SCOPE_META[selectedBina].title}
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+            <Lock className="w-3 h-3" />
+            Tersembunyi dari Santri
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {(['shahih', 'mudhaaf', 'ajwaf_wawi', 'naqish_wawi'] as const).map((binaId) => {
-            const active = selectedBina === binaId;
-            const meta = BINA_SCOPE_META[binaId];
-            return (
-              <button
-                key={binaId}
-                type="button"
-                onClick={() => handleSelectBina(binaId)}
-                className={`rounded-lg border p-3 text-left transition-all ${
-                  active
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold">{meta.title}</span>
-                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
-                    3 Mode Lisan
-                  </span>
-                </div>
-                <div className="font-arabic text-sm text-slate-800 mt-1 leading-relaxed">
-                  {meta.verbs}
-                </div>
-              </button>
-            );
-          })}
 
-          <button
-            type="button"
-            onClick={() => handleSelectBina('all')}
-            className={`sm:col-span-2 rounded-lg border p-3 text-left transition-all ${
-              selectedBina === 'all'
-                ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
-              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
-                Campuran 4 Bina&apos;
+        {/* Category Header matching Ujian Utama style */}
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+          <h4 className="text-sm font-bold text-slate-800">
+            Tsulatsi Mujarrad · Reguler 2 (Ujian Lisan Tashrif Istilahi)
+          </h4>
+          <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            1 Bab Aktif (Draft Admin)
+          </span>
+        </div>
+
+        {/* Bab 1 Main Ujian Lisan Card */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  Bab 1 · Hal. 12–13
+                </span>
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                  Murni Tashrif Istilahi (9 Shighat)
+                </span>
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  3 Jenis Ujian Lisan + Rekam Audio
+                </span>
+              </div>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h5
+                  dir="rtl"
+                  lang="ar"
+                  className="font-arabic text-2xl sm:text-3xl font-bold text-slate-900"
+                >
+                  فَعَلَ — يَفْعُلُ
+                </h5>
+                <span className="text-sm font-semibold text-slate-600">
+                  Ujian Lisan Bab 1 (Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi)
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
+                Kerjakan satu per satu per jenis soal: <strong>Flashcard Kilat</strong>,{' '}
+                <strong>Sambung Suara</strong>, dan <strong>Kalimat Gundul</strong>. Rekam audio
+                terpisah untuk setiap jenis soal; nilai Ujian Lisan otomatis digabung (50%) dengan
+                Ujian Tulis ke <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowRefTable((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Tabel Kitab Hal. 12–13</span>
+              {showRefTable ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+
+          {showRefTable && renderRefTable()}
+
+          {/* Scope & Jenis Soal Picker (Side-by-side identical to Ujian Utama) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+            {/* 1. Pilih Cakupan Bina' */}
+            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+              <div className="text-xs font-bold text-slate-800">
+                1. Pilih Cakupan Bina&apos;
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(['shahih', 'mudhaaf', 'ajwaf_wawi', 'naqish_wawi'] as const).map((binaId) => {
+                  const active = selectedBina === binaId;
+                  const meta = BINA_SCOPE_META[binaId];
+                  return (
+                    <button
+                      key={binaId}
+                      type="button"
+                      onClick={() => handleSelectBina(binaId)}
+                      className={`rounded-lg border p-3 text-left transition-all ${
+                        active
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold">{meta.title}</span>
+                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
+                          3 Jenis
+                        </span>
+                      </div>
+                      <div className="font-arabic text-sm text-slate-800 mt-1 leading-relaxed">
+                        {meta.verbs}
+                      </div>
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectBina('all')}
+                  className={`sm:col-span-2 rounded-lg border p-3 text-left transition-all ${
+                    selectedBina === 'all'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
+                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
+                      Campuran 4 Bina&apos;
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
+                    Naqish Wawi)
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* 2. Pilih Jenis Soal (Kerjakan Satu per Satu) */}
+            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+              <div className="text-xs font-bold text-slate-800">
+                2. Pilih Jenis Soal (Kerjakan Satu per Satu)
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                {(['flashcard', 'sambung', 'gundul'] as const).map((modeId) => {
+                  const active = activeMode === modeId;
+                  const savedEntry = lisanScores[`${selectedBina}:${modeId}`];
+                  const modeRec = recordings[`${selectedBina}:${modeId}`];
+                  return (
+                    <button
+                      key={modeId}
+                      type="button"
+                      onClick={() => handleSelectMode(modeId)}
+                      className={`px-3 py-2.5 rounded-lg text-xs font-semibold border text-left transition-colors flex items-center justify-between gap-2 ${
+                        active
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <span>
+                        {MODE_META[modeId].label} ({MODE_META[modeId].countLabel})
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {modeRec && (
+                          <span
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                              active
+                                ? 'bg-white/15 text-emerald-200'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            }`}
+                          >
+                            <Mic className="w-2.5 h-2.5" />
+                            {formatTimer(modeRec.durationSec)}
+                          </span>
+                        )}
+                        {savedEntry && (
+                          <span
+                            className={`text-[11px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                              active
+                                ? 'bg-white/15 text-emerald-200'
+                                : savedEntry.score >= PASSING_SCORE
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {savedEntry.score}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500">{MODE_META[activeMode].description}</p>
+            </div>
+          </div>
+
+          {/* Rekap Nilai & Rekaman Audio Ujian Lisan (Matching Ujian Utama Summary Strip) */}
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-emerald-700" />
+                <span className="text-xs font-bold text-slate-900">
+                  Rekap Nilai &amp; Audio Ujian Lisan · {BINA_SCOPE_META[selectedBina].title} (KKM{' '}
+                  {PASSING_SCORE})
+                </span>
+              </div>
+              {lisanSummary.avg !== null ? (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    lisanSummary.passed
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  Rata-rata: {lisanSummary.avg} ({lisanSummary.passed ? 'Lulus KKM' : 'Belum Lulus'}
+                  ) · Masuk Ujian Utama
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-500">
+                  {canGradeLisan
+                    ? 'Nilai yang disimpan otomatis masuk ke Nilai Akhir Ujian Utama Bab 1'
+                    : 'Rekam audio tiap jenis soal lalu unduh untuk dinilai Admin Shorof'}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {(['flashcard', 'sambung', 'gundul'] as const).map((modeId) => {
+                const key = `${selectedBina}:${modeId}`;
+                const entry = lisanScores[key];
+                const rec = recordings[key];
+                const passed = entry ? entry.score >= PASSING_SCORE : false;
+                return (
+                  <div
+                    key={modeId}
+                    className="rounded-lg bg-white border border-slate-200 px-3.5 py-2.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[11px] font-semibold text-slate-700">
+                          {MODE_META[modeId].label}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {rec ? `Audio ${formatTimer(rec.durationSec)}` : 'Belum direkam'}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-base font-extrabold tabular-nums ${
+                          entry
+                            ? passed
+                              ? 'text-emerald-700'
+                              : 'text-amber-700'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {entry ? entry.score : '—'}
+                      </span>
+                    </div>
+                    {rec && (
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                        <a
+                          href={rec.url}
+                          download={rec.fileName}
+                          className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800 transition-colors"
+                        >
+                          <Download className="w-3 h-3" />
+                          Unduh Audio
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRecording(key)}
+                          title={`Hapus rekaman ${MODE_META[modeId].label}`}
+                          aria-label={`Hapus rekaman ${MODE_META[modeId].label}`}
+                          className="p-1 rounded-md border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Launch Bar (Identical to Ujian Utama) */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+              <span>
+                Jenis terpilih:{' '}
+                <strong className="text-slate-900">{MODE_META[activeMode].label}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                KKM: <strong className="text-emerald-800">{PASSING_SCORE}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Audio terekam:{' '}
+                <strong className="text-slate-900">{recordedCountForBina} / 3</strong>
               </span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-1">
-              Latihan lisan gabungan lintas Shahih, Mudha&apos;af, Ajwaf Wawi &amp; Naqish Wawi
-            </div>
+
+            <button
+              type="button"
+              onClick={handleStartSession}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 text-sm font-bold shadow-xs transition-colors"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              Mulai Ujian Lisan Bab 1
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // RENDER: ACTIVE SESSION (Selaras dengan layar pengerjaan Ujian Utama)
+  // =========================================================================
+  return (
+    <div className="space-y-5">
+      {/* Top Session Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={handleExitToLobby}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Keluar Ujian
           </button>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-white font-semibold">
+              <Mic className="w-3 h-3" />
+              {MODE_META[activeMode].label}
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+              {BINA_SCOPE_META[selectedBina].title}
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+              Hal. 12–13
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSfxMuted((m) => !m)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              {sfxMuted ? (
+                <VolumeX className="w-3.5 h-3.5" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5 text-emerald-700" />
+              )}
+              <span>{sfxMuted ? 'Bunyi Mati' : 'Bunyi Aktif'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRefTable((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Tabel Kitab</span>
+              {showRefTable ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* 2. 3-Mode Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[
-          {
-            id: 'flashcard' as LisanMode,
-            num: '01',
-            title: 'Flashcard Kilat',
-            subtitle: 'Kartu berganti otomatis + bunyi ting!',
-            badge: 'Beat the Clock',
-          },
-          {
-            id: 'sambung' as LisanMode,
-            num: '02',
-            title: 'Sambung Suara',
-            subtitle: 'Pemancing Hal. 12 → sambung Hal. 13',
-            badge: 'Call & Response',
-          },
-          {
-            id: 'gundul' as LisanMode,
-            num: '03',
-            title: 'Kalimat Gundul',
-            subtitle: 'Baca teks tanpa harakat + kunci tasykil',
-            badge: "Qira'ah Istilahi",
-          },
-        ].map((item) => {
-          const active = activeMode === item.id;
-          const modeRec = recordings[`${selectedBina}:${item.id}`];
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleSelectMode(item.id)}
-              className={`p-4 rounded-xl border text-left transition-all ${
-                active
-                  ? 'bg-emerald-700 border-emerald-800 text-white shadow-sm'
-                  : 'bg-white border-slate-200 text-slate-900 hover:border-emerald-400'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <span
-                  className={`text-xs font-bold tabular-nums ${
-                    active ? 'text-emerald-200' : 'text-emerald-700'
-                  }`}
-                >
-                  {item.num}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {modeRec && (
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      }`}
-                    >
-                      <Mic className="w-2.5 h-2.5" />
-                      {formatTimer(modeRec.durationSec)}
-                    </span>
-                  )}
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                      active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                </div>
-              </div>
-              <div className="text-sm font-bold">{item.title}</div>
-              <div className={`text-xs mt-0.5 ${active ? 'text-emerald-100' : 'text-slate-500'}`}>
-                {item.subtitle}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {showRefTable && renderRefTable()}
 
       {/* ==================== MODE 1: FLASHCARD KILAT ==================== */}
       {activeMode === 'flashcard' && (
@@ -1351,157 +1584,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
       )}
 
-      {/* Rekap Nilai Ujian Lisan (Otomatis masuk ke Ujian Utama Bab 1) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-emerald-700" />
-            <h3 className="text-sm font-bold text-slate-900">
-              Rekap Nilai Ujian Lisan · {BINA_SCOPE_META[selectedBina].title} (KKM {PASSING_SCORE})
-            </h3>
-          </div>
-          {lisanSummary.avg !== null ? (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
-                lisanSummary.passed
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}
-            >
-              Rata-rata: {lisanSummary.avg} ({lisanSummary.passed ? 'Lulus' : 'Belum Lulus'}) · Masuk Ujian Utama
-            </span>
-          ) : (
-            <span className="text-xs text-slate-500">
-              {canGradeLisan
-                ? 'Nilai yang disimpan otomatis masuk ke Nilai Akhir Ujian Utama Bab 1'
-                : 'Penilaian Ujian Lisan dilakukan oleh Superadmin / Admin Shorof'}
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {(
-            [
-              { id: 'flashcard', label: '1. Flashcard Kilat' },
-              { id: 'sambung', label: '2. Sambung Suara' },
-              { id: 'gundul', label: '3. Kalimat Gundul' },
-            ] as const
-          ).map((m) => {
-            const entry = lisanScores[`${selectedBina}:${m.id}`];
-            const passed = entry ? entry.score >= PASSING_SCORE : false;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => handleSelectMode(m.id)}
-                className={`rounded-xl border p-3 text-left transition-colors ${
-                  activeMode === m.id
-                    ? 'border-emerald-500 bg-emerald-50/40'
-                    : 'border-slate-200 bg-[#F8FAFC] hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-700">{m.label}</span>
-                  {entry ? (
-                    <span
-                      className={`text-sm font-extrabold tabular-nums ${
-                        passed ? 'text-emerald-700' : 'text-amber-700'
-                      }`}
-                    >
-                      {entry.score}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-slate-400">Belum dinilai</span>
-                  )}
-                </div>
-                {entry?.note && (
-                  <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">{entry.note}</p>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Daftar Rekaman Audio Per Jenis Soal + Manual Gemini Web Grading Panel */}
+      {/* Panel Penilaian Gemini Web (Admin) / Panduan Setoran Audio (Siswa) */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Mic className="w-4 h-4 text-rose-600" />
-              <span className="text-xs font-bold text-slate-900">
-                Daftar Rekaman Audio Per Jenis Soal · {BINA_SCOPE_META[selectedBina].title}
-              </span>
-            </div>
-            <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
-              {recordedCountForBina} / 3 jenis soal terekam
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {(
-              [
-                { id: 'flashcard', label: '01 · Flashcard Kilat' },
-                { id: 'sambung', label: '02 · Sambung Suara' },
-                { id: 'gundul', label: '03 · Kalimat Gundul' },
-              ] as const
-            ).map((m) => {
-              const recKey = `${selectedBina}:${m.id}`;
-              const rec = recordings[recKey];
-              return (
-                <div
-                  key={m.id}
-                  className={`rounded-xl border p-3 space-y-2 ${
-                    rec
-                      ? 'border-emerald-200 bg-emerald-50/40'
-                      : 'border-slate-200 bg-[#F8FAFC]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-800">{m.label}</span>
-                    {rec ? (
-                      <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
-                        {formatTimer(rec.durationSec)}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-slate-400">Belum direkam</span>
-                    )}
-                  </div>
-                  {rec ? (
-                    <div className="flex items-center gap-1.5">
-                      <a
-                        href={rec.url}
-                        download={rec.fileName}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800 transition-colors"
-                      >
-                        <Download className="w-3 h-3" />
-                        Unduh Audio
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteRecording(recKey)}
-                        title={`Hapus rekaman ${m.label}`}
-                        aria-label={`Hapus rekaman ${m.label}`}
-                        className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectMode(m.id)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-[11px] font-semibold hover:border-emerald-400 hover:text-emerald-800 transition-colors"
-                    >
-                      <Mic className="w-3 h-3" />
-                      Buka &amp; Rekam
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
 
         {/* Panel Penilaian Gemini Web & Input Skor — HANYA Superadmin & Admin Shorof */}
         {canGradeLisan ? (
