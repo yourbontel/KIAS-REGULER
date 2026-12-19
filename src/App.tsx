@@ -34,6 +34,7 @@ import { NahwuScoresView } from './components/NahwuScoresView';
 import { NahwuRecapView } from './components/NahwuRecapView';
 import { NahwuStudentProgressView } from './components/NahwuStudentProgressView';
 import { NahwuRankingView } from './components/NahwuRankingView';
+import { Reguler2LisanView } from './components/Reguler2LisanView';
 import {
   getAttemptSubject,
   loadSavedSubject,
@@ -85,6 +86,7 @@ type ActiveSection =
   | 'recap'
   | 'uts_uas'
   | 'access'
+  | 'reguler2_lisan'
   | 'my_progress'
   | 'ranking';
 
@@ -94,6 +96,7 @@ const VALID_SECTIONS: ActiveSection[] = [
   'recap',
   'uts_uas',
   'access',
+  'reguler2_lisan',
   'my_progress',
   'ranking',
 ];
@@ -1174,6 +1177,8 @@ export default function App() {
   }
 
   const isShorof = selectedSubject === 'shorof';
+  const canAccessReguler2Lisan =
+    isSuperadmin && (adminScope === 'all' || adminScope === 'shorof');
 
   const navItems: { id: ActiveSection; label: string; mobileLabel: string }[] = isShorof
     ? isSuperadmin
@@ -1181,6 +1186,15 @@ export default function App() {
           { id: 'recap', label: 'Rekap Nilai Per Bab', mobileLabel: 'Rekap Nilai' },
           { id: 'uts_uas', label: 'UTS & UAS Sem. 1', mobileLabel: 'UTS/UAS Sem.1' },
           { id: 'access', label: 'Akses Buka Soal', mobileLabel: 'Akses Soal' },
+          ...(canAccessReguler2Lisan
+            ? [
+                {
+                  id: 'reguler2_lisan' as ActiveSection,
+                  label: 'Tantangan Reg. 2',
+                  mobileLabel: 'Reg. 2',
+                },
+              ]
+            : []),
           { id: 'ranking', label: 'Peringkat Siswa', mobileLabel: 'Peringkat' },
           { id: 'roster', label: 'Data Siswa & Kelas', mobileLabel: 'Data Siswa' },
         ]
@@ -1455,6 +1469,10 @@ export default function App() {
                   currentSection === 'access' &&
                   'Kontrol Akses Buka & Tutup Soal Ujian · Shorof'}
                 {isShorof &&
+                  canAccessReguler2Lisan &&
+                  currentSection === 'reguler2_lisan' &&
+                  'Tantangan Lisan Shorof Reguler 2 · Bab 1 (فَعَلَ - يَفْعُلُ)'}
+                {isShorof &&
                   currentSection === 'my_progress' &&
                   'Rekap Nilai Ujian Per Bab Saya · Shorof'}
                 {isShorof &&
@@ -1658,6 +1676,10 @@ export default function App() {
                 onUpdateExamAccess={handleUpdateExamAccess}
                 saving={examAccessSaving}
               />
+            )}
+
+            {canAccessReguler2Lisan && currentSection === 'reguler2_lisan' && (
+              <Reguler2LisanView />
             )}
 
             {isSuperadmin && currentSection === 'roster' && (
