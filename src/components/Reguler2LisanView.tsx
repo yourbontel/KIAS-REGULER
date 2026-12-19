@@ -1225,67 +1225,33 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </>
         )}
 
-        {/* Bab 1 Main Ujian Lisan Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                  Bab 1 · Hal. 12–13
-                </span>
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                  Murni Tashrif Istilahi (9 Shighat)
-                </span>
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  3 Jenis Ujian Lisan + Rekam Audio
-                </span>
-              </div>
-              <div className="flex flex-wrap items-baseline gap-3">
-                <h5
-                  dir="rtl"
-                  lang="ar"
-                  className="font-arabic text-2xl sm:text-3xl font-bold text-slate-900"
-                >
-                  فَعَلَ — يَفْعُلُ
-                </h5>
-                <span className="text-sm font-semibold text-slate-600">
-                  Ujian Lisan Bab 1 (Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi)
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
-                Kerjakan satu per satu per jenis soal: <strong>Sambung Suara</strong>,{' '}
-                <strong>Flashcard Kilat</strong>, dan <strong>Koreksi Tashrif</strong>. Setiap sesi
-                diacak otomatis dari <strong>{totalLisanBankSize} bank soal lisan</strong> agar tiap
-                santri mendapat paket berbeda; nilai Ujian Lisan otomatis digabung (50%) dengan
-                Ujian Tulis ke <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowRefTable((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Tabel Kitab Hal. 12–13</span>
-              {showRefTable ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-
+        {/* Bab 1 Main Ujian Lisan Workspace (Selaras dengan Stitch Kitab Cetak) */}
+        <div className="space-y-5">
           {showRefTable && renderRefTable()}
 
-          {/* Scope & Jenis Soal Picker (Side-by-side identical to Ujian Utama) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-            {/* 1. Pilih Cakupan Bina' */}
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
-              <div className="text-xs font-bold text-slate-800">
-                1. Pilih Cakupan Bina&apos;
+          {/* Scope & Jenis Soal Picker (12-col split identical to Ujian Tulisan) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* 1. Pilih Cakupan Bina' (7 cols) */}
+            <div className="lg:col-span-7 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">
+                  1. Pilih Cakupan Bina&apos; (Ujian Lisan)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowRefTable((v) => !v)}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-[#065F46]" />
+                  <span>Tabel Kitab</span>
+                  {showRefTable ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {(['shahih', 'mudhaaf', 'ajwaf_wawi', 'naqish_wawi'] as const).map((binaId) => {
                   const active = selectedBina === binaId;
                   const meta = BINA_SCOPE_META[binaId];
@@ -1294,22 +1260,25 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       key={binaId}
                       type="button"
                       onClick={() => handleSelectBina(binaId)}
-                      className={`rounded-lg border p-3 text-left transition-all ${
+                      className={`rounded-lg bg-white p-4 text-left transition-colors ${
                         active
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          ? 'border-2 border-[#065F46] bg-emerald-50/30'
+                          : 'border border-[#D6D3CD] hover:border-[#065F46]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold">{meta.title}</span>
-                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0 tabular-nums">
-                          15 Soal
-                        </span>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-sm font-bold text-slate-900">{meta.title}</span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
+                            15 Soal
+                          </span>
+                          {active && <Check className="w-4 h-4 text-[#065F46]" />}
+                        </div>
                       </div>
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-base sm:text-lg text-slate-800 mt-1.5 text-right leading-[2]"
+                        className="font-arabic text-lg sm:text-xl text-slate-900 text-right leading-[2]"
                       >
                         {meta.verbs}
                       </div>
@@ -1320,32 +1289,40 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectBina('all')}
-                  className={`sm:col-span-2 rounded-lg border p-3 text-left transition-all ${
+                  className={`sm:col-span-2 rounded-lg bg-white p-4 text-left flex items-center justify-between gap-4 transition-colors ${
                     selectedBina === 'all'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      ? 'border-2 border-[#065F46] bg-emerald-50/30'
+                      : 'border border-[#D6D3CD] hover:border-[#065F46]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
-                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
-                      15 Soal
-                    </span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-slate-900">
+                        Semua Bina&apos; Hal. 12–13
+                      </span>
+                      <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
+                        15 Soal
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
+                      Naqish Wawi — 5 soal per jenis).
+                    </p>
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
-                    Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
-                    Naqish Wawi — 5 soal per jenis)
-                  </div>
+                  {selectedBina === 'all' && <Check className="w-5 h-5 text-[#065F46] shrink-0" />}
                 </button>
               </div>
             </div>
 
-            {/* 2. Pilih Jenis Soal (Kerjakan Satu per Satu) */}
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
-              <div className="text-xs font-bold text-slate-800">
-                2. Pilih Jenis Soal (Kerjakan Satu per Satu)
+            {/* 2. Pilih Jenis Soal (5 cols) */}
+            <div className="lg:col-span-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">2. Pilih Jenis Ujian Lisan</h3>
+                <span className="text-xs font-medium text-slate-500">
+                  {totalLisanBankSize} bank soal
+                </span>
               </div>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="space-y-2.5">
                 {(['sambung', 'flashcard', 'gundul'] as const).map((modeId) => {
                   const active = activeMode === modeId;
                   const savedEntry = lisanScores[`${selectedBina}:${modeId}`];
@@ -1355,39 +1332,52 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       key={modeId}
                       type="button"
                       onClick={() => handleSelectMode(modeId)}
-                      className={`px-3 py-2.5 rounded-lg text-xs font-semibold border text-left transition-colors flex items-center justify-between gap-2 ${
+                      className={`w-full min-h-[56px] rounded-lg bg-white px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
                         active
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                          ? 'border-2 border-[#065F46] bg-emerald-50/30'
+                          : 'border border-[#D6D3CD] hover:border-[#065F46]'
                       }`}
                     >
-                      <span>
-                        {MODE_META[modeId].label} ({MODE_META[modeId].countLabel})
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                            active
+                              ? 'border-[#065F46] bg-[#065F46] text-white'
+                              : 'border-[#D6D3CD] bg-white'
+                          }`}
+                        >
+                          {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        </span>
+                        <div>
+                          <div className="text-sm font-bold text-slate-900">
+                            {MODE_META[modeId].label}
+                          </div>
+                          <div className="text-xs text-slate-600 tabular-nums">
+                            {MODE_META[modeId].countLabel}
+                            {savedEntry ? ` · Skor ${savedEntry.score}` : ''}
+                          </div>
+                        </div>
+                      </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {modeRec && (
-                          <span
-                            className={`inline-flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${
-                              active
-                                ? 'bg-white/15 text-emerald-200'
-                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            }`}
-                          >
+                          <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#065F46] border border-emerald-200 tabular-nums">
                             <Mic className="w-3 h-3" />
                             {formatTimer(modeRec.durationSec)}
                           </span>
                         )}
-                        {savedEntry && (
+                        {savedEntry ? (
                           <span
-                            className={`text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${
-                              active
-                                ? 'bg-white/15 text-emerald-200'
-                                : savedEntry.score >= PASSING_SCORE
-                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            className={`text-xs font-bold px-2 py-0.5 rounded ${
+                              savedEntry.score >= PASSING_SCORE
+                                ? 'bg-emerald-50 text-[#065F46] border border-emerald-200'
+                                : 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
                             }`}
                           >
-                            {savedEntry.score}
+                            {savedEntry.score >= PASSING_SCORE ? 'Dinilai' : 'Ulangi'}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">
+                            Belum
                           </span>
                         )}
                       </div>
@@ -1395,15 +1385,21 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-slate-500">{MODE_META[activeMode].description}</p>
+
+              <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] p-3.5 space-y-1">
+                <div className="text-xs font-bold text-slate-600">Deskripsi Jenis Terpilih</div>
+                <p className="text-xs text-slate-800 leading-relaxed">
+                  {MODE_META[activeMode].description}
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Rekap Nilai & Rekaman Audio Ujian Lisan (Matching Ujian Utama Summary Strip) */}
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Rekap Nilai & Rekaman Audio Ujian Lisan */}
+          <div className="rounded-lg border border-[#D6D3CD] bg-white overflow-hidden">
+            <div className="px-5 py-3 border-b border-[#D6D3CD] bg-[#FAF8F4] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-emerald-700" />
+                <Award className="w-4 h-4 text-[#065F46]" />
                 <span className="text-xs font-bold text-slate-900">
                   Rekap Nilai &amp; Audio Ujian Lisan · {BINA_SCOPE_META[selectedBina].title} (KKM{' '}
                   {PASSING_SCORE})
@@ -1411,17 +1407,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </div>
               {lisanSummary.avg !== null ? (
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-bold border ${
                     lisanSummary.passed
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                      ? 'bg-emerald-50 text-[#065F46] border-emerald-200'
+                      : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
                   }`}
                 >
                   Rata-rata: {lisanSummary.avg} ({lisanSummary.passed ? 'Lulus KKM' : 'Belum Lulus'}
                   ) · Masuk Ujian Utama
                 </span>
               ) : (
-                <span className="text-[11px] text-slate-500">
+                <span className="text-xs text-slate-600">
                   {canGradeLisan
                     ? 'Nilai yang disimpan otomatis masuk ke Nilai Akhir Ujian Utama Bab 1'
                     : 'Rekam audio tiap jenis soal lalu unduh untuk dinilai Admin Shorof'}
@@ -1429,7 +1425,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
               {(['sambung', 'flashcard', 'gundul'] as const).map((modeId) => {
                 const key = `${selectedBina}:${modeId}`;
                 const entry = lisanScores[key];
@@ -1438,14 +1434,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 return (
                   <div
                     key={modeId}
-                    className="rounded-lg bg-white border border-slate-200 px-3.5 py-2.5 space-y-2"
+                    className="rounded-lg bg-[#FAF8F4]/70 border border-[#D6D3CD] px-3.5 py-3 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs font-semibold text-slate-700">
+                        <div className="text-xs font-bold text-slate-800">
                           {MODE_META[modeId].label}
                         </div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-600">
                           {rec ? `Audio ${formatTimer(rec.durationSec)}` : 'Belum direkam'}
                         </div>
                       </div>
@@ -1453,8 +1449,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         className={`text-base font-extrabold tabular-nums ${
                           entry
                             ? passed
-                              ? 'text-emerald-700'
-                              : 'text-amber-700'
+                              ? 'text-[#065F46]'
+                              : 'text-[#B45309]'
                             : 'text-slate-500'
                         }`}
                       >
@@ -1462,11 +1458,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </span>
                     </div>
                     {rec && (
-                      <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]/70">
                         <a
                           href={rec.url}
                           download={rec.fileName}
-                          className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
+                          className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded bg-[#065F46] text-white text-xs font-semibold hover:bg-[#004532] transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" />
                           Unduh Audio
@@ -1476,7 +1472,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           onClick={() => handleDeleteRecording(key)}
                           title={`Hapus rekaman ${MODE_META[modeId].label}`}
                           aria-label={`Hapus rekaman ${MODE_META[modeId].label}`}
-                          className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded-md border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                          className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-slate-600 hover:text-rose-600 hover:border-rose-300 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1488,9 +1484,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </div>
           </div>
 
-          {/* Launch Bar (Identical to Ujian Utama) */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          {/* Launch Bar (Identical to Ujian Tulisan) */}
+          <div className="bg-white border border-[#D6D3CD] rounded-lg px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
               <span>
                 Jenis terpilih:{' '}
                 <strong className="text-slate-900">{MODE_META[activeMode].label}</strong>{' '}
@@ -1500,7 +1496,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                KKM: <strong className="text-emerald-800">{PASSING_SCORE}</strong>
+                KKM: <strong className="text-[#065F46]">{PASSING_SCORE}</strong>
               </span>
               <span aria-hidden="true">·</span>
               <span>
@@ -1512,7 +1508,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={handleStartSession}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 text-sm font-bold shadow-xs transition-colors"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] text-white px-5 py-2.5 text-sm font-bold transition-colors shrink-0"
             >
               <Play className="w-4 h-4 fill-current" />
               Mulai Ujian Lisan Bab 1

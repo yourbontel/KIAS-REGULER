@@ -6,6 +6,9 @@
     --font-display: 'Fraunces', Georgia, serif;
     --font-mono: 'IBM Plex Mono', monospace;
     --font-arabic: 'Amiri', 'Traditional Arabic', serif;
+    --kitab-canvas: #FAF8F4;
+    --kitab-border: #D6D3CD;
+    --kitab-emerald: #065F46;
   }
 
   select option {
@@ -20,7 +23,7 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #F8FAFC;
+    background-color: #FAF8F4;
     color: #0F172A;
   }
 
@@ -42,7 +45,7 @@
 
 .font-arabic {
   font-family: var(--font-arabic);
-  line-height: 1.95;
+  line-height: 2.0;
 }
 
 .tabular-nums {
