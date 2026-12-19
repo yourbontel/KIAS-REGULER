@@ -1769,12 +1769,45 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
   },
 ];
 
+/**
+ * Paket ringkas 20 soal untuk cakupan "Semua Bina' Hal. 12–13":
+ * - 5 Pilihan Ganda, 5 Rakit Kata, 5 Matching Bina', 5 Tap-the-Word
+ * - Seimbang: 4 Shahih, 4 Mudha'af, 4 Ajwaf Wawi, 4 Naqish Wawi, 4 Campuran Lintas Bina'
+ */
+const REGULER2_ALL_BINA_CURATED_IDS = new Set<string>([
+  // Pilihan Ganda (5)
+  'r2-b1-mcq-1',
+  'r2-b1-mcq-4',
+  'r2-b1-mcq-6',
+  'r2-b1-mcq-7',
+  'r2-b1-mcq-naq-2',
+  // Rakit Kata (5)
+  'r2-b1-asm-1',
+  'r2-b1-asm-4',
+  'r2-b1-asm-mud-2',
+  'r2-b1-asm-5',
+  'r2-b1-asm-7',
+  // Matching Bina' (5)
+  'r2-b1-mat-1',
+  'r2-b1-mat-4',
+  'r2-b1-mat-5',
+  'r2-b1-mat-6',
+  'r2-b1-mat-7',
+  // Tap-the-Word (5)
+  'r2-b1-tap-1',
+  'r2-b1-tap-4',
+  'r2-b1-tap-5',
+  'r2-b1-tap-ajw-3',
+  'r2-b1-tap-7',
+]);
+
 export function getReguler2Bab1ExamQuestions(
   scope: Reguler2ExamScope,
   formatFilter: Reguler2ExamFormat | 'all' = 'all'
 ): Reguler2ExamQuestion[] {
   return REGULER2_BAB1_EXAM_QUESTIONS.filter((q) => {
-    const scopeMatch = scope === 'all' ? true : q.bina === scope;
+    const scopeMatch =
+      scope === 'all' ? REGULER2_ALL_BINA_CURATED_IDS.has(q.id) : q.bina === scope;
     const formatMatch = formatFilter === 'all' ? true : q.format === formatFilter;
     return scopeMatch && formatMatch;
   });

@@ -433,8 +433,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-1">
-                    Gabungan lengkap Shahih, Mudha&apos;af, Ajwaf Wawi &amp; Naqish Wawi (termasuk
-                    4 soal Matching lintas bina&apos;)
+                    Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
+                    Naqish Wawi — 5 soal per format)
                   </div>
                 </button>
               </div>
