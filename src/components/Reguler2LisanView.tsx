@@ -77,9 +77,9 @@ const MODE_META: Record<
   },
   gundul: {
     label: 'Koreksi Tashrif',
-    countLabel: 'Audio Koreksi',
+    countLabel: 'Audio Kalimat',
     description:
-      'Dengarkan bacaan tashrif yang mengandung 1–2 kesalahan shighat, lalu ucapkan pembetulannya dengan lantang.',
+      'Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu ucapkan pembetulannya dengan lantang.',
   },
 };
 
@@ -593,19 +593,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
     if (!sfxMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        const utter = new SpeechSynthesisUtterance(activeKtItem.spokenSequence.join(' ، '));
+        const utter = new SpeechSynthesisUtterance(activeKtItem.spokenSentence);
         utter.lang = 'ar-SA';
-        utter.rate = 0.8;
+        utter.rate = 0.85;
         utter.onend = beginReply;
         utter.onerror = beginReply;
         window.speechSynthesis.speak(utter);
-        ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 5500);
+        ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 7000);
         return;
       } catch {
         // fall through to timer
       }
     }
-    ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 2200);
+    ktFallbackTimeoutRef.current = window.setTimeout(beginReply, 2500);
   };
 
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
@@ -805,10 +805,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         )
         .join('\n');
       body = [
-        `Mode: Koreksi Tashrif Audio (${activeKtItem.label})`,
-        `Bacaan Audio yang Mengandung Kesalahan: ${activeKtItem.spokenSequence.join(' - ')}`,
-        `Urutan Tashrif yang 100% Benar: ${activeKtItem.correctSequence.join(' - ')}`,
-        'Daftar Kesalahan yang Harus Ditemukan & Dibenarkan Santri (bobot 70% ketepatan koreksi + 30% kelancaran pelafalan):',
+        `Mode: Koreksi Tashrif dalam Kalimat Sehari-hari (${activeKtItem.label})`,
+        `Kalimat Audio yang Mengandung Kesalahan: ${activeKtItem.spokenSentence}`,
+        `Kalimat yang 100% Benar: ${activeKtItem.correctSentence}`,
+        `Arti: ${activeKtItem.artiId}`,
+        'Daftar Kesalahan Tashrif yang Harus Ditemukan & Dibenarkan Santri (bobot 70% ketepatan koreksi + 30% kelancaran pelafalan):',
         errorList,
       ];
     }
@@ -1591,7 +1592,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               03 · Koreksi Tashrif · {BINA_SCOPE_META[selectedBina].title}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Dengarkan bacaan tashrif yang mengandung 1–2 kesalahan shighat, lalu setelah bunyi BEEP sebutkan bagian yang salah beserta pembetulannya.
+              Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
             </p>
           </div>
 
@@ -1666,20 +1667,24 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <div
                       dir="rtl"
                       lang="ar"
-                      className="font-arabic text-3xl font-bold text-slate-900 flex flex-wrap justify-center gap-3 py-1"
+                      className="font-arabic text-2xl sm:text-3xl font-bold text-slate-900 leading-loose py-1"
                     >
-                      {activeKtItem.spokenSequence.map((w, i) => {
-                        const isWrongWord = activeKtItem.errors.some((e) => e.wrongWord === w);
+                      {activeKtItem.spokenSentence.split(' ').map((token, i) => {
+                        const cleanToken = token.replace(/[،.؟!]/g, '');
+                        const isWrongWord = activeKtItem.errors.some(
+                          (e) => e.wrongWord === cleanToken
+                        );
                         return (
-                          <span
-                            key={i}
-                            className={
-                              ktReveal && isWrongWord
-                                ? 'px-2.5 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 line-through'
-                                : ''
-                            }
-                          >
-                            {w}
+                          <span key={i}>
+                            <span
+                              className={
+                                ktReveal && isWrongWord
+                                  ? 'px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 line-through'
+                                  : ''
+                              }
+                            >
+                              {token}
+                            </span>{' '}
                           </span>
                         );
                       })}
@@ -1688,8 +1693,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   </>
                 ) : (
                   <p className="text-xs text-slate-500 py-3">
-                    Klik <strong>Putar Audio Tashrif</strong> di bawah lalu dengarkan baik-baik.
-                    Temukan shighat yang salah dan ucapkan pembetulannya setelah bunyi <strong>BEEP</strong>.
+                    Klik <strong>Putar Audio Kalimat</strong> di bawah lalu simak kalimat sehari-harinya baik-baik.
+                    Temukan kata yang tashrifnya salah dan ucapkan pembetulannya setelah bunyi <strong>BEEP</strong>.
                   </p>
                 )}
               </div>
@@ -1701,7 +1706,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 shadow-xs"
                 >
                   <Play className="w-4 h-4" />
-                  Putar Audio Tashrif → Giliran Koreksi
+                  Putar Audio Kalimat → Giliran Koreksi
                 </button>
                 <button
                   type="button"
@@ -1744,19 +1749,20 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </div>
                     ))}
                   </div>
-                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 text-center space-y-1.5">
+                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5 text-center space-y-2">
                     <div className="text-[11px] font-bold text-emerald-900">
-                      Urutan Tashrif yang Benar:
+                      Kalimat yang Benar:
                     </div>
                     <div
                       dir="rtl"
                       lang="ar"
-                      className="font-arabic text-2xl font-bold text-emerald-950 flex flex-wrap justify-center gap-3"
+                      className="font-arabic text-2xl font-bold text-emerald-950 leading-loose"
                     >
-                      {activeKtItem.correctSequence.map((w, i) => (
-                        <span key={i}>{w}</span>
-                      ))}
+                      {activeKtItem.correctSentence}
                     </div>
+                    <p className="text-xs text-emerald-900/80 border-t border-emerald-200/70 pt-2">
+                      {activeKtItem.artiId}
+                    </p>
                   </div>
                 </div>
               )}
