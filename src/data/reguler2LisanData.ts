@@ -541,6 +541,16 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     replySeconds: 12,
   },
   {
+    id: 'mudhaaf-daqqa',
+    binaId: 'mudhaaf',
+    title: "Mudha'af 3 · دَقَّ - يَدُقُّ",
+    binaLabel: 'مضاعف (Variasi Kitab)',
+    promptItems: ['دَقَّ', 'يَدُقُّ', 'دَقًّا', 'دَاقٌّ'],
+    promptLatin: 'Daqqa · yaduqqu · daqqan · dāqqun',
+    expectedReply: ['مَدْقُوْقٌ', 'دُقَّ', 'لَا تَدُقَّ', 'مَدَقٌّ', 'مِدَقٌّ'],
+    replySeconds: 12,
+  },
+  {
     id: 'ajwaf-shana',
     binaId: 'ajwaf_wawi',
     title: 'Ajwaf Wawi 1 · صَانَ - يَصُوْنُ',
@@ -561,6 +571,16 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     replySeconds: 12,
   },
   {
+    id: 'ajwaf-shama',
+    binaId: 'ajwaf_wawi',
+    title: 'Ajwaf Wawi 3 · صَامَ - يَصُوْمُ',
+    binaLabel: 'أجواف واوي (Variasi Kitab)',
+    promptItems: ['صَامَ', 'يَصُوْمُ', 'صَوْمًا', 'صَائِمٌ'],
+    promptLatin: "Shāma · yashūmu · shauman · shā'imun",
+    expectedReply: ['مَصُوْمٌ', 'صُمْ', 'لَا تَصُمْ', 'مَصَامٌ', 'مِصْوَمٌ'],
+    replySeconds: 12,
+  },
+  {
     id: 'naqish-ghaza',
     binaId: 'naqish_wawi',
     title: 'Naqish Wawi 1 · غَزَا - يَغْزُوْ',
@@ -578,6 +598,16 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     promptItems: ['دَعَا', 'يَدْعُوْ', 'دَعْوًا', 'دَاعٍ'],
     promptLatin: "Da'ā · yad'ū · da'wan · dā'in",
     expectedReply: ['مَدْعُوٌّ', 'أُدْعُ', 'لَا تَدْعُ', 'مَدْعًى', 'مِدْعًى'],
+    replySeconds: 12,
+  },
+  {
+    id: 'naqish-tala',
+    binaId: 'naqish_wawi',
+    title: 'Naqish Wawi 3 · تَلَا - يَتْلُوْ',
+    binaLabel: 'ناقص واوي (Variasi Kitab)',
+    promptItems: ['تَلَا', 'يَتْلُوْ', 'تِلَاوَةً', 'تَالٍ'],
+    promptLatin: 'Talā · yatlū · tilāwatan · tālin',
+    expectedReply: ['مَتْلُوٌّ', 'أُتْلُ', 'لَا تَتْلُ', 'مَتْلًى', 'مِتْلًى'],
     replySeconds: 12,
   },
 ];
@@ -652,7 +682,7 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
   {
     id: 'gd-mudhaaf',
     binaId: 'mudhaaf',
-    label: "4. Mudha'af · مَدَّ، رَدَّ",
+    label: "1. Mudha'af · مَدَّ، رَدَّ",
     unvoweled:
       'مد الغني يده للفقير ورد السلام بابتسامة، يا ولدي مد يدك بالخير ورد الأمانة إلى أهلها ولا تمد يدك بالسوء، فالخير ممدود أثره.',
     voweled:
@@ -669,9 +699,27 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     ],
   },
   {
+    id: 'gd-mudhaaf-2',
+    binaId: 'mudhaaf',
+    label: "2. Mudha'af · دَلَّ، مَرَّ، خَطَّ",
+    unvoweled:
+      'مر الأستاذ بالمكتبة ودل الطلاب على كتاب مخطوط بخط جميل، يا أخي دل الناس على الخير ولا تذم أخاك، فالدال على الخير كفاعله.',
+    voweled:
+      'مَرَّ الْأُسْتَاذُ بِالْمَكْتَبَةِ وَدَلَّ الطُّلَّابَ عَلَى كِتَابٍ مَخْطُوْطٍ بِخَطٍّ جَمِيْلٍ، يَا أَخِي دُلَّ النَّاسَ عَلَى الْخَيْرِ وَلَا تَذُمَّ أَخَاكَ، فَالدَّالُّ عَلَى الْخَيْرِ كَفَاعِلِهِ.',
+    artiId:
+      'Ustadz melewati perpustakaan dan menunjukkan kepada para santri sebuah kitab manuskrip bertulisan indah. Wahai saudaraku, tunjukkan manusia kepada kebaikan dan jangan mencela saudaramu, karena penunjuk kebaikan seperti pelakunya.',
+    highlights: [
+      { word: 'مَرَّ / دَلَّ', shighat: "Fi'il Madhi", bina: "Mudha'af" },
+      { word: 'مَخْطُوْطٍ', shighat: "Isim Maf'ul (terurai)", bina: "Mudha'af" },
+      { word: 'دُلَّ', shighat: "Fi'il Amr", bina: "Mudha'af" },
+      { word: 'لَا تَذُمَّ', shighat: "Fi'il Nahyi", bina: "Mudha'af" },
+      { word: 'الدَّالُّ', shighat: "Isim Fa'il", bina: "Mudha'af" },
+    ],
+  },
+  {
     id: 'gd-ajwaf',
     binaId: 'ajwaf_wawi',
-    label: '5. Ajwaf Wawi · صَانَ، قَالَ، صَامَ، تَابَ',
+    label: '1. Ajwaf Wawi · صَانَ، قَالَ، صَامَ، تَابَ',
     unvoweled:
       'صان المسلم لسانه وقال الحق، وصام رمضان وهو تائب إلى الله، يا بني قل الصدق وصن سرك ولا تقل الكذب، فإن الأمانة مصونة.',
     voweled:
@@ -687,9 +735,27 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     ],
   },
   {
+    id: 'gd-ajwaf-2',
+    binaId: 'ajwaf_wawi',
+    label: '2. Ajwaf Wawi · زَارَ، عَادَ، دَامَ',
+    unvoweled:
+      'زار الطالب أستاذه وعاد إلى المعهد مسرورا، وهو زائر مخلص يدوم على طلب العلم، يا أخي تب إلى ربك وزر أقاربك ولا تعد إلى الذنب.',
+    voweled:
+      'زَارَ الطَّالِبُ أُسْتَاذَهُ وَعَادَ إِلَى الْمَعْهَدِ مَسْرُوْرًا، وَهُوَ زَائِرٌ مُخْلِصٌ يَدُوْمُ عَلَى طَلَبِ الْعِلْمِ، يَا أَخِي تُبْ إِلَى رَبِّكَ وَزُرْ أَقَارِبَكَ وَلَا تَعُدْ إِلَى الذَّنْبِ.',
+    artiId:
+      'Santri itu mengunjungi ustadznya dan kembali ke ma\'had dengan gembira, ia adalah pengunjung yang tulus dan tekun menuntut ilmu. Wahai saudaraku, bertaubatlah kepada Rabb-mu, kunjungilah kerabatmu, dan jangan kembali kepada dosa.',
+    highlights: [
+      { word: 'زَارَ / عَادَ', shighat: "Fi'il Madhi", bina: 'Ajwaf Wawi' },
+      { word: 'زَائِرٌ', shighat: "Isim Fa'il (hamzah)", bina: 'Ajwaf Wawi' },
+      { word: 'يَدُوْمُ', shighat: "Fi'il Mudhari'", bina: 'Ajwaf Wawi' },
+      { word: 'تُبْ / زُرْ', shighat: "Fi'il Amr (wawu gugur)", bina: 'Ajwaf Wawi' },
+      { word: 'لَا تَعُدْ', shighat: "Fi'il Nahyi (wawu gugur)", bina: 'Ajwaf Wawi' },
+    ],
+  },
+  {
     id: 'gd-naqish',
     binaId: 'naqish_wawi',
-    label: '6. Naqish Wawi · دَعَا، تَلَا، رَجَا',
+    label: '1. Naqish Wawi · دَعَا، تَلَا، رَجَا',
     unvoweled:
       'دعا العبد ربه وتلا القرآن في الفجر، وهو راج رحمة الله، يا أخي أدع الله بإخلاص وأتل كتابه ولا ترج غير الله.',
     voweled:
@@ -704,9 +770,27 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     ],
   },
   {
+    id: 'gd-naqish-2',
+    binaId: 'naqish_wawi',
+    label: '2. Naqish Wawi · غَزَا، عَلَا، نَجَا',
+    unvoweled:
+      'علا شأن الصادق ونجا من الخسارة، والمسلم داع إلى الخير ورجاؤه مرجو عند ربه، يا بني أنج بصدقك ولا تغز أخاك بالظلم.',
+    voweled:
+      'عَلَا شَأْنُ الصَّادِقِ وَنَجَا مِنَ الْخَسَارَةِ، وَالْمُسْلِمُ دَاعٍ إِلَى الْخَيْرِ وَرَجَاؤُهُ مَرْجُوٌّ عِنْدَ رَبِّهِ، يَا بُنَيَّ أُنْجُ بِصِدْقِكَ وَلَا تَغْزُ أَخَاكَ بِالظُّلْمِ.',
+    artiId:
+      'Kedudukan orang jujur itu tinggi dan ia selamat dari kerugian. Seorang muslim adalah penyeru kebaikan dan harapannya dinantikan di sisi Rabb-nya. Wahai anakku, selamatkan dirimu dengan kejujuranmu dan jangan serang saudaramu dengan kezaliman.',
+    highlights: [
+      { word: 'عَلَا / نَجَا', shighat: "Fi'il Madhi", bina: 'Naqish Wawi' },
+      { word: 'دَاعٍ', shighat: "Isim Fa'il (manqush)", bina: 'Naqish Wawi' },
+      { word: 'مَرْجُوٌّ', shighat: "Isim Maf'ul (tasydid)", bina: 'Naqish Wawi' },
+      { word: 'أُنْجُ', shighat: "Fi'il Amr (wawu gugur)", bina: 'Naqish Wawi' },
+      { word: 'لَا تَغْزُ', shighat: "Fi'il Nahyi (wawu gugur)", bina: 'Naqish Wawi' },
+    ],
+  },
+  {
     id: 'gd-all',
     binaId: 'all',
-    label: "7. Campuran 4 Bina' Bab 1",
+    label: "Campuran 4 Bina' Bab 1",
     unvoweled:
       'يا طالب العلم، أدرس بجد وأكتب الفائدة، ورد الأمانة، وقل الحق، وأدع الله بالثبات، فإن الصادق منصور ومصون عند ربه.',
     voweled:

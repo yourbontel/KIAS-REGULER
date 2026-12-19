@@ -34,6 +34,7 @@ import {
 } from '../data/reguler2LisanData';
 
 type LisanMode = 'flashcard' | 'sambung' | 'gundul';
+type LisanBinaScope = Reguler2BinaId | 'all';
 
 interface LisanScoreEntry {
   score: number;
@@ -42,9 +43,47 @@ interface LisanScoreEntry {
   updatedAt: string;
 }
 
-type LisanScoreMap = Partial<Record<LisanMode, LisanScoreEntry>>;
+type LisanScoreMap = Record<string, LisanScoreEntry>;
 
-const LISAN_SCORES_STORAGE_KEY = 'albarkah_r2_lisan_scores_v1';
+const LISAN_SCORES_STORAGE_KEY = 'albarkah_r2_lisan_scores_v2';
+
+const BINA_SCOPE_META: Record<
+  LisanBinaScope,
+  { title: string; verbs: string; subtitle: string }
+> = {
+  shahih: {
+    title: "Fi'il Shahih",
+    verbs: 'نَصَرَ · قَتَلَ · رَزَقَ · كَتَبَ · دَخَلَ · خَرَجَ · دَرَسَ',
+    subtitle: 'Shahih (Salim)',
+  },
+  mudhaaf: {
+    title: "Fi'il Mudha'af",
+    verbs: 'مَدَّ · رَدَّ · دَقَّ · تَبَّ · دَلَّ · مَرَّ · خَطَّ',
+    subtitle: "Mudha'af",
+  },
+  ajwaf_wawi: {
+    title: 'Ajwaf Wawi',
+    verbs: 'صَانَ · قَالَ · صَامَ · تَابَ · زَارَ · عَادَ · دَامَ',
+    subtitle: 'Ajwaf Wawi',
+  },
+  naqish_wawi: {
+    title: 'Naqish Wawi',
+    verbs: 'غَزَا · دَعَا · تَلَا · رَجَا · بَدَا · عَلَا · نَجَا',
+    subtitle: 'Naqish Wawi',
+  },
+  all: {
+    title: "Semua Bina' Hal. 12–13",
+    verbs: '',
+    subtitle: "Campuran 4 Bina'",
+  },
+};
+
+const ALL_BINA_SAMBUNG_IDS = new Set([
+  'shahih-nashara',
+  'mudhaaf-madda',
+  'ajwaf-shana',
+  'naqish-ghaza',
+]);
 
 function loadLisanScores(): LisanScoreMap {
   try {
@@ -70,12 +109,12 @@ interface Reguler2LisanViewProps {
 export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   canGradeLisan = false,
 }) => {
+  const [selectedBina, setSelectedBina] = useState<LisanBinaScope>('shahih');
   const [activeMode, setActiveMode] = useState<LisanMode>('flashcard');
   const [sfxMuted, setSfxMuted] = useState(false);
   const [showRefTable, setShowRefTable] = useState(false);
 
-  // --- Flashcard Kilat state (dimulai dari Fi'il Shahih فَعَلَ - يَفْعُلُ) ---
-  const [fcFilter, setFcFilter] = useState<Reguler2BinaId | 'all'>('shahih');
+  // --- Flashcard Kilat state ---
   const [fcSpeedSec, setFcSpeedSec] = useState<3 | 4 | 5>(5);
   const [fcRunning, setFcRunning] = useState(false);
   const [fcFinished, setFcFinished] = useState(false);
@@ -83,13 +122,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [fcSecLeft, setFcSecLeft] = useState(5);
   const [fcShowKeys, setFcShowKeys] = useState(false);
 
-  // --- Sambung Suara state (dimulai dari Shahih نَصَرَ) ---
+  // --- Sambung Suara state ---
   const [crActiveId, setCrActiveId] = useState<string>('shahih-nashara');
   const [crPhase, setCrPhase] = useState<'idle' | 'prompting' | 'replying' | 'done'>('idle');
   const [crSecLeft, setCrSecLeft] = useState(12);
   const [crReveal, setCrReveal] = useState(false);
 
-  // --- Kalimat Gundul state (dimulai dari Shahih نَصَرَ) ---
+  // --- Kalimat Gundul state ---
   const [gdActiveId, setGdActiveId] = useState<string>('gd-shahih');
   const [gdReveal, setGdReveal] = useState(false);
 
@@ -119,19 +158,62 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
-  const fcDeck = useMemo(() => buildFlashcardsForFilter(fcFilter), [fcFilter]);
+  const fcDeck = useMemo(() => buildFlashcardsForFilter(selectedBina), [selectedBina]);
+
+  const filteredSambungItems = useMemo(
+    () =>
+      selectedBina === 'all'
+        ? REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => ALL_BINA_SAMBUNG_IDS.has(x.id))
+        : REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => x.binaId === selectedBina),
+    [selectedBina]
+  );
+
+  const filteredGundulItems = useMemo(
+    () => REGULER2_BAB1_KALIMAT_GUNDUL.filter((x) => x.binaId === selectedBina),
+    [selectedBina]
+  );
+
   const activeCrItem = useMemo(
     () =>
-      REGULER2_BAB1_SAMBUNG_SUARA.find((x) => x.id === crActiveId) ??
+      filteredSambungItems.find((x) => x.id === crActiveId) ??
+      filteredSambungItems[0] ??
       REGULER2_BAB1_SAMBUNG_SUARA[0],
-    [crActiveId]
+    [filteredSambungItems, crActiveId]
   );
+
   const activeGdItem = useMemo(
     () =>
-      REGULER2_BAB1_KALIMAT_GUNDUL.find((x) => x.id === gdActiveId) ??
+      filteredGundulItems.find((x) => x.id === gdActiveId) ??
+      filteredGundulItems[0] ??
       REGULER2_BAB1_KALIMAT_GUNDUL[0],
-    [gdActiveId]
+    [filteredGundulItems, gdActiveId]
   );
+
+  const handleSelectBina = (nextBina: LisanBinaScope) => {
+    stopAllTimers();
+    setSelectedBina(nextBina);
+    setFcIndex(0);
+    setFcSecLeft(fcSpeedSec);
+    setFcFinished(false);
+    setFcShowKeys(false);
+
+    const nextCrList =
+      nextBina === 'all'
+        ? REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => ALL_BINA_SAMBUNG_IDS.has(x.id))
+        : REGULER2_BAB1_SAMBUNG_SUARA.filter((x) => x.binaId === nextBina);
+    if (nextCrList[0]) {
+      setCrActiveId(nextCrList[0].id);
+      setCrSecLeft(nextCrList[0].replySeconds);
+    }
+    setCrPhase('idle');
+    setCrReveal(false);
+
+    const nextGdList = REGULER2_BAB1_KALIMAT_GUNDUL.filter((x) => x.binaId === nextBina);
+    if (nextGdList[0]) {
+      setGdActiveId(nextGdList[0].id);
+    }
+    setGdReveal(false);
+  };
 
   // --- Web Audio SFX helpers ---
   const playTone = (
@@ -365,41 +447,36 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
+  const scoreKey = `${selectedBina}:${activeMode}`;
+  const activeScoreEntry = lisanScores[scoreKey];
 
-  // Sync score input fields when switching mode
+  // Sync score input fields when switching bina or mode
   useEffect(() => {
-    const existing = lisanScores[activeMode];
+    const existing = lisanScores[`${selectedBina}:${activeMode}`];
     setScoreInput(existing ? String(existing.score) : '');
     setNoteInput(existing ? existing.note : '');
     setScoreSavedToast(false);
-  }, [activeMode, lisanScores]);
+  }, [selectedBina, activeMode, lisanScores]);
 
   const activeItemSummary = useMemo(() => {
     if (activeMode === 'flashcard') {
-      const labelMap: Record<Reguler2BinaId | 'all', string> = {
-        shahih: "Fi'il Shahih (Variasi 7 Fi'il)",
-        mudhaaf: "Fi'il Mudha'af",
-        ajwaf_wawi: 'Ajwaf Wawi',
-        naqish_wawi: 'Naqish Wawi',
-        all: "Campuran 4 Bina'",
-      };
-      return `Flashcard Kilat · ${labelMap[fcFilter]}`;
+      return `Flashcard Kilat · ${BINA_SCOPE_META[selectedBina].title}`;
     }
     if (activeMode === 'sambung') {
       return `Sambung Suara · ${activeCrItem.title}`;
     }
     return `Kalimat Gundul · ${activeGdItem.label}`;
-  }, [activeMode, fcFilter, activeCrItem, activeGdItem]);
+  }, [activeMode, selectedBina, activeCrItem, activeGdItem]);
 
   const audioFileName = useMemo(() => {
     if (activeMode === 'flashcard') {
-      return `TantanganLisan_Flashcard_${fcFilter}.${recordedExt}`;
+      return `TantanganLisan_${selectedBina}_Flashcard.${recordedExt}`;
     }
     if (activeMode === 'sambung') {
-      return `TantanganLisan_SambungSuara_${activeCrItem.id}.${recordedExt}`;
+      return `TantanganLisan_${selectedBina}_SambungSuara_${activeCrItem.id}.${recordedExt}`;
     }
-    return `TantanganLisan_KalimatGundul_${activeGdItem.id}.${recordedExt}`;
-  }, [activeMode, fcFilter, activeCrItem, activeGdItem, recordedExt]);
+    return `TantanganLisan_${selectedBina}_KalimatGundul_${activeGdItem.id}.${recordedExt}`;
+  }, [activeMode, selectedBina, activeCrItem, activeGdItem, recordedExt]);
 
   const geminiGradingPrompt = useMemo(() => {
     const header = [
@@ -472,7 +549,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const rounded = Math.round(parsed);
     const updated: LisanScoreMap = {
       ...lisanScores,
-      [activeMode]: {
+      [scoreKey]: {
         score: rounded,
         note: noteInput.trim(),
         itemLabel: activeItemSummary,
@@ -494,7 +571,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const handleClearModeScore = () => {
     const updated: LisanScoreMap = { ...lisanScores };
-    delete updated[activeMode];
+    delete updated[scoreKey];
     setLisanScores(updated);
     setScoreInput('');
     setNoteInput('');
@@ -507,7 +584,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const lisanSummary = useMemo(() => {
     const entries = (['flashcard', 'sambung', 'gundul'] as LisanMode[])
-      .map((m) => lisanScores[m])
+      .map((m) => lisanScores[`${selectedBina}:${m}`])
       .filter(Boolean) as LisanScoreEntry[];
     const avg =
       entries.length > 0
@@ -518,7 +595,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       avg,
       passed: avg !== null && avg >= PASSING_SCORE,
     };
-  }, [lisanScores]);
+  }, [lisanScores, selectedBina]);
 
   return (
     <div className="space-y-6">
@@ -621,7 +698,67 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
       )}
 
-      {/* 3-Mode Selector */}
+      {/* 1. Pilih Cakupan Bina' (Selaras dengan Ujian Utama Bab 1) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-slate-800">
+            1. Pilih Cakupan Bina&apos; Tantangan Lisan
+          </div>
+          <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            Aktif: {BINA_SCOPE_META[selectedBina].title}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {(['shahih', 'mudhaaf', 'ajwaf_wawi', 'naqish_wawi'] as const).map((binaId) => {
+            const active = selectedBina === binaId;
+            const meta = BINA_SCOPE_META[binaId];
+            return (
+              <button
+                key={binaId}
+                type="button"
+                onClick={() => handleSelectBina(binaId)}
+                className={`rounded-lg border p-3 text-left transition-all ${
+                  active
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold">{meta.title}</span>
+                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
+                    3 Mode Lisan
+                  </span>
+                </div>
+                <div className="font-arabic text-sm text-slate-800 mt-1 leading-relaxed">
+                  {meta.verbs}
+                </div>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => handleSelectBina('all')}
+            className={`sm:col-span-2 rounded-lg border p-3 text-left transition-all ${
+              selectedBina === 'all'
+                ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
+              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
+                Campuran 4 Bina&apos;
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              Latihan lisan gabungan lintas Shahih, Mudha&apos;af, Ajwaf Wawi &amp; Naqish Wawi
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. 3-Mode Selector */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           {
@@ -692,10 +829,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                01 · Flashcard Kilat Istilahi (Bab 1: فَعَلَ - يَفْعُلُ)
+                01 · Flashcard Kilat · {BINA_SCOPE_META[selectedBina].title}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Dimulai dari Fi&apos;il Shahih (نَصَرَ), lalu bisa pindah ke Mudha&apos;af, Ajwaf Wawi, Naqish Wawi, atau campuran 4 bina&apos;.
+                8 kartu cepat khusus {BINA_SCOPE_META[selectedBina].title} (Bab 1: فَعَلَ - يَفْعُلُ). Ganti bina&apos; lewat kartu di atas.
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -721,37 +858,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
 
           <div className="p-5 sm:p-6 space-y-5">
-            {/* Bina Filter Strip */}
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { id: 'shahih' as const, label: '1. Shahih (نَصَرَ)' },
-                { id: 'mudhaaf' as const, label: "2. Mudha'af (مَدَّ)" },
-                { id: 'ajwaf_wawi' as const, label: '3. Ajwaf Wawi (صَانَ)' },
-                { id: 'naqish_wawi' as const, label: '4. Naqish Wawi (غَزَا)' },
-                { id: 'all' as const, label: "Campuran 4 Bina'" },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    stopAllTimers();
-                    setFcFilter(opt.id);
-                    setFcIndex(0);
-                    setFcSecLeft(fcSpeedSec);
-                    setFcFinished(false);
-                    setFcShowKeys(false);
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                    fcFilter === opt.id
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
             {/* Active Card Stage */}
             <div className="rounded-2xl border-2 border-slate-200 bg-[#F8FAFC] p-6 text-center space-y-4">
               {fcFinished ? (
@@ -876,7 +982,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200">
             <h2 className="text-base font-bold text-slate-900">
-              02 · Sambung Suara (Call &amp; Response · Hal. 12 → Hal. 13)
+              02 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Dengarkan 4 shighat pemancing Halaman 12 (Madhi, Mudhari&apos;, Mashdar, Isim Fa&apos;il), lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.
@@ -885,7 +991,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
           <div className="p-5 sm:p-6 space-y-5">
             <div className="flex flex-wrap gap-2">
-              {REGULER2_BAB1_SAMBUNG_SUARA.map((item) => (
+              {filteredSambungItems.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -897,7 +1003,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     setCrReveal(false);
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                    crActiveId === item.id
+                    activeCrItem.id === item.id
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
                   }`}
@@ -993,33 +1099,35 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200">
             <h2 className="text-base font-bold text-slate-900">
-              03 · Kalimat Gundul (Qira&apos;ah Istilahi Bab 1: فَعَلَ - يَفْعُلُ)
+              03 · Kalimat Gundul · {BINA_SCOPE_META[selectedBina].title}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Mulai dari kalimat berfokus Fi&apos;il Shahih (نَصَرَ), lalu bertahap ke Mudha&apos;af, Ajwaf Wawi, Naqish Wawi, dan campuran.
+              Uji baca teks Arab tanpa harakat khusus {BINA_SCOPE_META[selectedBina].title}, dilengkapi kunci harakat &amp; shighat Istilahi.
             </p>
           </div>
 
           <div className="p-5 sm:p-6 space-y-5">
-            <div className="flex flex-wrap gap-2">
-              {REGULER2_BAB1_KALIMAT_GUNDUL.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setGdActiveId(item.id);
-                    setGdReveal(false);
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                    gdActiveId === item.id
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            {filteredGundulItems.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                {filteredGundulItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setGdActiveId(item.id);
+                      setGdReveal(false);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      activeGdItem.id === item.id
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="rounded-2xl border-2 border-slate-200 bg-[#F8FAFC] p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1090,7 +1198,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-emerald-700" />
             <h3 className="text-sm font-bold text-slate-900">
-              Rekap Nilai Tantangan Lisan Bab 1 (KKM {PASSING_SCORE})
+              Rekap Nilai Tantangan Lisan · {BINA_SCOPE_META[selectedBina].title} (KKM {PASSING_SCORE})
             </h3>
           </div>
           {lisanSummary.avg !== null ? (
@@ -1120,7 +1228,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               { id: 'gundul', label: '3. Kalimat Gundul' },
             ] as const
           ).map((m) => {
-            const entry = lisanScores[m.id];
+            const entry = lisanScores[`${selectedBina}:${m.id}`];
             const passed = entry ? entry.score >= PASSING_SCORE : false;
             return (
               <button
@@ -1288,9 +1396,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <span className="text-xs font-bold text-slate-800">
                   Input Skor Hasil Penilaian (Admin) · {activeItemSummary}
                 </span>
-                {lisanScores[activeMode] && (
+                {activeScoreEntry && (
                   <span className="text-[11px] text-slate-500">
-                    Terakhir disimpan pukul {lisanScores[activeMode]?.updatedAt}
+                    Terakhir disimpan pukul {activeScoreEntry.updatedAt}
                   </span>
                 )}
               </div>
@@ -1340,7 +1448,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </>
                     )}
                   </button>
-                  {lisanScores[activeMode] && (
+                  {activeScoreEntry && (
                     <button
                       type="button"
                       onClick={handleClearModeScore}
