@@ -65,21 +65,21 @@ const MODE_META: Record<
 > = {
   flashcard: {
     label: 'Flashcard Kilat',
-    countLabel: '8 Kartu',
+    countLabel: '5 Soal',
     description:
-      'Kartu berganti otomatis dengan bunyi ting! Uji kecepatan menyebut shighat Tashrif Istilahi.',
+      '5 kartu berganti otomatis dengan bunyi ting! Uji kecepatan menyebut shighat Tashrif Istilahi.',
   },
   sambung: {
     label: 'Sambung Suara',
-    countLabel: 'Hal. 12 → 13',
+    countLabel: '5 Soal',
     description:
-      'Dengarkan 4 shighat pemancing Halaman 12, lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.',
+      '5 soal lisan: dengarkan 4 shighat pemancing Halaman 12, lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.',
   },
   gundul: {
     label: 'Koreksi Tashrif',
-    countLabel: 'Audio Kalimat',
+    countLabel: '5 Soal',
     description:
-      'Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu ucapkan pembetulannya dengan lantang.',
+      '5 kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu ucapkan pembetulannya dengan lantang.',
   },
 };
 
@@ -118,6 +118,7 @@ const ALL_BINA_SAMBUNG_IDS = new Set([
   'shahih-nashara',
   'mudhaaf-madda',
   'ajwaf-shana',
+  'ajwaf-qala',
   'naqish-ghaza',
 ]);
 
@@ -125,6 +126,7 @@ const ALL_BINA_KOREKSI_IDS = new Set([
   'kt-shahih-1',
   'kt-mudhaaf-1',
   'kt-ajwaf-1',
+  'kt-ajwaf-4',
   'kt-naqish-1',
 ]);
 
@@ -783,7 +785,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         .join('\n');
       body = [
         `Mode: Flashcard Kilat (${activeItemSummary})`,
-        'Daftar 8 Kartu & Kunci Jawaban Resmi (12,5 poin per kartu = 100):',
+        `Daftar ${fcDeck.length} Kartu & Kunci Jawaban Resmi (${Math.round(100 / Math.max(1, fcDeck.length))} poin per kartu = 100):`,
         list,
       ];
     } else if (activeMode === 'sambung') {
@@ -1034,7 +1036,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold">{meta.title}</span>
                         <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
-                          3 Jenis
+                          15 Soal
                         </span>
                       </div>
                       <div className="font-arabic text-sm text-slate-800 mt-1 leading-relaxed">
@@ -1056,12 +1058,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
                     <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
-                      Campuran 4 Bina&apos;
+                      15 Soal
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-1">
                     Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
-                    Naqish Wawi)
+                    Naqish Wawi — 5 soal per jenis)
                   </div>
                 </button>
               </div>
@@ -1318,7 +1320,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 01 · Flashcard Kilat · {BINA_SCOPE_META[selectedBina].title}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                8 kartu cepat khusus {BINA_SCOPE_META[selectedBina].title} (Bab 1: فَعَلَ - يَفْعُلُ). Ganti bina&apos; lewat kartu di atas.
+                {fcDeck.length} kartu cepat khusus {BINA_SCOPE_META[selectedBina].title} (Bab 1: فَعَلَ - يَفْعُلُ). Ganti bina&apos; lewat kartu di atas.
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -1376,7 +1378,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   </div>
 
                   {fcShowKeys && (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 text-left">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 text-left">
                       {fcDeck.map((card, idx) => (
                         <div
                           key={card.id}

@@ -456,16 +456,13 @@ export function buildFlashcardsForFilter(
   if (filter === 'all') {
     return [
       FLASHCARDS_BY_BINA.shahih[0],
-      FLASHCARDS_BY_BINA.shahih[3],
-      FLASHCARDS_BY_BINA.mudhaaf[1],
-      FLASHCARDS_BY_BINA.mudhaaf[2],
+      FLASHCARDS_BY_BINA.mudhaaf[0],
       FLASHCARDS_BY_BINA.ajwaf_wawi[1],
-      FLASHCARDS_BY_BINA.ajwaf_wawi[2],
+      FLASHCARDS_BY_BINA.naqish_wawi[0],
       FLASHCARDS_BY_BINA.naqish_wawi[1],
-      FLASHCARDS_BY_BINA.naqish_wawi[4],
     ];
   }
-  return FLASHCARDS_BY_BINA[filter] ?? FLASHCARDS_BY_BINA.shahih;
+  return (FLASHCARDS_BY_BINA[filter] ?? FLASHCARDS_BY_BINA.shahih).slice(0, 5);
 }
 
 export interface SambungSuaraItem {
@@ -521,6 +518,16 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     replySeconds: 12,
   },
   {
+    id: 'shahih-dakhala',
+    binaId: 'shahih',
+    title: 'Shahih 5 · دَخَلَ - يَدْخُلُ',
+    binaLabel: 'صحيح (Variasi Kitab)',
+    promptItems: ['دَخَلَ', 'يَدْخُلُ', 'دُخُوْلًا', 'دَاخِلٌ'],
+    promptLatin: 'Dakhala · yadkhulu · dukhūlan · dākhilun',
+    expectedReply: ['مَدْخُوْلٌ', 'أُدْخُلْ', 'لَا تَدْخُلْ', 'مَدْخَلٌ', 'مِدْخَلٌ'],
+    replySeconds: 12,
+  },
+  {
     id: 'mudhaaf-madda',
     binaId: 'mudhaaf',
     title: "Mudha'af 1 · مَدَّ - يَمُدُّ",
@@ -548,6 +555,26 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     promptItems: ['دَقَّ', 'يَدُقُّ', 'دَقًّا', 'دَاقٌّ'],
     promptLatin: 'Daqqa · yaduqqu · daqqan · dāqqun',
     expectedReply: ['مَدْقُوْقٌ', 'دُقَّ', 'لَا تَدُقَّ', 'مَدَقٌّ', 'مِدَقٌّ'],
+    replySeconds: 12,
+  },
+  {
+    id: 'mudhaaf-dalla',
+    binaId: 'mudhaaf',
+    title: "Mudha'af 4 · دَلَّ - يَدُلُّ",
+    binaLabel: 'مضاعف (Variasi Kitab)',
+    promptItems: ['دَلَّ', 'يَدُلُّ', 'دَلًّا', 'دَالٌّ'],
+    promptLatin: 'Dalla · yadullu · dallan · dāllun',
+    expectedReply: ['مَدْلُوْلٌ', 'دُلَّ', 'لَا تَدُلَّ', 'مَدَلٌّ', 'مِدَلٌّ'],
+    replySeconds: 12,
+  },
+  {
+    id: 'mudhaaf-marra',
+    binaId: 'mudhaaf',
+    title: "Mudha'af 5 · مَرَّ - يَمُرُّ",
+    binaLabel: 'مضاعف (Variasi Kitab)',
+    promptItems: ['مَرَّ', 'يَمُرُّ', 'مَرًّا', 'مَارٌّ'],
+    promptLatin: 'Marra · yamurru · marran · mārrun',
+    expectedReply: ['مَمْرُوْرٌ', 'مُرَّ', 'لَا تَمُرَّ', 'مَمَرٌّ', 'مِمَرٌّ'],
     replySeconds: 12,
   },
   {
@@ -581,6 +608,26 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     replySeconds: 12,
   },
   {
+    id: 'ajwaf-taba',
+    binaId: 'ajwaf_wawi',
+    title: 'Ajwaf Wawi 4 · تَابَ - يَتُوْبُ',
+    binaLabel: 'أجواف واوي (Variasi Kitab)',
+    promptItems: ['تَابَ', 'يَتُوْبُ', 'تَوْبًا', 'تَائِبٌ'],
+    promptLatin: "Tāba · yatūbu · tauban · tā'ibun",
+    expectedReply: ['مَتُوْبٌ', 'تُبْ', 'لَا تَتُبْ', 'مَتَابٌ', 'مِتْوَبٌ'],
+    replySeconds: 12,
+  },
+  {
+    id: 'ajwaf-zara',
+    binaId: 'ajwaf_wawi',
+    title: 'Ajwaf Wawi 5 · زَارَ - يَزُوْرُ',
+    binaLabel: 'أجواف واوي (Variasi Kitab)',
+    promptItems: ['زَارَ', 'يَزُوْرُ', 'زَوْرًا', 'زَائِرٌ'],
+    promptLatin: "Zāra · yazūru · zauran · zā'irun",
+    expectedReply: ['مَزُوْرٌ', 'زُرْ', 'لَا تَزُرْ', 'مَزَارٌ', 'مِزْوَرٌ'],
+    replySeconds: 12,
+  },
+  {
     id: 'naqish-ghaza',
     binaId: 'naqish_wawi',
     title: 'Naqish Wawi 1 · غَزَا - يَغْزُوْ',
@@ -608,6 +655,26 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     promptItems: ['تَلَا', 'يَتْلُوْ', 'تِلَاوَةً', 'تَالٍ'],
     promptLatin: 'Talā · yatlū · tilāwatan · tālin',
     expectedReply: ['مَتْلُوٌّ', 'أُتْلُ', 'لَا تَتْلُ', 'مَتْلًى', 'مِتْلًى'],
+    replySeconds: 12,
+  },
+  {
+    id: 'naqish-raja',
+    binaId: 'naqish_wawi',
+    title: 'Naqish Wawi 4 · رَجَا - يَرْجُوْ',
+    binaLabel: 'ناقص واوي (Variasi Kitab)',
+    promptItems: ['رَجَا', 'يَرْجُوْ', 'رَجْوًا', 'رَاجٍ'],
+    promptLatin: 'Rajā · yarjū · rajwan · rājin',
+    expectedReply: ['مَرْجُوٌّ', 'أُرْجُ', 'لَا تَرْجُ', 'مَرْجًى', 'مِرْجًى'],
+    replySeconds: 12,
+  },
+  {
+    id: 'naqish-naja',
+    binaId: 'naqish_wawi',
+    title: 'Naqish Wawi 5 · نَجَا - يَنْجُوْ',
+    binaLabel: 'ناقص واوي (Variasi Kitab)',
+    promptItems: ['نَجَا', 'يَنْجُوْ', 'نَجْوًا', 'نَاجٍ'],
+    promptLatin: 'Najā · yanjū · najwan · nājin',
+    expectedReply: ['مَنْجُوٌّ', 'أُنْجُ', 'لَا تَنْجُ', 'مَنْجًى', 'مِنْجًى'],
     replySeconds: 12,
   },
 ];
@@ -905,8 +972,58 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     ],
     replySeconds: 15,
   },
+  {
+    id: 'kt-shahih-4',
+    binaId: 'shahih',
+    label: 'Shahih 4 · Rezeki & Syukur (رَزَقَ)',
+    binaLabel: 'صحيح (Variasi Kitab)',
+    spokenSentence: 'اللَّهُ يَرْزِقُ عِبَادَهُ كُلَّ يَوْمٍ، وَكُلُّ إِنْسَانٍ مَرْزِيْقٌ بِفَضْلِ اللَّهِ.',
+    spokenLatin: 'Allāhu yarziqu ‘ibādahu kulla yaumin, wa kullu insānin marzīqun bifaḍlillāh.',
+    correctSentence: 'اللَّهُ يَرْزُقُ عِبَادَهُ كُلَّ يَوْمٍ، وَكُلُّ إِنْسَانٍ مَرْزُوْقٌ بِفَضْلِ اللَّهِ.',
+    artiId: 'Allah memberi rezeki kepada hamba-hamba-Nya setiap hari, dan setiap manusia diberi rezeki dengan karunia Allah.',
+    errors: [
+      {
+        shighatLabel: "Fi'il Mudhari'",
+        wrongWord: 'يَرْزِقُ',
+        correctWord: 'يَرْزُقُ',
+        reasonId: "رَزَقَ - يَرْزُقُ termasuk Bab 1 dengan 'ain fi'il mudhari' dhammah.",
+      },
+      {
+        shighatLabel: "Isim Maf'ul",
+        wrongWord: 'مَرْزِيْقٌ',
+        correctWord: 'مَرْزُوْقٌ',
+        reasonId: "Wazan Isim Maf'ul adalah مَفْعُوْلٌ dengan huruf wawu (bukan ya').",
+      },
+    ],
+    replySeconds: 15,
+  },
+  {
+    id: 'kt-shahih-5',
+    binaId: 'shahih',
+    label: 'Shahih 5 · Masuk Masjid (دَخَلَ & كَتَبَ)',
+    binaLabel: 'صحيح (Variasi Kitab)',
+    spokenSentence: 'يَا أَخِي، إِدْخُلِ الْمَسْجِدَ بِسَكِينَةٍ، فَخَيْرُكَ مَكْتِيْبٌ عِنْدَ اللَّهِ.',
+    spokenLatin: 'Yā akhī, idkhulil-masjida bisakīnatin, fa khairuka maktībun ‘indallāh.',
+    correctSentence: 'يَا أَخِي، أُدْخُلِ الْمَسْجِدَ بِسَكِينَةٍ، فَخَيْرُكَ مَكْتُوْبٌ عِنْدَ اللَّهِ.',
+    artiId: 'Wahai saudaraku, masuklah ke masjid dengan tenang, karena kebaikanmu tercatat di sisi Allah.',
+    errors: [
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'إِدْخُلِ',
+        correctWord: 'أُدْخُلِ',
+        reasonId: "Hamzah washal fi'il amr Bab 1 berharakat dhammah karena 'ain fi'il mudhari'-nya dhammah (أُفْعُلْ).",
+      },
+      {
+        shighatLabel: "Isim Maf'ul",
+        wrongWord: 'مَكْتِيْبٌ',
+        correctWord: 'مَكْتُوْبٌ',
+        reasonId: "Isim Maf'ul mengikuti wazan مَفْعُوْلٌ (مَكْتُوْبٌ).",
+      },
+    ],
+    replySeconds: 15,
+  },
 
-  // --- FI'IL MUDHA'AF (3 Kalimat Sehari-hari) ---
+  // --- FI'IL MUDHA'AF (5 Kalimat Sehari-hari) ---
   {
     id: 'kt-mudhaaf-1',
     binaId: 'mudhaaf',
@@ -976,8 +1093,58 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     ],
     replySeconds: 15,
   },
+  {
+    id: 'kt-mudhaaf-4',
+    binaId: 'mudhaaf',
+    label: "Mudha'af 4 · Mengetuk Pintu (دَقَّ)",
+    binaLabel: 'مضاعف (Variasi Kitab)',
+    spokenSentence: 'قَبْلَ الدُّخُولِ، أُدْقِقِ الْبَابَ بِرِفْقٍ وَلَا تَدْقُقْ بِقُوَّةٍ.',
+    spokenLatin: 'Qablad-dukhūli, udqiqil-bāba birifqin wa lā tadquq biquwwah.',
+    correctSentence: 'قَبْلَ الدُّخُولِ، دُقَّ الْبَابَ بِرِفْقٍ وَلَا تَدُقَّ بِقُوَّةٍ.',
+    artiId: 'Sebelum masuk, ketuklah pintu dengan lembut dan jangan mengetuk dengan keras.',
+    errors: [
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'أُدْقِقِ',
+        correctWord: 'دُقَّ',
+        reasonId: "Fi'il Amr mudha'af Bab 1 mengikuti pola مُدَّ dengan idgham (Kitab Hal. 13).",
+      },
+      {
+        shighatLabel: "Fi'il Nahyi",
+        wrongWord: 'تَدْقُقْ',
+        correctWord: 'تَدُقَّ',
+        reasonId: "Fi'il Nahyi mudha'af Bab 1 mengikuti pola لَا تَمُدَّ dengan idgham.",
+      },
+    ],
+    replySeconds: 15,
+  },
+  {
+    id: 'kt-mudhaaf-5',
+    binaId: 'mudhaaf',
+    label: "Mudha'af 5 · Lewat Sekolah (مَرَّ & خَطَّ)",
+    binaLabel: 'مضاعف (Variasi Kitab)',
+    spokenSentence: 'الطَّالِبُ يَمْرُرُ أَمَامَ الْمَدْرَسَةِ كُلَّ صَبَاحٍ، وَهُوَ يَخْطُطُ دَرْسَهُ فِي الدَّفْتَرِ.',
+    spokenLatin: 'Aṭ-ṭālibu yamruru amāmal-madrasati kulla shabāḥin, wa huwa yakhṭuṭu darsahu fid-daftar.',
+    correctSentence: 'الطَّالِبُ يَمُرُّ أَمَامَ الْمَدْرَسَةِ كُلَّ صَبَاحٍ، وَهُوَ يَخُطُّ دَرْسَهُ فِي الدَّفْتَرِ.',
+    artiId: 'Santri itu lewat di depan sekolah setiap pagi, dan ia mencatat pelajarannya di buku tulis.',
+    errors: [
+      {
+        shighatLabel: "Fi'il Mudhari'",
+        wrongWord: 'يَمْرُرُ',
+        correctWord: 'يَمُرُّ',
+        reasonId: "Fi'il Mudhari' mudha'af wajib idgham mengikuti pola يَمُدُّ.",
+      },
+      {
+        shighatLabel: "Fi'il Mudhari'",
+        wrongWord: 'يَخْطُطُ',
+        correctWord: 'يَخُطُّ',
+        reasonId: "Fi'il Mudhari' mudha'af wajib idgham mengikuti pola يَمُدُّ.",
+      },
+    ],
+    replySeconds: 15,
+  },
 
-  // --- AJWAF WAWI (3 Kalimat Sehari-hari) ---
+  // --- AJWAF WAWI (5 Kalimat Sehari-hari) ---
   {
     id: 'kt-ajwaf-1',
     binaId: 'ajwaf_wawi',
@@ -1053,8 +1220,58 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     ],
     replySeconds: 15,
   },
+  {
+    id: 'kt-ajwaf-4',
+    binaId: 'ajwaf_wawi',
+    label: 'Ajwaf Wawi 4 · Berpuasa Ramadhan (صَامَ)',
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
+    spokenSentence: 'الْمُسْلِمُ يَصْوُمُ فِي شَهْرِ رَمَضَانَ، فَهُوَ صَاوِمٌ لِوَجْهِ اللَّهِ.',
+    spokenLatin: 'Al-muslimu yashwumu fī syahri ramaḍāna, fa huwa shāwimun liwajhillāh.',
+    correctSentence: 'الْمُسْلِمُ يَصُوْمُ فِي شَهْرِ رَمَضَانَ، فَهُوَ صَائِمٌ لِوَجْهِ اللَّهِ.',
+    artiId: 'Seorang muslim berpuasa di bulan Ramadhan, maka ia adalah orang yang berpuasa karena Allah.',
+    errors: [
+      {
+        shighatLabel: "Fi'il Mudhari'",
+        wrongWord: 'يَصْوُمُ',
+        correctWord: 'يَصُوْمُ',
+        reasonId: "Harakat dhammah dipindahkan ke huruf shad (i'lal naql) mengikuti يَصُوْنُ.",
+      },
+      {
+        shighatLabel: "Isim Fa'il",
+        wrongWord: 'صَاوِمٌ',
+        correctWord: 'صَائِمٌ',
+        reasonId: "Huruf wawu diubah menjadi hamzah mengikuti pola صَائِنٌ.",
+      },
+    ],
+    replySeconds: 15,
+  },
+  {
+    id: 'kt-ajwaf-5',
+    binaId: 'ajwaf_wawi',
+    label: 'Ajwaf Wawi 5 · Bertaubat & Kembali (تَابَ & عَادَ)',
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
+    spokenSentence: 'يَا أَخِي، تُوْبْ إِلَى اللَّهِ وَلَا تَعُوْدْ إِلَى الْخَطَأِ مَرَّةً أُخْرَى.',
+    spokenLatin: 'Yā akhī, tūb ilallāhi wa lā ta‘ūd ilal-khaṭa-i marratan ukhrā.',
+    correctSentence: 'يَا أَخِي، تُبْ إِلَى اللَّهِ وَلَا تَعُدْ إِلَى الْخَطَأِ مَرَّةً أُخْرَى.',
+    artiId: 'Wahai saudaraku, bertaubatlah kepada Allah dan jangan kembali kepada kesalahan sekali lagi.',
+    errors: [
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'تُوْبْ',
+        correctWord: 'تُبْ',
+        reasonId: "Huruf wawu gugur karena bertemu dua sukun mengikuti pola صُنْ.",
+      },
+      {
+        shighatLabel: "Fi'il Nahyi",
+        wrongWord: 'تَعُوْدْ',
+        correctWord: 'تَعُدْ',
+        reasonId: "Huruf wawu gugur saat majzum mengikuti pola لَا تَصُنْ.",
+      },
+    ],
+    replySeconds: 15,
+  },
 
-  // --- NAQISH WAWI (3 Kalimat Sehari-hari) ---
+  // --- NAQISH WAWI (5 Kalimat Sehari-hari) ---
   {
     id: 'kt-naqish-1',
     binaId: 'naqish_wawi',
@@ -1125,6 +1342,56 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
         shighatLabel: "Fi'il Nahyi",
         wrongWord: 'تَرْجُوْ',
         correctWord: 'تَرْجُ',
+        reasonId: "Fi'il Nahyi naqish majzum dengan membuang huruf illat wawu.",
+      },
+    ],
+    replySeconds: 15,
+  },
+  {
+    id: 'kt-naqish-4',
+    binaId: 'naqish_wawi',
+    label: 'Naqish Wawi 4 · Selamat dari Kerugian (نَجَا)',
+    binaLabel: 'ناقص واوي (Variasi Kitab)',
+    spokenSentence: 'الصَّادِقُ نَاجِوٌ مِنَ الْخَسَارَةِ، يَا بُنَيَّ أُنْجُوْ بِنَفْسِكَ بِالصِّدْقِ.',
+    spokenLatin: 'Ash-shādiqu nājiwun minal-khasārati, yā bunayya unjū binafsika bish-shidq.',
+    correctSentence: 'الصَّادِقُ نَاجٍ مِنَ الْخَسَارَةِ، يَا بُنَيَّ أُنْجُ بِنَفْسِكَ بِالصِّدْقِ.',
+    artiId: 'Orang jujur selamat dari kerugian; wahai anakku, selamatkanlah dirimu dengan kejujuran.',
+    errors: [
+      {
+        shighatLabel: "Isim Fa'il",
+        wrongWord: 'نَاجِوٌ',
+        correctWord: 'نَاجٍ',
+        reasonId: "Isim manqush mengikuti pola غَازٍ (tanwin kasrah di akhir).",
+      },
+      {
+        shighatLabel: "Fi'il Amr",
+        wrongWord: 'أُنْجُوْ',
+        correctWord: 'أُنْجُ',
+        reasonId: "Fi'il Amr naqish mabni dengan membuang huruf illat wawu.",
+      },
+    ],
+    replySeconds: 15,
+  },
+  {
+    id: 'kt-naqish-5',
+    binaId: 'naqish_wawi',
+    label: 'Naqish Wawi 5 · Akhlak Mulia (عَلَا & غَزَا)',
+    binaLabel: 'ناقص واوي (Variasi Kitab)',
+    spokenSentence: 'خُلُقُ الْمُؤْمِنِ عَالِوٌ بَيْنَ النَّاسِ، فَلَا تَغْزُوْ أَخَاكَ بِالظُّلْمِ.',
+    spokenLatin: 'Khuluqul-mu-mini ‘āliyun bainan-nāsi, falā taghzū akhāka biẓ-ẓulm.',
+    correctSentence: 'خُلُقُ الْمُؤْمِنِ عَالٍ بَيْنَ النَّاسِ، فَلَا تَغْزُ أَخَاكَ بِالظُّلْمِ.',
+    artiId: 'Akhlak seorang mukmin itu tinggi di tengah manusia, maka janganlah engkau menyerang saudaramu dengan kezaliman.',
+    errors: [
+      {
+        shighatLabel: "Isim Fa'il",
+        wrongWord: 'عَالِوٌ',
+        correctWord: 'عَالٍ',
+        reasonId: "Isim manqush mengikuti pola غَازٍ (tanwin kasrah di akhir).",
+      },
+      {
+        shighatLabel: "Fi'il Nahyi",
+        wrongWord: 'تَغْزُوْ',
+        correctWord: 'تَغْزُ',
         reasonId: "Fi'il Nahyi naqish majzum dengan membuang huruf illat wawu.",
       },
     ],
