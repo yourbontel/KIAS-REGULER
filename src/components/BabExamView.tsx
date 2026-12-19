@@ -122,6 +122,7 @@ interface BabExamViewProps {
   requestedBabId?: string | null;
   onClearRequestedBab?: () => void;
   canAccessReguler2Exam?: boolean;
+  onOpenReguler2Lisan?: () => void;
 }
 
 export const BabExamView: React.FC<BabExamViewProps> = ({
@@ -138,6 +139,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
   requestedBabId,
   onClearRequestedBab,
   canAccessReguler2Exam = false,
+  onOpenReguler2Lisan,
 }) => {
   const [studentSearch, setStudentSearch] = useState('');
   const [openSectionDropdown, setOpenSectionDropdown] = useState<string | null>(null);
@@ -452,7 +454,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
         </div>
 
         {activeClass === 'Reguler 2' && canAccessReguler2Exam ? (
-          <Reguler2BabExamRunner />
+          <Reguler2BabExamRunner onOpenLisan={onOpenReguler2Lisan} />
         ) : groupedBabs.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-1.5">
             <div className="text-sm font-bold text-slate-800">

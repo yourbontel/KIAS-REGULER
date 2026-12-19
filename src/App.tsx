@@ -1689,6 +1689,11 @@ export default function App() {
                 requestedBabId={requestedBabId}
                 onClearRequestedBab={() => setRequestedBabId(null)}
                 canAccessReguler2Exam={canAccessReguler2Features}
+                onOpenReguler2Lisan={
+                  canAccessReguler2Features
+                    ? () => setActiveSection('reguler2_lisan')
+                    : undefined
+                }
               />
             )}
 

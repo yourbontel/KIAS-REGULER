@@ -90,7 +90,13 @@ function getFormatIcon(format: Reguler2ExamFormat) {
   }
 }
 
-export const Reguler2BabExamRunner: React.FC = () => {
+interface Reguler2BabExamRunnerProps {
+  onOpenLisan?: () => void;
+}
+
+export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
+  onOpenLisan,
+}) => {
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
   const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
@@ -653,6 +659,62 @@ export const Reguler2BabExamRunner: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Kartu Ujian Lisan Terpisah di Bawah Kartu Ujian Utama */}
+        {onOpenLisan && (
+          <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Ujian Lisan · Bab 1 · Hal. 12–13
+                </span>
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  3 Jenis Lisan + Rekam Audio
+                </span>
+                <span
+                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    combinedSummary.lisanAvg !== null
+                      ? combinedSummary.lisanAvg >= PASSING_SCORE
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-slate-50 text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {combinedSummary.lisanAvg !== null
+                    ? `Nilai Lisan (${SCOPE_LABELS[scope]}): ${combinedSummary.lisanAvg}`
+                    : `Nilai Lisan (${SCOPE_LABELS[scope]}): Belum dinilai`}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h5
+                  dir="rtl"
+                  lang="ar"
+                  className="font-arabic text-2xl font-bold text-slate-900"
+                >
+                  فَعَلَ — يَفْعُلُ
+                </h5>
+                <span className="text-sm font-semibold text-slate-700">
+                  Ujian Lisan Bab 1 (Flashcard Kilat · Sambung Suara · Kalimat Gundul)
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
+                Kerjakan satu per satu per bina&apos; dengan rekaman audio terpisah per jenis soal.
+                Nilai Ujian Lisan otomatis digabung (50%) dengan Ujian Tulis (50%) menjadi{' '}
+                <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenLisan}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 text-sm font-bold shadow-xs transition-colors shrink-0"
+            >
+              <span>Buka Ujian Lisan Bab 1</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
       </div>
     );
   }
