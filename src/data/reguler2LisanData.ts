@@ -172,7 +172,7 @@ const FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> = {
       promptAr: 'قَتَلَ',
       shighatLabelId: "Fi'il Amr",
       shighatLabelAr: 'فعل الأمر',
-      answerAr: 'أُقْتُلْ',
+      answerAr: 'اُقْتُلْ',
     },
     {
       id: 'fc-sh-3',
@@ -397,7 +397,7 @@ const FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> = {
       promptAr: 'دَعَا',
       shighatLabelId: "Fi'il Amr",
       shighatLabelAr: 'فعل الأمر',
-      answerAr: 'أُدْعُ',
+      answerAr: 'اُدْعُ',
     },
     {
       id: 'fc-nq-3',

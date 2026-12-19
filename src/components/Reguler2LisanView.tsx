@@ -515,53 +515,60 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
     setFcIndex(idx);
     setFcSecLeft(fcSpeedSec);
-    setFcSpeaking(true);
 
+    const startCountdown = () => {
+      if (fcSessionRef.current !== sessionId) return;
+      if (fcFallbackTimeoutRef.current !== null) {
+        window.clearTimeout(fcFallbackTimeoutRef.current);
+        fcFallbackTimeoutRef.current = null;
+      }
+      setFcSpeaking(false);
+      playTing();
+
+      let localSec = fcSpeedSec;
+      setFcSecLeft(localSec);
+
+      fcTimerRef.current = window.setInterval(() => {
+        if (fcSessionRef.current !== sessionId) {
+          if (fcTimerRef.current !== null) {
+            window.clearInterval(fcTimerRef.current);
+            fcTimerRef.current = null;
+          }
+          return;
+        }
+        localSec -= 1;
+        if (localSec <= 0) {
+          if (fcTimerRef.current !== null) {
+            window.clearInterval(fcTimerRef.current);
+            fcTimerRef.current = null;
+          }
+          if (idx < fcDeck.length - 1) {
+            runFlashcardAtIndex(idx + 1, sessionId);
+          } else {
+            setFcRunning(false);
+            setFcSpeaking(false);
+            setFcFinished(true);
+            setFcSecLeft(0);
+            playWin();
+          }
+        } else {
+          setFcSecLeft(localSec);
+        }
+      }, 1000);
+    };
+
+    if (sfxMuted) {
+      startCountdown();
+      return;
+    }
+
+    setFcSpeaking(true);
     playGeminiAudioOrFallback(
       card.id,
       `${card.promptAr}، ${card.shighatLabelAr}`,
       6000,
       fcFallbackTimeoutRef,
-      () => {
-        if (fcSessionRef.current !== sessionId) return;
-        if (fcFallbackTimeoutRef.current !== null) {
-          window.clearTimeout(fcFallbackTimeoutRef.current);
-          fcFallbackTimeoutRef.current = null;
-        }
-        setFcSpeaking(false);
-        playTing();
-
-        let localSec = fcSpeedSec;
-        setFcSecLeft(localSec);
-
-        fcTimerRef.current = window.setInterval(() => {
-          if (fcSessionRef.current !== sessionId) {
-            if (fcTimerRef.current !== null) {
-              window.clearInterval(fcTimerRef.current);
-              fcTimerRef.current = null;
-            }
-            return;
-          }
-          localSec -= 1;
-          if (localSec <= 0) {
-            if (fcTimerRef.current !== null) {
-              window.clearInterval(fcTimerRef.current);
-              fcTimerRef.current = null;
-            }
-            if (idx < fcDeck.length - 1) {
-              runFlashcardAtIndex(idx + 1, sessionId);
-            } else {
-              setFcRunning(false);
-              setFcSpeaking(false);
-              setFcFinished(true);
-              setFcSecLeft(0);
-              playWin();
-            }
-          } else {
-            setFcSecLeft(localSec);
-          }
-        }, 1000);
-      }
+      startCountdown
     );
   };
 
@@ -579,7 +586,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleReplayFlashcardAudio = () => {
-    if (fcFinished || !currentCard) return;
+    if (fcFinished || !currentCard || sfxMuted) return;
     if (promptAudioRef.current) {
       try {
         promptAudioRef.current.pause();
@@ -1458,7 +1465,32 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSfxMuted((m) => !m)}
+              onClick={() =>
+                setSfxMuted((m) => {
+                  const next = !m;
+                  if (next) {
+                    if (promptAudioRef.current) {
+                      const activeAudio = promptAudioRef.current;
+                      promptAudioRef.current = null;
+                      try {
+                        activeAudio.pause();
+                        activeAudio.currentTime = 0;
+                        activeAudio.onended?.call(activeAudio, new Event('ended'));
+                      } catch {
+                        // ignore
+                      }
+                    }
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                      try {
+                        window.speechSynthesis.cancel();
+                      } catch {
+                        // ignore
+                      }
+                    }
+                  }
+                  return next;
+                })
+              }
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
             >
               {sfxMuted ? (
@@ -1548,7 +1580,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        stopAllTimers();
                         setFcFinished(false);
+                        setFcShowKeys(false);
                         setFcIndex(0);
                         setFcSecLeft(fcSpeedSec);
                       }}
@@ -1652,9 +1686,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     </button>
                     <button
                       type="button"
+                      disabled={sfxMuted}
                       onClick={handleReplayFlashcardAudio}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 bg-white text-indigo-800 text-sm font-semibold hover:bg-indigo-50 transition-colors"
-                      title="Putar ulang suara kartu ini"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 bg-white text-indigo-800 text-sm font-semibold hover:bg-indigo-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      title={sfxMuted ? 'Aktifkan bunyi terlebih dahulu' : 'Putar ulang suara kartu ini'}
                     >
                       <Volume2 className="w-4 h-4" />
                       Ulangi Suara

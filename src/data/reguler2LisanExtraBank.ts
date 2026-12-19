@@ -32,7 +32,7 @@ export const EXTRA_FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> =
       promptAr: 'كَنَسَ',
       shighatLabelId: "Fi'il Amr",
       shighatLabelAr: 'فعل الأمر',
-      answerAr: 'أُكْنُسْ',
+      answerAr: 'اُكْنُسْ',
     },
     {
       id: 'fc-sh-12',
@@ -50,7 +50,7 @@ export const EXTRA_FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> =
       promptAr: 'دَخَلَ',
       shighatLabelId: "Fi'il Amr",
       shighatLabelAr: 'فعل الأمر',
-      answerAr: 'أُدْخُلْ',
+      answerAr: 'اُدْخُلْ',
     },
     {
       id: 'fc-sh-14',
@@ -218,7 +218,7 @@ export const EXTRA_FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> =
       promptAr: 'نَجَا',
       shighatLabelId: "Fi'il Amr",
       shighatLabelAr: 'فعل الأمر',
-      answerAr: 'أُنْجُ',
+      answerAr: 'اُنْجُ',
     },
     {
       id: 'fc-nq-11',
@@ -245,7 +245,7 @@ export const EXTRA_FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> =
       promptAr: 'تَلَا',
       shighatLabelId: "Fi'il Amr",
       shighatLabelAr: 'فعل الأمر',
-      answerAr: 'أُتْلُ',
+      answerAr: 'اُتْلُ',
     },
     {
       id: 'fc-nq-14',
