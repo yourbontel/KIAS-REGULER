@@ -42,6 +42,21 @@ import {
 
 type LisanBinaScope = Reguler2BinaId | 'all';
 
+interface RecordedAudioItem {
+  url: string;
+  ext: string;
+  durationSec: number;
+  fileName: string;
+  label: string;
+  recordedAt: string;
+}
+
+const MODE_LABEL_MAP: Record<LisanMode, string> = {
+  flashcard: 'Flashcard Kilat',
+  sambung: 'Sambung Suara',
+  gundul: 'Kalimat Gundul',
+};
+
 const BINA_SCOPE_META: Record<
   LisanBinaScope,
   { title: string; verbs: string; subtitle: string }
@@ -116,16 +131,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [gdActiveId, setGdActiveId] = useState<string>('gd-shahih');
   const [gdReveal, setGdReveal] = useState(false);
 
-  // --- Shared Audio Recorder & Gemini Web Grading state ---
+  // --- Per-Jenis-Soal Audio Recorder & Gemini Web Grading state ---
   const [isRecording, setIsRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
-  const [recStatus, setRecStatus] = useState(
-    canGradeLisan
-      ? 'Rekam suara, unduh file audio, lalu upload manual ke Gemini Web bersama prompt penilaian.'
-      : 'Rekam suara Anda lalu unduh file audio untuk disetorkan & dinilai oleh Admin Shorof.'
-  );
-  const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
-  const [recordedExt, setRecordedExt] = useState<string>('webm');
+  const [recError, setRecError] = useState<string | null>(null);
+  const [recordings, setRecordings] = useState<Record<string, RecordedAudioItem>>({});
   const [promptCopied, setPromptCopied] = useState(false);
   const [showPromptPreview, setShowPromptPreview] = useState(false);
   const [lisanScores, setLisanScores] = useState<LisanScoreMap>(() => loadLisanScores());
@@ -138,9 +148,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const crTimerRef = useRef<number | null>(null);
   const crFallbackTimeoutRef = useRef<number | null>(null);
   const recTimerRef = useRef<number | null>(null);
+  const recSecondsRef = useRef<number>(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const recordingsRef = useRef<Record<string, RecordedAudioItem>>({});
+  const recordingTargetRef = useRef<{
+    key: string;
+    fileBase: string;
+    label: string;
+  } | null>(null);
 
   const fcDeck = useMemo(() => buildFlashcardsForFilter(selectedBina), [selectedBina]);
 
@@ -175,6 +192,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const handleSelectBina = (nextBina: LisanBinaScope) => {
     stopAllTimers();
+    stopRecording();
+    setRecError(null);
     setSelectedBina(nextBina);
     setFcIndex(0);
     setFcSecLeft(fcSpeedSec);
@@ -282,27 +301,56 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   useEffect(() => {
+    recordingsRef.current = recordings;
+  }, [recordings]);
+
+  useEffect(() => {
     return () => {
       stopAllTimers();
       stopRecording();
-      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+      Object.values(recordingsRef.current).forEach((item) => {
+        URL.revokeObjectURL(item.url);
+      });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const handleDeleteRecording = (key: string) => {
+    setRecordings((prev) => {
+      const existing = prev[key];
+      if (!existing) return prev;
+      URL.revokeObjectURL(existing.url);
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const handleStartRecording = async () => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setRecStatus('Browser ini tidak mendukung rekaman mikrofon.');
+      setRecError('Browser ini tidak mendukung rekaman mikrofon.');
       return;
     }
+    const targetKey = `${selectedBina}:${activeMode}`;
+    const fileBase =
+      activeMode === 'flashcard'
+        ? `UjianLisan_${selectedBina}_Flashcard`
+        : activeMode === 'sambung'
+          ? `UjianLisan_${selectedBina}_SambungSuara_${activeCrItem.id}`
+          : `UjianLisan_${selectedBina}_KalimatGundul_${activeGdItem.id}`;
+    const targetLabel = `${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}`;
+
     try {
+      setRecError(null);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
       audioChunksRef.current = [];
-      if (recordedUrl) {
-        URL.revokeObjectURL(recordedUrl);
-        setRecordedUrl(null);
-      }
+      recordingTargetRef.current = {
+        key: targetKey,
+        fileBase,
+        label: targetLabel,
+      };
+      recSecondsRef.current = 0;
       setRecSeconds(0);
 
       const recorder = new MediaRecorder(stream);
@@ -314,26 +362,44 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         }
       };
       recorder.onstop = () => {
+        const meta = recordingTargetRef.current;
+        if (!meta) return;
         const mime = recorder.mimeType || 'audio/webm';
         const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
         const blob = new Blob(audioChunksRef.current, { type: mime });
-        setRecordedExt(ext);
-        setRecordedUrl(URL.createObjectURL(blob));
-        setRecStatus(
-          canGradeLisan
-            ? 'Rekaman selesai. Klik "Unduh Audio", lalu upload ke Gemini Web bersama prompt penilaian.'
-            : 'Rekaman selesai. Klik "Unduh Audio" untuk disetorkan ke Admin Shorof.'
-        );
+        const url = URL.createObjectURL(blob);
+        const durationSec = Math.max(1, recSecondsRef.current);
+        const recordedAt = new Date().toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+
+        setRecordings((prev) => {
+          if (prev[meta.key]) {
+            URL.revokeObjectURL(prev[meta.key].url);
+          }
+          return {
+            ...prev,
+            [meta.key]: {
+              url,
+              ext,
+              durationSec,
+              fileName: `${meta.fileBase}.${ext}`,
+              label: meta.label,
+              recordedAt,
+            },
+          };
+        });
       };
 
       recorder.start();
       setIsRecording(true);
-      setRecStatus('Sedang merekam... tekan Stop saat selesai.');
       recTimerRef.current = window.setInterval(() => {
-        setRecSeconds((s) => s + 1);
+        recSecondsRef.current += 1;
+        setRecSeconds(recSecondsRef.current);
       }, 1000);
     } catch {
-      setRecStatus('Izin mikrofon ditolak atau tidak tersedia.');
+      setRecError('Izin mikrofon ditolak atau tidak tersedia.');
     }
   };
 
@@ -433,6 +499,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
   const scoreKey = `${selectedBina}:${activeMode}`;
   const activeScoreEntry = lisanScores[scoreKey];
+  const activeRecording = recordings[scoreKey] ?? null;
+
+  const handleSelectMode = (nextMode: LisanMode) => {
+    if (nextMode === activeMode) return;
+    stopAllTimers();
+    stopRecording();
+    setRecError(null);
+    setActiveMode(nextMode);
+  };
 
   // Sync score input fields when switching bina or mode
   useEffect(() => {
@@ -452,15 +527,105 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     return `Kalimat Gundul · ${activeGdItem.label}`;
   }, [activeMode, selectedBina, activeCrItem, activeGdItem]);
 
-  const audioFileName = useMemo(() => {
-    if (activeMode === 'flashcard') {
-      return `UjianLisan_${selectedBina}_Flashcard.${recordedExt}`;
-    }
-    if (activeMode === 'sambung') {
-      return `UjianLisan_${selectedBina}_SambungSuara_${activeCrItem.id}.${recordedExt}`;
-    }
-    return `UjianLisan_${selectedBina}_KalimatGundul_${activeGdItem.id}.${recordedExt}`;
-  }, [activeMode, selectedBina, activeCrItem, activeGdItem, recordedExt]);
+  const recordedCountForBina = useMemo(
+    () =>
+      (['flashcard', 'sambung', 'gundul'] as LisanMode[]).filter(
+        (m) => Boolean(recordings[`${selectedBina}:${m}`])
+      ).length,
+    [recordings, selectedBina]
+  );
+
+  const renderModeRecorder = () => (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              isRecording
+                ? 'bg-rose-100 text-rose-700 animate-pulse'
+                : activeRecording
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-white border border-slate-200 text-slate-600'
+            }`}
+          >
+            <Mic className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-slate-900">
+                Rekam Audio · {MODE_LABEL_MAP[activeMode]}
+              </span>
+              <span className="text-xs font-bold text-emerald-700 tabular-nums">
+                {isRecording
+                  ? formatTimer(recSeconds)
+                  : activeRecording
+                    ? formatTimer(activeRecording.durationSec)
+                    : '00:00'}
+              </span>
+              {activeRecording && !isRecording && (
+                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                  Tersimpan · {activeRecording.recordedAt}
+                </span>
+              )}
+            </div>
+            <p className={`text-xs mt-0.5 ${recError ? 'text-rose-600 font-medium' : 'text-slate-500'}`}>
+              {recError
+                ? recError
+                : isRecording
+                  ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]}... tekan Stop Rekam saat selesai.`
+                  : activeRecording
+                    ? `Audio ${MODE_LABEL_MAP[activeMode]} siap diputar atau diunduh terpisah dari jenis soal lain.`
+                    : `Rekam suara khusus untuk ${MODE_LABEL_MAP[activeMode]} (${BINA_SCOPE_META[selectedBina].title}).`}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!isRecording ? (
+            <button
+              type="button"
+              onClick={handleStartRecording}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              {activeRecording ? 'Rekam Ulang' : 'Mulai Rekam'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+            >
+              <Square className="w-3.5 h-3.5" />
+              Stop Rekam
+            </button>
+          )}
+          {activeRecording && !isRecording && (
+            <>
+              <audio controls src={activeRecording.url} className="h-9 max-w-[210px]" />
+              <a
+                href={activeRecording.url}
+                download={activeRecording.fileName}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Unduh Audio
+              </a>
+              <button
+                type="button"
+                onClick={() => handleDeleteRecording(scoreKey)}
+                title={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
+                aria-label={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
+                className="p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   const geminiGradingPrompt = useMemo(() => {
     const header = [
@@ -760,14 +925,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           },
         ].map((item) => {
           const active = activeMode === item.id;
+          const modeRec = recordings[`${selectedBina}:${item.id}`];
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => {
-                stopAllTimers();
-                setActiveMode(item.id);
-              }}
+              onClick={() => handleSelectMode(item.id)}
               className={`p-4 rounded-xl border text-left transition-all ${
                 active
                   ? 'bg-emerald-700 border-emerald-800 text-white shadow-sm'
@@ -782,13 +945,27 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 >
                   {item.num}
                 </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                    active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {item.badge}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  {modeRec && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      <Mic className="w-2.5 h-2.5" />
+                      {formatTimer(modeRec.durationSec)}
+                    </span>
+                  )}
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                </div>
               </div>
               <div className="text-sm font-bold">{item.title}</div>
               <div className={`text-xs mt-0.5 ${active ? 'text-emerald-100' : 'text-slate-500'}`}>
@@ -949,6 +1126,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </>
               )}
             </div>
+
+            {renderModeRecorder()}
           </div>
         </div>
       )}
@@ -1066,6 +1245,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </div>
               )}
             </div>
+
+            {renderModeRecorder()}
           </div>
         </div>
       )}
@@ -1164,6 +1345,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </div>
               )}
             </div>
+
+            {renderModeRecorder()}
           </div>
         </div>
       )}
@@ -1210,7 +1393,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setActiveMode(m.id)}
+                onClick={() => handleSelectMode(m.id)}
                 className={`rounded-xl border p-3 text-left transition-colors ${
                   activeMode === m.id
                     ? 'border-emerald-500 bg-emerald-50/40'
@@ -1240,65 +1423,83 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
       </div>
 
-      {/* Shared Audio Recorder + Manual Gemini Web Grading Panel */}
+      {/* Daftar Rekaman Audio Per Jenis Soal + Manual Gemini Web Grading Panel */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                isRecording ? 'bg-rose-100 text-rose-700 animate-pulse' : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              <Mic className="w-5 h-5" />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Mic className="w-4 h-4 text-rose-600" />
+              <span className="text-xs font-bold text-slate-900">
+                Daftar Rekaman Audio Per Jenis Soal · {BINA_SCOPE_META[selectedBina].title}
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-900">
-                  {canGradeLisan
-                    ? 'Rekam & Nilai dengan Gemini Web (Upload Manual)'
-                    : 'Rekam & Unduh Audio Setoran Lisan'}
-                </span>
-                <span className="text-xs font-bold text-emerald-700 tabular-nums">
-                  {formatTimer(recSeconds)}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">{recStatus}</p>
-            </div>
+            <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+              {recordedCountForBina} / 3 jenis soal terekam
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {!isRecording ? (
-              <button
-                type="button"
-                onClick={handleStartRecording}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors"
-              >
-                <Mic className="w-3.5 h-3.5" />
-                Mulai Rekam
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
-              >
-                <Square className="w-3.5 h-3.5" />
-                Stop Rekam
-              </button>
-            )}
-            {recordedUrl && (
-              <>
-                <audio controls src={recordedUrl} className="h-9 max-w-[220px]" />
-                <a
-                  href={recordedUrl}
-                  download={audioFileName}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {(
+              [
+                { id: 'flashcard', label: '01 · Flashcard Kilat' },
+                { id: 'sambung', label: '02 · Sambung Suara' },
+                { id: 'gundul', label: '03 · Kalimat Gundul' },
+              ] as const
+            ).map((m) => {
+              const recKey = `${selectedBina}:${m.id}`;
+              const rec = recordings[recKey];
+              return (
+                <div
+                  key={m.id}
+                  className={`rounded-xl border p-3 space-y-2 ${
+                    rec
+                      ? 'border-emerald-200 bg-emerald-50/40'
+                      : 'border-slate-200 bg-[#F8FAFC]'
+                  }`}
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  Unduh Audio
-                </a>
-              </>
-            )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800">{m.label}</span>
+                    {rec ? (
+                      <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
+                        {formatTimer(rec.durationSec)}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">Belum direkam</span>
+                    )}
+                  </div>
+                  {rec ? (
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={rec.url}
+                        download={rec.fileName}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800 transition-colors"
+                      >
+                        <Download className="w-3 h-3" />
+                        Unduh Audio
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRecording(recKey)}
+                        title={`Hapus rekaman ${m.label}`}
+                        aria-label={`Hapus rekaman ${m.label}`}
+                        className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectMode(m.id)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-[11px] font-semibold hover:border-emerald-400 hover:text-emerald-800 transition-colors"
+                    >
+                      <Mic className="w-3 h-3" />
+                      Buka &amp; Rekam
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
