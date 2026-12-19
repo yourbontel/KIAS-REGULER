@@ -1201,7 +1201,7 @@ export default function App() {
                 },
                 {
                   id: 'reguler2_lisan' as ActiveSection,
-                  label: 'Tantangan Lisan',
+                  label: 'Ujian Lisan',
                   mobileLabel: 'Lisan',
                 },
               ]
@@ -1215,7 +1215,7 @@ export default function App() {
             ? [
                 {
                   id: 'reguler2_lisan' as ActiveSection,
-                  label: 'Tantangan Lisan',
+                  label: 'Ujian Lisan',
                   mobileLabel: 'Lisan',
                 },
               ]
@@ -1494,7 +1494,7 @@ export default function App() {
                 {isShorof &&
                   canAccessReguler2Features &&
                   currentSection === 'reguler2_lisan' &&
-                  'Tantangan Lisan Shorof Reguler 2 · Bab 1 (فَعَلَ - يَفْعُلُ)'}
+                  'Ujian Lisan Shorof Reguler 2 · Bab 1 (فَعَلَ - يَفْعُلُ)'}
                 {isShorof &&
                   currentSection === 'my_progress' &&
                   'Rekap Nilai Ujian Per Bab Saya · Shorof'}

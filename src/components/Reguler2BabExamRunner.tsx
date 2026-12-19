@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -34,6 +34,22 @@ import {
   Reguler2TapWordQuestion,
   getReguler2Bab1ExamQuestions,
 } from '../data/reguler2ExamData';
+import {
+  computeReguler2Bab1Summary,
+  loadLisanScores,
+  loadTulisScores,
+  saveTulisScores,
+  type LisanScoreMap,
+  type TulisScoreMap,
+} from '../utils/reguler2Scores';
+
+const SCOPE_LABELS: Record<Reguler2ExamScope, string> = {
+  shahih: "Fi'il Shahih",
+  mudhaaf: "Fi'il Mudha'af",
+  ajwaf_wawi: 'Ajwaf Wawi',
+  naqish_wawi: 'Naqish Wawi',
+  all: "Semua Bina' Hal. 12–13",
+};
 
 interface AnsweredRecord {
   question: Reguler2ExamQuestion;
@@ -84,6 +100,28 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
   const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
+
+  // Persisted scores: Ujian Tulis (per bina:format) + Ujian Lisan (per bina:mode)
+  const [tulisScores, setTulisScores] = useState<TulisScoreMap>(() => loadTulisScores());
+  const [lisanScores, setLisanScores] = useState<LisanScoreMap>(() => loadLisanScores());
+
+  useEffect(() => {
+    const syncScores = () => {
+      setTulisScores(loadTulisScores());
+      setLisanScores(loadLisanScores());
+    };
+    window.addEventListener('focus', syncScores);
+    window.addEventListener('storage', syncScores);
+    return () => {
+      window.removeEventListener('focus', syncScores);
+      window.removeEventListener('storage', syncScores);
+    };
+  }, []);
+
+  const combinedSummary = useMemo(
+    () => computeReguler2Bab1Summary(scope, tulisScores, lisanScores),
+    [scope, tulisScores, lisanScores]
+  );
 
   // Active exam state
   const [phase, setPhase] = useState<'lobby' | 'exam' | 'result'>('lobby');
@@ -217,6 +255,24 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
 
   const handleNextQuestion = () => {
     if (currentIndex + 1 >= activeQuestions.length) {
+      const total = records.length;
+      const correctCount = records.filter((r) => r.isCorrect).length;
+      const sessionScore = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+      const updatedTulis: TulisScoreMap = {
+        ...tulisScores,
+        [`${scope}:${formatFilter}`]: {
+          score: sessionScore,
+          correct: correctCount,
+          total,
+          updatedAt: new Date().toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        },
+      };
+      setTulisScores(updatedTulis);
+      saveTulisScores(updatedTulis);
+      setLisanScores(loadLisanScores());
       setPhase('result');
       return;
     }
@@ -454,18 +510,32 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   ] as const
                 ).map((item) => {
                   const active = formatFilter === item.id;
+                  const savedFmt = tulisScores[`${scope}:${item.id}`];
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => setFormatFilter(item.id)}
-                      className={`px-3 py-2 rounded-lg text-xs font-semibold border text-left transition-colors ${
+                      className={`px-3 py-2 rounded-lg text-xs font-semibold border text-left transition-colors flex items-center justify-between gap-2 ${
                         active
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      {item.label}
+                      <span>{item.label}</span>
+                      {savedFmt && (
+                        <span
+                          className={`text-[11px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                            active
+                              ? 'bg-white/15 text-emerald-200'
+                              : savedFmt.score >= PASSING_SCORE
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {savedFmt.score}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -476,20 +546,35 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </div>
           </div>
 
-          {/* Integrated Tantangan Lisan Strip inside Bab 1 Card */}
+          {/* Integrated Ujian Lisan Strip inside Bab 1 Card */}
           {onOpenLisan && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                  <Sparkles className="w-3 h-3" />
-                  Latihan Lisan · Bab 1 (فَعَلَ - يَفْعُلُ)
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                    <Sparkles className="w-3 h-3" />
+                    Ujian Lisan · Bab 1 (فَعَلَ - يَفْعُلُ)
+                  </span>
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                      combinedSummary.lisanAvg !== null
+                        ? combinedSummary.lisanAvg >= PASSING_SCORE
+                          ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                          : 'bg-amber-100 text-amber-900 border-amber-300'
+                        : 'bg-white text-slate-500 border-slate-200'
+                    }`}
+                  >
+                    {combinedSummary.lisanAvg !== null
+                      ? `Nilai Lisan (${SCOPE_LABELS[scope]}): ${combinedSummary.lisanAvg}`
+                      : `Nilai Lisan (${SCOPE_LABELS[scope]}): Belum dinilai`}
+                  </span>
                 </div>
                 <h5 className="text-sm font-bold text-slate-900">
-                  Tantangan Lisan Reguler 2 (Flashcard Kilat · Sambung Suara · Kalimat Gundul)
+                  Ujian Lisan Reguler 2 (Flashcard Kilat · Sambung Suara · Kalimat Gundul)
                 </h5>
                 <p className="text-xs text-slate-600">
-                  Latihan pelafalan cepat &amp; uji baca tanpa harakat dengan variasi fi&apos;il
-                  Shahih, Mudha&apos;af, Ajwaf Wawi, dan Naqish Wawi.
+                  Nilai Ujian Lisan otomatis digabung (50%) dengan nilai Ujian Tulis (50%) menjadi{' '}
+                  <strong>Nilai Akhir Ujian Utama Bab 1</strong>.
                 </p>
               </div>
               <button
@@ -497,11 +582,98 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 onClick={onOpenLisan}
                 className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors shrink-0"
               >
-                <span>Buka Tantangan Lisan</span>
+                <span>Buka Ujian Lisan</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           )}
+
+          {/* Rekap Nilai Gabungan Ujian Utama Bab 1 (Tulis + Ujian Lisan) */}
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-emerald-700" />
+                <span className="text-xs font-bold text-slate-900">
+                  Rekap Nilai Ujian Utama · {SCOPE_LABELS[scope]} (50% Tulis + 50% Ujian Lisan)
+                </span>
+              </div>
+              {combinedSummary.finalScore !== null ? (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    combinedSummary.passed
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  Nilai Akhir: {combinedSummary.finalScore} (
+                  {combinedSummary.passed ? 'Lulus KKM' : 'Belum Lulus'})
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-500">
+                  Kerjakan format tulis &amp; Ujian Lisan untuk membentuk Nilai Akhir
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="rounded-lg bg-white border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    Ujian Tulis / Interaktif
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    {combinedSummary.tulisCompleted}/{combinedSummary.tulisTotal} format selesai
+                  </div>
+                </div>
+                <span className="text-base font-extrabold text-slate-900 tabular-nums">
+                  {combinedSummary.tulisAvg ?? '—'}
+                </span>
+              </div>
+              <div className="rounded-lg bg-white border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-500">Ujian Lisan</div>
+                  <div className="text-[11px] text-slate-400">
+                    {combinedSummary.lisanCompleted}/{combinedSummary.lisanTotal} mode dinilai
+                  </div>
+                </div>
+                <span className="text-base font-extrabold text-slate-900 tabular-nums">
+                  {combinedSummary.lisanAvg ?? '—'}
+                </span>
+              </div>
+              <div
+                className={`rounded-lg border px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                  combinedSummary.finalScore === null
+                    ? 'bg-white border-slate-200'
+                    : combinedSummary.passed
+                    ? 'bg-emerald-50 border-emerald-200'
+                    : 'bg-amber-50 border-amber-200'
+                }`}
+              >
+                <div>
+                  <div className="text-[11px] font-bold text-slate-700">Nilai Akhir Bab 1</div>
+                  <div className="text-[11px] text-slate-500">
+                    {combinedSummary.hasBothComponents
+                      ? '50% Tulis + 50% Lisan'
+                      : combinedSummary.tulisAvg !== null
+                      ? 'Menunggu Ujian Lisan'
+                      : combinedSummary.lisanAvg !== null
+                      ? 'Menunggu Ujian Tulis'
+                      : `KKM ${PASSING_SCORE}`}
+                  </div>
+                </div>
+                <span
+                  className={`text-lg font-extrabold tabular-nums ${
+                    combinedSummary.finalScore === null
+                      ? 'text-slate-400'
+                      : combinedSummary.passed
+                      ? 'text-emerald-800'
+                      : 'text-amber-800'
+                  }`}
+                >
+                  {combinedSummary.finalScore ?? '—'}
+                </span>
+              </div>
+            </div>
+          </div>
 
           {/* Launch Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
@@ -591,8 +763,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </div>
           </div>
 
-          {/* Breakdown per format */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {/* Breakdown per format + Ujian Lisan + Nilai Akhir Gabungan */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {breakdownByFormat.map((item) => (
               <div
                 key={item.format}
@@ -600,13 +772,42 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               >
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                   {getFormatIcon(item.format)}
-                  <span>{item.label}</span>
+                  <span>{item.label} (Sesi Ini)</span>
                 </div>
                 <div className="mt-1.5 text-lg font-bold text-slate-900 tabular-nums">
-                  {item.correct} / {item.total}
+                  {item.correct} / {item.total} ({score})
                 </div>
               </div>
             ))}
+            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5">
+              <div className="text-xs font-semibold text-slate-700">
+                Ujian Lisan ({SCOPE_LABELS[scope]})
+              </div>
+              <div className="mt-1.5 text-lg font-bold text-slate-900 tabular-nums">
+                {combinedSummary.lisanAvg !== null
+                  ? `${combinedSummary.lisanAvg} (${combinedSummary.lisanCompleted}/${combinedSummary.lisanTotal} mode)`
+                  : 'Belum dinilai'}
+              </div>
+            </div>
+            <div
+              className={`rounded-xl border p-3.5 ${
+                combinedSummary.passed
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                  : 'border-amber-200 bg-amber-50 text-amber-950'
+              }`}
+            >
+              <div className="text-xs font-semibold">
+                Nilai Akhir Ujian Utama ({SCOPE_LABELS[scope]})
+              </div>
+              <div className="mt-1.5 text-lg font-extrabold tabular-nums">
+                {combinedSummary.finalScore ?? score}{' '}
+                <span className="text-xs font-semibold opacity-80">
+                  {combinedSummary.hasBothComponents
+                    ? '(50% Tulis + 50% Lisan)'
+                    : '(Menunggu Ujian Lisan)'}
+                </span>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">

@@ -32,20 +32,15 @@ import {
   type Reguler2BinaId,
   buildFlashcardsForFilter,
 } from '../data/reguler2LisanData';
+import {
+  loadLisanScores,
+  saveLisanScores,
+  type LisanMode,
+  type LisanScoreEntry,
+  type LisanScoreMap,
+} from '../utils/reguler2Scores';
 
-type LisanMode = 'flashcard' | 'sambung' | 'gundul';
 type LisanBinaScope = Reguler2BinaId | 'all';
-
-interface LisanScoreEntry {
-  score: number;
-  note: string;
-  itemLabel: string;
-  updatedAt: string;
-}
-
-type LisanScoreMap = Record<string, LisanScoreEntry>;
-
-const LISAN_SCORES_STORAGE_KEY = 'albarkah_r2_lisan_scores_v2';
 
 const BINA_SCOPE_META: Record<
   LisanBinaScope,
@@ -84,17 +79,6 @@ const ALL_BINA_SAMBUNG_IDS = new Set([
   'ajwaf-shana',
   'naqish-ghaza',
 ]);
-
-function loadLisanScores(): LisanScoreMap {
-  try {
-    const raw = localStorage.getItem(LISAN_SCORES_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as LisanScoreMap) : {};
-  } catch {
-    return {};
-  }
-}
 
 function formatTimer(sec: number): string {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -470,17 +454,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const audioFileName = useMemo(() => {
     if (activeMode === 'flashcard') {
-      return `TantanganLisan_${selectedBina}_Flashcard.${recordedExt}`;
+      return `UjianLisan_${selectedBina}_Flashcard.${recordedExt}`;
     }
     if (activeMode === 'sambung') {
-      return `TantanganLisan_${selectedBina}_SambungSuara_${activeCrItem.id}.${recordedExt}`;
+      return `UjianLisan_${selectedBina}_SambungSuara_${activeCrItem.id}.${recordedExt}`;
     }
-    return `TantanganLisan_${selectedBina}_KalimatGundul_${activeGdItem.id}.${recordedExt}`;
+    return `UjianLisan_${selectedBina}_KalimatGundul_${activeGdItem.id}.${recordedExt}`;
   }, [activeMode, selectedBina, activeCrItem, activeGdItem, recordedExt]);
 
   const geminiGradingPrompt = useMemo(() => {
     const header = [
-      'Assalamu\'alaikum. Tolong nilai rekaman audio Tantangan Lisan Ilmu Shorof Reguler 2 (Bab 1: فَعَلَ - يَفْعُلُ, Murni Tashrif Istilahi, KKM 75) yang saya unggah ini.',
+      'Assalamu\'alaikum. Tolong nilai rekaman audio Ujian Lisan Ilmu Shorof Reguler 2 (Bab 1: فَعَلَ - يَفْعُلُ, Murni Tashrif Istilahi, KKM 75) yang saya unggah ini.',
       'Berikan penilaian dalam bahasa Indonesia secara jelas, objektif, dan terstruktur.',
       '',
     ];
@@ -560,11 +544,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       },
     };
     setLisanScores(updated);
-    try {
-      localStorage.setItem(LISAN_SCORES_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore storage errors
-    }
+    saveLisanScores(updated);
     setScoreSavedToast(true);
     window.setTimeout(() => setScoreSavedToast(false), 2500);
   };
@@ -575,11 +555,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setLisanScores(updated);
     setScoreInput('');
     setNoteInput('');
-    try {
-      localStorage.setItem(LISAN_SCORES_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
+    saveLisanScores(updated);
   };
 
   const lisanSummary = useMemo(() => {
@@ -615,12 +591,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </span>
             </div>
             <p className="text-xs sm:text-sm text-amber-900/90 mt-1 leading-relaxed">
-              Tantangan Lisan Reguler 2 (<strong>Murni Tashrif Istilahi</strong> · Bab 1{' '}
+              Ujian Lisan Reguler 2 (<strong>Murni Tashrif Istilahi</strong> · Bab 1{' '}
               <span dir="rtl" lang="ar" className="font-arabic font-bold text-base">
                 فَعَلَ - يَفْعُلُ
               </span>
-              , Kitab Hal. 12–13). Dimulai dari <strong>Fi&apos;il Shahih</strong> hingga{' '}
-              <em>Mudha&apos;af, Ajwaf Wawi,</em> dan <em>Naqish Wawi</em>.
+              , Kitab Hal. 12–13). Nilai Ujian Lisan otomatis masuk ke rekap{' '}
+              <strong>Ujian Utama Bab 1</strong>.
             </p>
           </div>
         </div>
@@ -702,7 +678,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-bold text-slate-800">
-            1. Pilih Cakupan Bina&apos; Tantangan Lisan
+            1. Pilih Cakupan Bina&apos; Ujian Lisan
           </div>
           <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
             Aktif: {BINA_SCOPE_META[selectedBina].title}
@@ -1192,13 +1168,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
       )}
 
-      {/* Rekap Nilai Tantangan Lisan (Hasil Penilaian Gemini Web) */}
+      {/* Rekap Nilai Ujian Lisan (Otomatis masuk ke Ujian Utama Bab 1) */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-emerald-700" />
             <h3 className="text-sm font-bold text-slate-900">
-              Rekap Nilai Tantangan Lisan · {BINA_SCOPE_META[selectedBina].title} (KKM {PASSING_SCORE})
+              Rekap Nilai Ujian Lisan · {BINA_SCOPE_META[selectedBina].title} (KKM {PASSING_SCORE})
             </h3>
           </div>
           {lisanSummary.avg !== null ? (
@@ -1209,13 +1185,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   : 'bg-amber-50 text-amber-800 border-amber-200'
               }`}
             >
-              Rata-rata: {lisanSummary.avg} ({lisanSummary.passed ? 'Lulus' : 'Belum Lulus'})
+              Rata-rata: {lisanSummary.avg} ({lisanSummary.passed ? 'Lulus' : 'Belum Lulus'}) · Masuk Ujian Utama
             </span>
           ) : (
             <span className="text-xs text-slate-500">
               {canGradeLisan
-                ? 'Rekam suara → upload manual ke Gemini Web → masukkan skor di bawah'
-                : 'Penilaian Tantangan Lisan dilakukan oleh Superadmin / Admin Shorof'}
+                ? 'Nilai yang disimpan otomatis masuk ke Nilai Akhir Ujian Utama Bab 1'
+                : 'Penilaian Ujian Lisan dilakukan oleh Superadmin / Admin Shorof'}
             </span>
           )}
         </div>
@@ -1411,7 +1387,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     value={scoreInput}
                     onChange={(e) => setScoreInput(e.target.value)}
                     placeholder="Skor (0–100)"
-                    aria-label="Skor Tantangan Lisan (0 sampai 100)"
+                    aria-label="Skor Ujian Lisan (0 sampai 100)"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                   />
                 </div>
@@ -1466,8 +1442,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         ) : (
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-xs text-slate-600">
             Setelah merekam suara dan menekan <strong>Unduh Audio</strong>, kirimkan file rekaman
-            ke pengajar. Penilaian Tantangan Lisan hanya dapat dilakukan oleh{' '}
-            <strong>Superadmin</strong> dan <strong>Admin Shorof</strong>.
+            ke pengajar. Penilaian Ujian Lisan hanya dapat dilakukan oleh{' '}
+            <strong>Superadmin</strong> dan <strong>Admin Shorof</strong>, dan nilainya otomatis
+            masuk ke Ujian Utama Bab 1.
           </div>
         )}
       </div>
