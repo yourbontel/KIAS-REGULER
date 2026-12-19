@@ -93,6 +93,14 @@ export const Reguler2BabExamRunner: React.FC = () => {
   const [selectedTapIndex, setSelectedTapIndex] = useState<number | null>(null);
   const [currentResult, setCurrentResult] = useState<AnsweredRecord | null>(null);
 
+  const scopeCounts = useMemo(
+    () => ({
+      shahih: getReguler2Bab1ExamQuestions('shahih', 'all').length,
+      all: getReguler2Bab1ExamQuestions('all', 'all').length,
+    }),
+    []
+  );
+
   const previewQuestions = useMemo(
     () => getReguler2Bab1ExamQuestions(scope, formatFilter),
     [scope, formatFilter]
@@ -358,11 +366,14 @@ export const Reguler2BabExamRunner: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold">Mulai Fi&apos;il Shahih</span>
                     <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200">
-                      8 Soal
+                      {scopeCounts.shahih} Soal
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-1">
-                    Fokus <span className="font-arabic text-sm text-slate-800">نَصَرَ - يَنْصُرُ</span> &amp; wazan Bab 1
+                    Variasi 7 fi&apos;il:{' '}
+                    <span className="font-arabic text-sm text-slate-800">
+                      نَصَرَ · قَتَلَ · رَزَقَ · كَتَبَ · دَخَلَ · خَرَجَ · دَرَسَ
+                    </span>
                   </div>
                 </button>
 
@@ -378,11 +389,11 @@ export const Reguler2BabExamRunner: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
                     <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200">
-                      19 Soal
+                      {scopeCounts.all} Soal
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-1">
-                    Shahih, Mudha&apos;af, Ajwaf Wawi &amp; Naqish Wawi
+                    Shahih, Mudha&apos;af, Ajwaf Wawi &amp; Naqish Wawi (18 fi&apos;il)
                   </div>
                 </button>
               </div>

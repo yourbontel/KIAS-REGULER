@@ -35,7 +35,7 @@ export interface Reguler2AssembleQuestion extends BaseReguler2Question {
   correctTiles: string[];
   /** All clickable tiles (correct + distractors), shuffled deterministically */
   availableTiles: string[];
-  /** Join tokens with space if true (e.g. لَا تَنْصُرْ), otherwise concatenate directly */
+  /** Join tokens with space if true (e.g. لَا تَكْتُبْ), otherwise concatenate directly */
   joinWithSpace?: boolean;
 }
 
@@ -71,7 +71,7 @@ export const REGULER2_EXAM_FORMAT_META: Record<
   mcq: {
     label: 'Pilihan Ganda',
     shortLabel: 'Pilihan Ganda',
-    description: 'Analisis shighat, wazan, dan alasan perubahan huruf (i\'lal/idgham).',
+    description: "Analisis shighat, wazan, mashdar, dan alasan perubahan huruf (i'lal/idgham).",
   },
   assemble: {
     label: 'Rakit Kata',
@@ -81,7 +81,7 @@ export const REGULER2_EXAM_FORMAT_META: Record<
   matching: {
     label: "Matching Bina'",
     shortLabel: 'Matching',
-    description: "Pasangkan bentuk kata dengan nama shighat, wazan, atau kategori bina'-nya.",
+    description: "Pasangkan bentuk kata dengan nama shighat, mashdar, wazan, atau bina'-nya.",
   },
   tap_word: {
     label: 'Tap-the-Word',
@@ -92,12 +92,14 @@ export const REGULER2_EXAM_FORMAT_META: Record<
 
 /**
  * Bank Soal Ujian Utama Reguler 2 — Bab 1: فَعَلَ - يَفْعُلُ
- * Sumber: Kitab Halaman 12–13 (Murni Tashrif Istilahi, 9 Shighat).
+ * Sumber: Kitab Halaman 12–13 & Latihan Variasi Fi'il Bab 1 (Murni Tashrif Istilahi).
+ * Variasi Fi'il Shahih: نَصَرَ, قَتَلَ, رَزَقَ, كَتَبَ, دَخَلَ, خَرَجَ, دَرَسَ.
+ * Variasi Mu'tal/Mudha'af: مَدَّ, رَدَّ, دَقَّ, تَبَّ, صَانَ, قَالَ, صَامَ, تَابَ, غَزَا, دَعَا, تَلَا, رَجَا.
  * Status Akses: Khusus Superadmin & Admin Shorof (belum dibuka untuk Santri Reguler 2).
  */
 export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
   // =========================================================================
-  // 1. PILIHAN GANDA (Analisis Shighat, Wazan & Alasan I'lal/Idgham)
+  // 1. PILIHAN GANDA — SHAHIH (3 Soal: نَصَرَ, كَتَبَ, دَخَلَ / خَرَجَ)
   // =========================================================================
   {
     id: 'r2-b1-mcq-1',
@@ -123,20 +125,20 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     id: 'r2-b1-mcq-2',
     format: 'mcq',
     bina: 'shahih',
-    binaBadge: 'Shahih (نَصَرَ)',
+    binaBadge: 'Shahih (كَتَبَ)',
     halaman: 'Hal. 12–13',
     shighatTag: 'فعل الأمر',
     prompt:
-      "Mengapa hamzah pada Fi'il Amr أُنْصُرْ berharakat dhammah (أُ), bukan kasrah?",
-    arabicCue: 'نَصَرَ ← يَنْصُرُ ← أُنْصُرْ',
+      "Pada Fi'il Shahih كَتَبَ - يَكْتُبُ, mengapa hamzah pada Fi'il Amr أُكْتُبْ berharakat dhammah (أُ), bukan kasrah?",
+    arabicCue: 'كَتَبَ ← يَكْتُبُ ← أُكْتُبْ',
     options: [
       {
         id: 'a',
-        labelText: "Karena 'ain fi'il pada Fi'il Mudhari'-nya (يَنْصُرُ) berharakat dhammah",
+        labelText: "Karena 'ain fi'il pada Fi'il Mudhari'-nya (يَكْتُبُ) berharakat dhammah",
       },
       {
         id: 'b',
-        labelText: "Karena fa' fi'il pada Fi'il Madhi-nya (نَصَرَ) berharakat fathah",
+        labelText: "Karena fa' fi'il pada Fi'il Madhi-nya (كَتَبَ) berharakat fathah",
       },
       {
         id: 'c',
@@ -144,15 +146,39 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       },
       {
         id: 'd',
-        labelText: "Karena huruf akhirnya (ر) berharakat sukun",
+        labelText: "Karena huruf akhirnya (ب) berharakat sukun",
       },
     ],
     correctOptionId: 'a',
     explanation:
-      "Hamzah washal pada Fi'il Amr mengikuti harakat 'ain fi'il di Fi'il Mudhari'. Karena يَنْصُرُ ber-'ain dhammah (Bab 1 فَعَلَ - يَفْعُلُ), maka Fi'il Amr-nya berharakat dhammah: أُنْصُرْ (wazan أُفْعُلْ).",
+      "Hamzah washal pada Fi'il Amr mengikuti harakat 'ain fi'il di Fi'il Mudhari'. Karena يَكْتُبُ ber-'ain dhammah (Bab 1 فَعَلَ - يَفْعُلُ), maka Fi'il Amr-nya berharakat dhammah: أُكْتُبْ (wazan أُفْعُلْ).",
   },
   {
     id: 'r2-b1-mcq-3',
+    format: 'mcq',
+    bina: 'shahih',
+    binaBadge: 'Shahih (دَخَلَ · خَرَجَ)',
+    halaman: 'Hal. 13',
+    shighatTag: 'الزمان والمكان',
+    prompt:
+      "Manakah pasangan Isim Makan (tempat masuk & tempat keluar) dari دَخَلَ - يَدْخُلُ dan خَرَجَ - يَخْرُجُ sesuai wazan مَفْعَلٌ?",
+    arabicCue: 'دَخَلَ (دُخُوْلًا)  ·  خَرَجَ (خُرُوْجًا)',
+    options: [
+      { id: 'a', labelAr: 'مَدْخَلٌ  ·  مَخْرَجٌ', labelText: 'Mim fathah (wazan مَفْعَلٌ)' },
+      { id: 'b', labelAr: 'مِدْخَلٌ  ·  مِخْرَجٌ', labelText: 'Mim kasrah (wazan مِفْعَلٌ)' },
+      { id: 'c', labelAr: 'دَاخِلٌ  ·  خَارِجٌ', labelText: "Wazan فَاعِلٌ (Isim Fa'il)" },
+      { id: 'd', labelAr: 'مَدْخُوْلٌ  ·  مَخْرُوْجٌ', labelText: "Wazan مَفْعُوْلٌ (Isim Maf'ul)" },
+    ],
+    correctOptionId: 'a',
+    explanation:
+      "Isim Zaman, Isim Makan, dan Mashdar Mim pada Bab 1 mengikuti wazan مَفْعَلٌ (mim fathah), sehingga dari دَخَلَ menjadi مَدْخَلٌ (pintu masuk) dan dari خَرَجَ menjadi مَخْرَجٌ (jalan keluar).",
+  },
+
+  // =========================================================================
+  // 1B. PILIHAN GANDA — MUDHA'AF, AJWAF WAWI, NAQISH WAWI (4 Soal)
+  // =========================================================================
+  {
+    id: 'r2-b1-mcq-4',
     format: 'mcq',
     bina: 'mudhaaf',
     binaBadge: "Mudha'af (مَدَّ)",
@@ -172,149 +198,206 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Pada Isim Maf'ul مَمْدُوْدٌ (wazan مَفْعُوْلٌ), dua huruf kembar (د dan د) dipisahkan oleh wawu maf'ul (وْ), sehingga idgham tidak terjadi.",
   },
   {
-    id: 'r2-b1-mcq-4',
+    id: 'r2-b1-mcq-5',
+    format: 'mcq',
+    bina: 'mudhaaf',
+    binaBadge: "Mudha'af (رَدَّ · دَقَّ)",
+    halaman: 'Hal. 12–13',
+    shighatTag: 'اسم الفاعل والمفعول',
+    prompt:
+      "Jika mengikuti pola مَدَّ - يَمُدُّ, manakah pasangan Isim Fa'il dan Isim Maf'ul yang tepat dari Fi'il Mudha'af رَدَّ - يَرُدُّ?",
+    arabicCue: 'رَدَّ — يَرُدُّ — رَدًّا',
+    options: [
+      { id: 'a', labelAr: 'رَادٌّ  ·  مَرْدُوْدٌ', labelText: "Isim Fa'il diidgham, Isim Maf'ul terurai" },
+      { id: 'b', labelAr: 'رَادِدٌ  ·  مَرَدٌّ', labelText: "Isim Fa'il terurai, Isim Maf'ul diidgham" },
+      { id: 'c', labelAr: 'رَائِدٌ  ·  مَرُوْدٌ', labelText: 'Mengikuti pola Ajwaf Wawi' },
+      { id: 'd', labelAr: 'رَادٍ  ·  مَرْدُوٌّ', labelText: 'Mengikuti pola Naqish Wawi' },
+    ],
+    correctOptionId: 'a',
+    explanation:
+      "Sama seperti مَدَّ → مَادٌّ & مَمْدُوْدٌ, maka رَدَّ (akar ر-د-د) menghasilkan Isim Fa'il رَادٌّ (tasydid) dan Isim Maf'ul مَرْدُوْدٌ (dua huruf د terpisah oleh wawu maf'ul).",
+  },
+  {
+    id: 'r2-b1-mcq-6',
     format: 'mcq',
     bina: 'ajwaf_wawi',
-    binaBadge: 'Ajwaf Wawi (صَانَ)',
+    binaBadge: 'Ajwaf Wawi (صَانَ · قَالَ)',
     halaman: 'Hal. 13',
     shighatTag: "Analisis I'lal",
     prompt:
-      "Pada Ajwaf Wawi صَانَ - يَصُوْنُ (akar ص-و-ن), mengapa huruf wawu gugur pada Fi'il Amr صُنْ, tetapi tetap tampak utuh pada Isim Alat مِصْوَنٌ?",
-    arabicCue: 'صُنْ  vs  مِصْوَنٌ',
+      "Pada Ajwaf Wawi صَانَ (صُنْ) dan قَالَ (قُلْ), mengapa huruf wawu gugur pada Fi'il Amr, tetapi tetap tampak utuh pada Isim Alat مِصْوَنٌ / مِقْوَلٌ?",
+    arabicCue: 'صُنْ / قُلْ   vs   مِصْوَنٌ / مِقْوَلٌ',
     options: [
       {
         id: 'a',
         labelText:
-          "Pada صُنْ terjadi pertemuan dua sukun (وْ dan نْ) sehingga wawu gugur; pada مِصْوَنٌ wawu berharakat fathah setelah huruf sukun",
+          "Pada صُنْ & قُلْ terjadi pertemuan dua sukun (وْ dan huruf akhir sukun) sehingga wawu gugur; pada مِصْوَنٌ & مِقْوَلٌ wawu berharakat fathah setelah huruf sukun",
       },
       {
         id: 'b',
         labelText:
-          'Karena Isim Alat tidak pernah mengalami perubahan huruf pada semua kategori fi\'il',
+          "Karena Isim Alat tidak pernah mengalami perubahan huruf pada semua kategori fi'il",
       },
       {
         id: 'c',
         labelText:
-          "Karena صُنْ bukan berasal dari akar ص-و-ن melainkan dari ص-ن-ن",
+          "Karena صُنْ dan قُلْ bukan berasal dari fi'il berakar huruf wawu",
       },
       {
         id: 'd',
         labelText:
-          "Karena pada صُنْ huruf wawu berubah menjadi hamzah lalu dihapus",
+          "Karena pada صُنْ dan قُلْ huruf wawu berubah menjadi hamzah lalu dihapus",
       },
     ],
     correctOptionId: 'a',
     explanation:
-      "Asal صُنْ adalah اُصْوُنْ → صُوْنْ. Karena bertemu dua sukun (وْ dan نْ), huruf illat wawu dibuang sehingga menjadi صُنْ. Sedangkan pada مِصْوَنٌ (wazan مِفْعَلٌ), wawu berharakat fathah setelah صْ sukun sehingga tetap dibaca utuh.",
+      "Asal صُنْ adalah صُوْنْ dan asal قُلْ adalah قُوْلْ. Karena bertemu dua sukun, huruf illat wawu dibuang sehingga menjadi صُنْ dan قُلْ. Sedangkan pada مِصْوَنٌ / مِقْوَلٌ (wazan مِفْعَلٌ), wawu berharakat fathah setelah huruf sukun sehingga tetap dibaca utuh.",
   },
   {
-    id: 'r2-b1-mcq-5',
+    id: 'r2-b1-mcq-7',
     format: 'mcq',
     bina: 'naqish_wawi',
-    binaBadge: 'Naqish Wawi (غَزَا)',
+    binaBadge: 'Naqish Wawi (دَعَا)',
     halaman: 'Hal. 13',
     shighatTag: 'الأمر والناهي',
     prompt:
-      "Pada Fi'il Naqish Wawi غَزَا - يَغْزُوْ, huruf illat wawu di akhir gugur ketika membentuk Fi'il Amr dan Fi'il Nahyi. Manakah pasangan yang tepat sesuai Halaman 13?",
-    arabicCue: 'غَزَا — يَغْزُوْ (فعل الأمر + الفعل الناهي)',
+      "Mengikuti pola غَزَا - يَغْزُوْ (أُغْزُ · لَا تَغْزُ), manakah pasangan Fi'il Amr dan Fi'il Nahyi yang tepat dari Naqish Wawi دَعَا - يَدْعُوْ?",
+    arabicCue: 'دَعَا — يَدْعُوْ (فعل الأمر + الفعل الناهي)',
     options: [
-      { id: 'a', labelAr: 'أُغْزُ  ·  لَا تَغْزُ', labelText: 'Wawu gugur, menyisakan dhammah' },
-      { id: 'b', labelAr: 'أُغْزُوْ  ·  لَا تَغْزُوْ', labelText: 'Wawu tetap ada' },
-      { id: 'c', labelAr: 'غُزْ  ·  لَا تَغُزْ', labelText: 'Tanpa hamzah washal' },
-      { id: 'd', labelAr: 'أُغْزِ  ·  لَا تَغْزِ', labelText: 'Diakhiri kasrah' },
+      { id: 'a', labelAr: 'أُدْعُ  ·  لَا تَدْعُ', labelText: 'Wawu gugur, menyisakan dhammah' },
+      { id: 'b', labelAr: 'أُدْعُوْ  ·  لَا تَدْعُوْ', labelText: 'Wawu tetap ada' },
+      { id: 'c', labelAr: 'دُعْ  ·  لَا تَدُعْ', labelText: 'Tanpa hamzah washal' },
+      { id: 'd', labelAr: 'أُدْعِ  ·  لَا تَدْعِ', labelText: 'Diakhiri kasrah' },
     ],
     correctOptionId: 'a',
     explanation:
-      "Pada Naqish Wawi غَزَا - يَغْزُوْ, tanda mabni Fi'il Amr dan jazm Fi'il Nahyi adalah membuang huruf illat wawu (حذف حرف العلة), menyisakan harakat dhammah pada ز: أُغْزُ dan لَا تَغْزُ.",
+      "Pada Naqish Wawi دَعَا - يَدْعُوْ, tanda mabni Fi'il Amr dan jazm Fi'il Nahyi adalah membuang huruf illat wawu (حذف حرف العلة), menyisakan dhammah pada ع: أُدْعُ dan لَا تَدْعُ.",
   },
 
   // =========================================================================
-  // 2. RAKIT KATA (Susun Potongan Huruf Berharakat → Shighat Istilahi)
+  // 2. RAKIT KATA — SHAHIH (3 Soal: قَتَلَ, رَزَقَ, كَتَبَ)
   // =========================================================================
   {
     id: 'r2-b1-asm-1',
     format: 'assemble',
     bina: 'shahih',
-    binaBadge: 'Shahih (نَصَرَ)',
+    binaBadge: 'Shahih (قَتَلَ)',
     halaman: 'Hal. 13',
     shighatTag: 'اسم المفعول',
-    prompt: "Susun potongan di bawah ini menjadi bentuk Isim Maf'ul dari نَصَرَ!",
-    rootCue: 'نَصَرَ — يَنْصُرُ',
+    prompt: "Susun potongan di bawah ini menjadi bentuk Isim Maf'ul dari قَتَلَ!",
+    rootCue: 'قَتَلَ — يَقْتُلُ',
     wazanCue: 'مَفْعُوْلٌ',
-    targetAr: 'مَنْصُوْرٌ',
-    correctTiles: ['مَ', 'نْ', 'صُوْ', 'رٌ'],
-    availableTiles: ['صُوْ', 'مِ', 'رٌ', 'مَ', 'صَ', 'نْ'],
+    targetAr: 'مَقْتُوْلٌ',
+    correctTiles: ['مَ', 'قْ', 'تُوْ', 'لٌ'],
+    availableTiles: ['تُوْ', 'مِ', 'لٌ', 'مَ', 'تَ', 'قْ'],
     explanation:
-      "Isim Maf'ul dari نَصَرَ mengikuti wazan مَفْعُوْلٌ secara utuh tanpa i'lal: مَ + نْ + صُوْ + رٌ = مَنْصُوْرٌ.",
+      "Isim Maf'ul dari Fi'il Shahih قَتَلَ mengikuti wazan مَفْعُوْلٌ secara utuh: مَ + قْ + تُوْ + لٌ = مَقْتُوْلٌ.",
   },
   {
     id: 'r2-b1-asm-2',
     format: 'assemble',
     bina: 'shahih',
-    binaBadge: 'Shahih (نَصَرَ)',
-    halaman: 'Hal. 13',
-    shighatTag: 'الفعل الناهي',
-    prompt: "Rakit bentuk Fi'il Nahyi (larangan) dari نَصَرَ sesuai wazan Bab 1!",
-    rootCue: 'نَصَرَ — يَنْصُرُ',
-    wazanCue: 'لَا تَفْعُلْ',
-    targetAr: 'لَا تَنْصُرْ',
-    correctTiles: ['لَا', 'تَنْصُرْ'],
-    availableTiles: ['تَنْصُرْ', 'أُنْصُرْ', 'لَا', 'يَنْصُرُ', 'لَمْ'],
-    joinWithSpace: true,
+    binaBadge: 'Shahih (رَزَقَ)',
+    halaman: 'Hal. 12',
+    shighatTag: 'اسم الفاعل',
+    prompt: "Rakit bentuk Isim Fa'il dari Fi'il Shahih رَزَقَ sesuai wazan Bab 1!",
+    rootCue: 'رَزَقَ — يَرْزُقُ',
+    wazanCue: 'فَاعِلٌ',
+    targetAr: 'رَازِقٌ',
+    correctTiles: ['رَا', 'زِ', 'قٌ'],
+    availableTiles: ['زُ', 'رَا', 'قٌ', 'مَ', 'زِ'],
     explanation:
-      "Fi'il Nahyi dari نَصَرَ dibentuk dengan لَا nahiyah + Fi'il Mudhari' majzum: لَا تَنْصُرْ (wazan لَا تَفْعُلْ).",
+      "Isim Fa'il dari رَزَقَ mengikuti wazan فَاعِلٌ: رَا + زِ + قٌ = رَازِقٌ (Pemberi rezeki).",
   },
   {
     id: 'r2-b1-asm-3',
     format: 'assemble',
-    bina: 'mudhaaf',
-    binaBadge: "Mudha'af (مَدَّ)",
+    bina: 'shahih',
+    binaBadge: 'Shahih (كَتَبَ)',
     halaman: 'Hal. 13',
-    shighatTag: 'اسم المفعول',
-    prompt: "Rakit bentuk Isim Maf'ul dari Fi'il Mudha'af مَدَّ (idgham terbuka)!",
-    rootCue: 'مَدَّ — يَمُدُّ',
-    wazanCue: 'مَفْعُوْلٌ',
-    targetAr: 'مَمْدُوْدٌ',
-    correctTiles: ['مَ', 'مْ', 'دُوْ', 'دٌ'],
-    availableTiles: ['دُوْ', 'مِ', 'مْ', 'دَّ', 'مَ', 'دٌ'],
+    shighatTag: 'الفعل الناهي',
+    prompt: "Rakit bentuk Fi'il Nahyi (larangan) dari كَتَبَ sesuai wazan Bab 1!",
+    rootCue: 'كَتَبَ — يَكْتُبُ',
+    wazanCue: 'لَا تَفْعُلْ',
+    targetAr: 'لَا تَكْتُبْ',
+    correctTiles: ['لَا', 'تَكْتُبْ'],
+    availableTiles: ['تَكْتُبْ', 'أُكْتُبْ', 'لَا', 'يَكْتُبُ', 'لَمْ'],
+    joinWithSpace: true,
     explanation:
-      "Pada Isim Maf'ul dari مَدَّ, kedua huruf د terpisah oleh wawu maf'ul sehingga menjadi مَمْدُوْدٌ.",
+      "Fi'il Nahyi dari كَتَبَ dibentuk dengan لَا nahiyah + Fi'il Mudhari' majzum: لَا تَكْتُبْ (wazan لَا تَفْعُلْ).",
   },
+
+  // =========================================================================
+  // 2B. RAKIT KATA — MUDHA'AF, AJWAF WAWI, NAQISH WAWI (4 Soal)
+  // =========================================================================
   {
     id: 'r2-b1-asm-4',
     format: 'assemble',
-    bina: 'ajwaf_wawi',
-    binaBadge: 'Ajwaf Wawi (صَانَ)',
-    halaman: 'Hal. 12',
-    shighatTag: 'اسم الفاعل',
-    prompt: "Rakit bentuk Isim Fa'il dari Ajwaf Wawi صَانَ (perhatikan perubahan wawu → hamzah)!",
-    rootCue: 'صَانَ — يَصُوْنُ',
-    wazanCue: 'فَاعِلٌ',
-    targetAr: 'صَائِنٌ',
-    correctTiles: ['صَا', 'ئِ', 'نٌ'],
-    availableTiles: ['وِ', 'صَا', 'نٌ', 'يِ', 'ئِ'],
+    bina: 'mudhaaf',
+    binaBadge: "Mudha'af (رَدَّ)",
+    halaman: 'Hal. 13',
+    shighatTag: 'اسم المفعول',
+    prompt: "Rakit bentuk Isim Maf'ul dari Fi'il Mudha'af رَدَّ (idgham terbuka)!",
+    rootCue: 'رَدَّ — يَرُدُّ',
+    wazanCue: 'مَفْعُوْلٌ',
+    targetAr: 'مَرْدُوْدٌ',
+    correctTiles: ['مَ', 'رْ', 'دُوْ', 'دٌ'],
+    availableTiles: ['دُوْ', 'مِ', 'رْ', 'دَّ', 'مَ', 'دٌ'],
     explanation:
-      "Asal Isim Fa'il-nya صَاوِنٌ; karena wawu jatuh setelah alif zaidah pada Isim Fa'il, wawu diubah menjadi hamzah berharakat kasrah: صَائِنٌ.",
+      "Pada Isim Maf'ul dari رَدَّ, dua huruf د terpisah oleh wawu maf'ul sehingga menjadi مَرْدُوْدٌ (sama seperti مَمْدُوْدٌ).",
   },
   {
     id: 'r2-b1-asm-5',
     format: 'assemble',
+    bina: 'ajwaf_wawi',
+    binaBadge: 'Ajwaf Wawi (صَامَ)',
+    halaman: 'Hal. 12',
+    shighatTag: 'اسم الفاعل',
+    prompt: "Rakit bentuk Isim Fa'il dari Ajwaf Wawi صَامَ (perhatikan perubahan wawu → hamzah)!",
+    rootCue: 'صَامَ — يَصُوْمُ',
+    wazanCue: 'فَاعِلٌ',
+    targetAr: 'صَائِمٌ',
+    correctTiles: ['صَا', 'ئِ', 'مٌ'],
+    availableTiles: ['وِ', 'صَا', 'مٌ', 'يِ', 'ئِ'],
+    explanation:
+      "Asal Isim Fa'il-nya صَاوِمٌ; karena wawu jatuh setelah alif zaidah pada Isim Fa'il, wawu diubah menjadi hamzah berharakat kasrah: صَائِمٌ (seperti صَائِنٌ).",
+  },
+  {
+    id: 'r2-b1-asm-6',
+    format: 'assemble',
+    bina: 'ajwaf_wawi',
+    binaBadge: 'Ajwaf Wawi (قَالَ)',
+    halaman: 'Hal. 13',
+    shighatTag: 'الفعل الناهي',
+    prompt: "Rakit bentuk Fi'il Nahyi dari Ajwaf Wawi قَالَ (wawu gugur karena dua sukun)!",
+    rootCue: 'قَالَ — يَقُوْلُ',
+    wazanCue: 'لَا تَفْعُلْ',
+    targetAr: 'لَا تَقُلْ',
+    correctTiles: ['لَا', 'تَقُلْ'],
+    availableTiles: ['تَقُوْلُ', 'قُلْ', 'لَا', 'تَقُلْ', 'لَا تَصُنْ'],
+    joinWithSpace: true,
+    explanation:
+      "Pada Fi'il Nahyi dari قَالَ, huruf illat wawu gugur karena bertemu dua sukun (تَقُوْلْ → تَقُلْ), sehingga menjadi لَا تَقُلْ (seperti لَا تَصُنْ).",
+  },
+  {
+    id: 'r2-b1-asm-7',
+    format: 'assemble',
     bina: 'naqish_wawi',
-    binaBadge: 'Naqish Wawi (غَزَا)',
+    binaBadge: 'Naqish Wawi (دَعَا)',
     halaman: 'Hal. 13',
     shighatTag: 'اسم المفعول',
-    prompt: "Rakit bentuk Isim Maf'ul dari Naqish Wawi غَزَا (idgham dua wawu)!",
-    rootCue: 'غَزَا — يَغْزُوْ',
+    prompt: "Rakit bentuk Isim Maf'ul dari Naqish Wawi دَعَا (idgham dua wawu)!",
+    rootCue: 'دَعَا — يَدْعُوْ',
     wazanCue: 'مَفْعُوْلٌ',
-    targetAr: 'مَغْزُوٌّ',
-    correctTiles: ['مَ', 'غْ', 'زُ', 'وٌّ'],
-    availableTiles: ['زُ', 'مِ', 'وٌّ', 'غْ', 'زٍ', 'مَ'],
+    targetAr: 'مَدْعُوٌّ',
+    correctTiles: ['مَ', 'دْ', 'عُ', 'وٌّ'],
+    availableTiles: ['عُ', 'مِ', 'وٌّ', 'دْ', 'عٍ', 'مَ'],
     explanation:
-      "Asal Isim Maf'ul-nya مَغْزُوْوٌ; pertemuan wawu maf'ul (sukun) dengan wawu lam fi'il diidghamkan menjadi مَغْزُوٌّ.",
+      "Asal Isim Maf'ul-nya مَدْعُوْوٌ; pertemuan wawu maf'ul (sukun) dengan wawu lam fi'il diidghamkan menjadi مَدْعُوٌّ (seperti مَغْزُوٌّ).",
   },
 
   // =========================================================================
-  // 3. MATCHING BINA' & SHIGHAT (Pasangkan Kiri ↔ Kanan)
+  // 3. MATCHING — SHAHIH (3 Soal: Variasi 7 Fi'il Shahih Bab 1)
   // =========================================================================
   {
     id: 'r2-b1-mat-1',
@@ -339,132 +422,225 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     id: 'r2-b1-mat-2',
     format: 'matching',
     bina: 'shahih',
-    binaBadge: 'Shahih (نَصَرَ)',
-    halaman: 'Hal. 12–13',
-    shighatTag: 'Wazan Bab 1',
+    binaBadge: 'Shahih (كَتَبَ · دَرَسَ · رَزَقَ · خَرَجَ)',
+    halaman: 'Hal. 12',
+    shighatTag: 'المصدر (Mashdar)',
     prompt:
-      "Pasangkan 4 bentuk dari نَصَرَ di kiri dengan wazan bakunya (فَعَلَ - يَفْعُلُ) di kanan!",
+      "Pasangkan 4 Fi'il Shahih Bab 1 di kiri dengan bentuk Mashdar-nya sesuai daftar kitab di kanan!",
     pairs: [
-      { id: 'p1', leftAr: 'يَنْصُرُ', rightLabel: 'يَفْعُلُ (المضارع)' },
-      { id: 'p2', leftAr: 'نَصْرًا', rightLabel: 'فَعْلًا (المصدر)' },
-      { id: 'p3', leftAr: 'أُنْصُرْ', rightLabel: 'أُفْعُلْ (الأمر)' },
-      { id: 'p4', leftAr: 'لَا تَنْصُرْ', rightLabel: 'لَا تَفْعُلْ (الناهي)' },
+      { id: 'p1', leftAr: 'كَتَبَ', rightLabel: 'كَتْبًا وَكِتَابًا وَكِتَابَةً' },
+      { id: 'p2', leftAr: 'رَزَقَ', rightLabel: 'رَزْقًا وَرِزْقًا' },
+      { id: 'p3', leftAr: 'دَرَسَ', rightLabel: 'دَرْسًا وَدُرُوْسًا' },
+      { id: 'p4', leftAr: 'خَرَجَ', rightLabel: 'خُرُوْجًا' },
     ],
-    rightOrder: ['p4', 'p2', 'p1', 'p3'],
+    rightOrder: ['p3', 'p4', 'p1', 'p2'],
     explanation:
-      "Semua shighat Fi'il Shahih نَصَرَ sejajar langsung dengan wazan Bab 1: يَنْصُرُ (يَفْعُلُ), نَصْرًا (فَعْلًا), أُنْصُرْ (أُفْعُلْ), dan لَا تَنْصُرْ (لَا تَفْعُلْ).",
+      "Mashdar Tsulatsi Mujarrad bersifat sima'i sesuai kitab: كَتَبَ (كَتْبًا وَكِتَابًا وَكِتَابَةً), رَزَقَ (رَزْقًا وَرِزْقًا), دَرَسَ (دَرْسًا وَدُرُوْسًا), dan خَرَجَ (خُرُوْجًا).",
   },
   {
     id: 'r2-b1-mat-3',
     format: 'matching',
-    bina: 'campuran',
-    binaBadge: "4 Bina' (Hal. 12)",
-    halaman: 'Hal. 12',
-    shighatTag: "Bina' & اسم الفاعل",
+    bina: 'shahih',
+    binaBadge: 'Shahih (نَصَرَ · كَتَبَ · دَخَلَ · دَرَسَ)',
+    halaman: 'Hal. 13',
+    shighatTag: 'فعل الأمر (Fi\'il Amr)',
     prompt:
-      "Pasangkan 4 bentuk Isim Fa'il Bab 1 ini dengan kategori Bina'-nya yang tepat!",
+      "Pasangkan 4 Fi'il Amr Shahih (wazan أُفْعُلْ) di kiri dengan Fi'il Madhi-nya di kanan!",
     pairs: [
-      { id: 'p1', leftAr: 'نَاصِرٌ', rightLabel: 'صحيح (Shahih)' },
-      { id: 'p2', leftAr: 'مَادٌّ', rightLabel: "مضاعف (Mudha'af)" },
-      { id: 'p3', leftAr: 'صَائِنٌ', rightLabel: 'أجواف واوي (Ajwaf Wawi)' },
-      { id: 'p4', leftAr: 'غَازٍ', rightLabel: 'ناقص واوي (Naqish Wawi)' },
+      { id: 'p1', leftAr: 'أُنْصُرْ', rightLabel: 'نَصَرَ — يَنْصُرُ' },
+      { id: 'p2', leftAr: 'أُكْتُبْ', rightLabel: 'كَتَبَ — يَكْتُبُ' },
+      { id: 'p3', leftAr: 'أُدْخُلْ', rightLabel: 'دَخَلَ — يَدْخُلُ' },
+      { id: 'p4', leftAr: 'أُدْرُسْ', rightLabel: 'دَرَسَ — يَدْرُسُ' },
     ],
-    rightOrder: ['p2', 'p4', 'p1', 'p3'],
+    rightOrder: ['p4', 'p1', 'p3', 'p2'],
     explanation:
-      "Ciri khas Isim Fa'il tiap bina' di Bab 1: نَاصِرٌ (Shahih, utuh), مَادٌّ (Mudha'af, bertasydid), صَائِنٌ (Ajwaf Wawi, hamzah kasrah), dan غَازٍ (Naqish Wawi, isim manqush bertanwin kasrah).",
+      "Keempat Fi'il Shahih Bab 1 ini membentuk Fi'il Amr berwazan أُفْعُلْ: نَصَرَ → أُنْصُرْ, كَتَبَ → أُكْتُبْ, دَخَلَ → أُدْخُلْ, dan دَرَسَ → أُدْرُسْ.",
   },
+
+  // =========================================================================
+  // 3B. MATCHING — CAMPURAN 4 BINA' (4 Soal)
+  // =========================================================================
   {
     id: 'r2-b1-mat-4',
     format: 'matching',
     bina: 'campuran',
-    binaBadge: "4 Bina' (Hal. 13)",
+    binaBadge: "4 Bina' (كَتَبَ · دَقَّ · تَابَ · دَعَا)",
+    halaman: 'Hal. 12',
+    shighatTag: "Bina' & اسم الفاعل",
+    prompt:
+      "Pasangkan 4 bentuk Isim Fa'il Bab 1 dari fi'il yang berbeda ini dengan kategori Bina'-nya!",
+    pairs: [
+      { id: 'p1', leftAr: 'كَاتِبٌ', rightLabel: 'صحيح (Shahih)' },
+      { id: 'p2', leftAr: 'دَاقٌّ', rightLabel: "مضاعف (Mudha'af)" },
+      { id: 'p3', leftAr: 'تَائِبٌ', rightLabel: 'أجواف واوي (Ajwaf Wawi)' },
+      { id: 'p4', leftAr: 'دَاعٍ', rightLabel: 'ناقص واوي (Naqish Wawi)' },
+    ],
+    rightOrder: ['p2', 'p4', 'p1', 'p3'],
+    explanation:
+      "Ciri khas Isim Fa'il tiap bina' di Bab 1: كَاتِبٌ (Shahih, utuh), دَاقٌّ (Mudha'af, bertasydid), تَائِبٌ (Ajwaf Wawi, hamzah kasrah), dan دَاعٍ (Naqish Wawi, isim manqush bertanwin kasrah).",
+  },
+  {
+    id: 'r2-b1-mat-5',
+    format: 'matching',
+    bina: 'campuran',
+    binaBadge: "4 Bina' (قَتَلَ · رَدَّ · صَامَ · تَلَا)",
     halaman: 'Hal. 13',
     shighatTag: 'الأمر ← الماضي',
     prompt:
       "Pasangkan 4 bentuk Fi'il Amr Bab 1 di kiri dengan Fi'il Madhi asalnya di kanan!",
     pairs: [
-      { id: 'p1', leftAr: 'أُنْصُرْ', rightLabel: 'نَصَرَ (صحيح)' },
-      { id: 'p2', leftAr: 'مُدَّ', rightLabel: 'مَدَّ (مضاعف)' },
-      { id: 'p3', leftAr: 'صُنْ', rightLabel: 'صَانَ (أجواف واوي)' },
-      { id: 'p4', leftAr: 'أُغْزُ', rightLabel: 'غَزَا (ناقص واوي)' },
+      { id: 'p1', leftAr: 'أُقْتُلْ', rightLabel: 'قَتَلَ (صحيح)' },
+      { id: 'p2', leftAr: 'رُدَّ', rightLabel: 'رَدَّ (مضاعف)' },
+      { id: 'p3', leftAr: 'صُمْ', rightLabel: 'صَامَ (أجواف واوي)' },
+      { id: 'p4', leftAr: 'أُتْلُ', rightLabel: 'تَلَا (ناقص واوي)' },
     ],
     rightOrder: ['p3', 'p1', 'p4', 'p2'],
     explanation:
-      "Ringkasan Fi'il Amr Bab 1 Halaman 13: نَصَرَ → أُنْصُرْ, مَدَّ → مُدَّ, صَانَ → صُنْ, dan غَزَا → أُغْزُ.",
+      "Pola Fi'il Amr Bab 1 pada keempat bina': قَتَلَ → أُقْتُلْ, رَدَّ → رُدَّ, صَامَ → صُمْ, dan تَلَا → أُتْلُ.",
+  },
+  {
+    id: 'r2-b1-mat-6',
+    format: 'matching',
+    bina: 'campuran',
+    binaBadge: "4 Bina' (تَبَّ · صَامَ · تَابَ · دَعَا)",
+    halaman: 'Hal. 12',
+    shighatTag: 'المصدر (Mashdar Kitab)',
+    prompt:
+      "Pasangkan fi'il Mu'tal & Mudha'af Bab 1 di kiri dengan Mashdar-nya dari daftar kitab di kanan!",
+    pairs: [
+      { id: 'p1', leftAr: 'تَبَّ', rightLabel: 'تَبًّا وَتَبَابًا وَتَبِيْبًا' },
+      { id: 'p2', leftAr: 'صَامَ', rightLabel: 'صَوْمًا وَصِيَامًا' },
+      { id: 'p3', leftAr: 'تَابَ', rightLabel: 'تَوْبًا وَتَوْبَةً' },
+      { id: 'p4', leftAr: 'دَعَا', rightLabel: 'دَعْوًا وَدَعْوَةً وَدُعَاءً' },
+    ],
+    rightOrder: ['p4', 'p1', 'p3', 'p2'],
+    explanation:
+      "Sesuai daftar contoh kitab Bab 1: تَبَّ (تَبًّا وَتَبَابًا وَتَبِيْبًا), صَامَ (صَوْمًا وَصِيَامًا), تَابَ (تَوْبًا وَتَوْبَةً), dan دَعَا (دَعْوًا وَدَعْوَةً وَدُعَاءً).",
+  },
+  {
+    id: 'r2-b1-mat-7',
+    format: 'matching',
+    bina: 'campuran',
+    binaBadge: "4 Bina' (خَرَجَ · مَدَّ · قَالَ · رَجَا)",
+    halaman: 'Hal. 13',
+    shighatTag: 'الفعل الناهي',
+    prompt:
+      "Pasangkan 4 bentuk Fi'il Nahyi Bab 1 di kiri dengan kategori Bina'-nya di kanan!",
+    pairs: [
+      { id: 'p1', leftAr: 'لَا تَخْرُجْ', rightLabel: 'صحيح (خَرَجَ)' },
+      { id: 'p2', leftAr: 'لَا تَمُدَّ', rightLabel: 'مضاعف (مَدَّ)' },
+      { id: 'p3', leftAr: 'لَا تَقُلْ', rightLabel: 'أجواف واوي (قَالَ)' },
+      { id: 'p4', leftAr: 'لَا تَرْجُ', rightLabel: 'ناقص واوي (رَجَا)' },
+    ],
+    rightOrder: ['p3', 'p4', 'p2', 'p1'],
+    explanation:
+      "Ciri Fi'il Nahyi Bab 1: لَا تَخْرُجْ (Shahih, sukun), لَا تَمُدَّ (Mudha'af, fathah tasydid), لَا تَقُلْ (Ajwaf Wawi, wawu gugur), dan لَا تَرْجُ (Naqish Wawi, wawu gugur).",
   },
 
   // =========================================================================
-  // 4. TAP-THE-WORD (Ketuk Kata Target di Dalam Kalimat Arab)
+  // 4. TAP-THE-WORD — SHAHIH (3 Soal: كَتَبَ, رَزَقَ, دَرَسَ)
   // =========================================================================
   {
     id: 'r2-b1-tap-1',
     format: 'tap_word',
     bina: 'shahih',
-    binaBadge: 'Shahih (نَصَرَ)',
-    halaman: 'Hal. 12',
-    shighatTag: 'اسم الفاعل',
-    prompt: "Ketuk kata yang merupakan Isim Fa'il dari نَصَرَ dalam kalimat berikut!",
-    tokens: ['المُسْلِمُ', 'نَاصِرٌ', 'أَخَاهُ', 'فِي', 'الحَقِّ'],
-    correctTokenIndex: 1,
-    sentenceTranslation: 'Seorang muslim adalah penolong saudaranya dalam kebenaran.',
+    binaBadge: 'Shahih (كَتَبَ)',
+    halaman: 'Hal. 13',
+    shighatTag: 'اسم المفعول',
+    prompt: "Ketuk kata yang merupakan Isim Maf'ul dari كَتَبَ dalam kalimat berikut!",
+    tokens: ['هَذَا', 'الدَّرْسُ', 'مَكْتُوْبٌ', 'فِي', 'الكِتَابِ'],
+    correctTokenIndex: 2,
+    sentenceTranslation: 'Pelajaran ini tertulis di dalam kitab.',
     explanation:
-      "Kata نَاصِرٌ berada pada wazan فَاعِلٌ dan merupakan Isim Fa'il dari نَصَرَ (Halaman 12).",
+      "Kata مَكْتُوْبٌ mengikuti wazan مَفْعُوْلٌ dan merupakan Isim Maf'ul dari Fi'il Shahih كَتَبَ - يَكْتُبُ.",
   },
   {
     id: 'r2-b1-tap-2',
     format: 'tap_word',
     bina: 'shahih',
-    binaBadge: 'Shahih (نَصَرَ)',
-    halaman: 'Hal. 13',
-    shighatTag: 'فعل الأمر',
-    prompt: "Ketuk kata yang merupakan Fi'il Amr dari نَصَرَ dalam kalimat berikut!",
-    tokens: ['يَا', 'أَخِي', 'أُنْصُرْ', 'المَظْلُوْمَ', 'دَائِمًا'],
-    correctTokenIndex: 2,
-    sentenceTranslation: 'Wahai saudaraku, tolonglah orang yang terzalimi selalu.',
+    binaBadge: 'Shahih (رَزَقَ)',
+    halaman: 'Hal. 12',
+    shighatTag: 'اسم الفاعل',
+    prompt: "Ketuk kata yang merupakan Isim Fa'il dari رَزَقَ dalam kalimat berikut!",
+    tokens: ['اللهُ', 'رَازِقٌ', 'كُلَّ', 'عَبْدٍ', 'فِي', 'الأَرْضِ'],
+    correctTokenIndex: 1,
+    sentenceTranslation: 'Allah adalah Pemberi rezeki bagi setiap hamba di bumi.',
     explanation:
-      "Kata أُنْصُرْ adalah Fi'il Amr dari نَصَرَ mengikuti wazan أُفْعُلْ (Halaman 13).",
+      "Kata رَازِقٌ mengikuti wazan فَاعِلٌ dan merupakan Isim Fa'il dari Fi'il Shahih رَزَقَ - يَرْزُقُ.",
   },
   {
     id: 'r2-b1-tap-3',
     format: 'tap_word',
-    bina: 'mudhaaf',
-    binaBadge: "Mudha'af (مَدَّ)",
+    bina: 'shahih',
+    binaBadge: 'Shahih (دَرَسَ)',
     halaman: 'Hal. 13',
-    shighatTag: 'الفعل الناهي',
-    prompt: "Ketuk bentuk Fi'il Nahyi dari مَدَّ dalam kalimat berikut!",
-    tokens: ['لَا تَمُدَّ', 'يَدَكَ', 'إِلَى', 'مَا', 'لَا يَحِلُّ'],
-    correctTokenIndex: 0,
-    sentenceTranslation: 'Jangan engkau ulurkan tanganmu kepada sesuatu yang tidak halal.',
+    shighatTag: 'فعل الأمر',
+    prompt: "Ketuk kata yang merupakan Fi'il Amr dari دَرَسَ dalam kalimat berikut!",
+    tokens: ['يَا', 'طَالِبُ', 'أُدْرُسْ', 'عِلْمَ', 'الصَّرْفِ', 'بِجِدٍّ'],
+    correctTokenIndex: 2,
+    sentenceTranslation: 'Wahai penuntut ilmu, pelajarilah ilmu shorof dengan sungguh-sungguh.',
     explanation:
-      "لَا تَمُدَّ adalah Fi'il Nahyi dari Fi'il Mudha'af مَدَّ - يَمُدُّ (Halaman 13).",
+      "Kata أُدْرُسْ adalah Fi'il Amr dari دَرَسَ - يَدْرُسُ mengikuti wazan أُفْعُلْ.",
   },
+
+  // =========================================================================
+  // 4B. TAP-THE-WORD — MUDHA'AF, AJWAF WAWI, NAQISH WAWI (4 Soal)
+  // =========================================================================
   {
     id: 'r2-b1-tap-4',
     format: 'tap_word',
-    bina: 'ajwaf_wawi',
-    binaBadge: 'Ajwaf Wawi (صَانَ)',
+    bina: 'mudhaaf',
+    binaBadge: "Mudha'af (رَدَّ)",
     halaman: 'Hal. 13',
-    shighatTag: 'اسم المفعول',
-    prompt: "Ketuk kata yang merupakan Isim Maf'ul dari صَانَ dalam kalimat berikut!",
-    tokens: ['عِرْضُ', 'المُؤْمِنِ', 'مَصُوْنٌ', 'فِي', 'الإِسْلَامِ'],
+    shighatTag: 'فعل الأمر',
+    prompt: "Ketuk kata yang merupakan Fi'il Amr dari رَدَّ dalam kalimat berikut!",
+    tokens: ['يَا', 'أَخِي', 'رُدَّ', 'السَّلَامَ', 'بِأَحْسَنَ', 'مِنْهُ'],
     correctTokenIndex: 2,
-    sentenceTranslation: 'Kehormatan seorang mukmin terjaga dalam Islam.',
+    sentenceTranslation: 'Wahai saudaraku, jawablah salam dengan yang lebih baik darinya.',
     explanation:
-      "مَصُوْنٌ adalah Isim Maf'ul dari Ajwaf Wawi صَانَ - يَصُوْنُ (Halaman 13).",
+      "رُدَّ adalah Fi'il Amr dari Fi'il Mudha'af رَدَّ - يَرُدُّ (sepola dengan مُدَّ dari مَدَّ).",
   },
   {
     id: 'r2-b1-tap-5',
     format: 'tap_word',
-    bina: 'naqish_wawi',
-    binaBadge: 'Naqish Wawi (غَزَا)',
+    bina: 'ajwaf_wawi',
+    binaBadge: 'Ajwaf Wawi (قَالَ)',
+    halaman: 'Hal. 13',
+    shighatTag: 'الفعل الناهي',
+    prompt: "Ketuk bentuk Fi'il Nahyi dari قَالَ dalam kalimat berikut!",
+    tokens: ['لَا تَقُلْ', 'كَلَامًا', 'لَا', 'يَنْفَعُ', 'النَّاسَ'],
+    correctTokenIndex: 0,
+    sentenceTranslation: 'Jangan engkau ucapkan perkataan yang tidak bermanfaat bagi manusia.',
+    explanation:
+      "لَا تَقُلْ adalah Fi'il Nahyi dari Ajwaf Wawi قَالَ - يَقُوْلُ (wawu gugur karena dua sukun, sepola dengan لَا تَصُنْ).",
+  },
+  {
+    id: 'r2-b1-tap-6',
+    format: 'tap_word',
+    bina: 'ajwaf_wawi',
+    binaBadge: 'Ajwaf Wawi (صَامَ)',
     halaman: 'Hal. 12',
     shighatTag: 'اسم الفاعل',
-    prompt: "Ketuk kata yang merupakan Isim Fa'il dari غَزَا dalam kalimat berikut!",
-    tokens: ['الجُنْدِيُّ', 'غَازٍ', 'فِي', 'سَبِيْلِ', 'اللهِ'],
+    prompt: "Ketuk kata yang merupakan Isim Fa'il dari صَامَ dalam kalimat berikut!",
+    tokens: ['المُؤْمِنُ', 'صَائِمٌ', 'فِي', 'شَهْرِ', 'رَمَضَانَ'],
     correctTokenIndex: 1,
-    sentenceTranslation: 'Prajurit itu adalah orang yang berperang di jalan Allah.',
+    sentenceTranslation: 'Seorang mukmin berpuasa di bulan Ramadhan.',
     explanation:
-      "غَازٍ adalah Isim Fa'il dari Naqish Wawi غَزَا - يَغْزُوْ (Halaman 12).",
+      "صَائِمٌ adalah Isim Fa'il dari Ajwaf Wawi صَامَ - يَصُوْمُ (wawu berubah menjadi hamzah kasrah, sepola dengan صَائِنٌ).",
+  },
+  {
+    id: 'r2-b1-tap-7',
+    format: 'tap_word',
+    bina: 'naqish_wawi',
+    binaBadge: 'Naqish Wawi (تَلَا)',
+    halaman: 'Hal. 13',
+    shighatTag: 'فعل الأمر',
+    prompt: "Ketuk kata yang merupakan Fi'il Amr dari تَلَا dalam kalimat berikut!",
+    tokens: ['يَا', 'بُنَيَّ', 'أُتْلُ', 'القُرْآنَ', 'كُلَّ', 'صَبَاحٍ'],
+    correctTokenIndex: 2,
+    sentenceTranslation: 'Wahai anakku, bacalah Al-Qur\'an setiap pagi.',
+    explanation:
+      "أُتْلُ adalah Fi'il Amr dari Naqish Wawi تَلَا - يَتْلُوْ (wawu akhir gugur, sepola dengan أُغْزُ).",
   },
 ];
 

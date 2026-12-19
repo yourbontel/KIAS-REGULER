@@ -48,7 +48,7 @@ export const Reguler2LisanView: React.FC = () => {
   const [fcShowKeys, setFcShowKeys] = useState(false);
 
   // --- Sambung Suara state (dimulai dari Shahih نَصَرَ) ---
-  const [crActiveId, setCrActiveId] = useState<Reguler2BinaId>('shahih');
+  const [crActiveId, setCrActiveId] = useState<string>('shahih-nashara');
   const [crPhase, setCrPhase] = useState<'idle' | 'prompting' | 'replying' | 'done'>('idle');
   const [crSecLeft, setCrSecLeft] = useState(12);
   const [crReveal, setCrReveal] = useState(false);
