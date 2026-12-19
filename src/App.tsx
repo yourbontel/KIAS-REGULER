@@ -1179,6 +1179,9 @@ export default function App() {
   const isShorof = selectedSubject === 'shorof';
   const canAccessReguler2Lisan =
     isSuperadmin && (adminScope === 'all' || adminScope === 'shorof');
+  const isDemoReguler2Student =
+    session?.role === 'student' && session.studentId === 'demo-02';
+  const canAccessReguler2Features = canAccessReguler2Lisan || isDemoReguler2Student;
 
   const navItems: { id: ActiveSection; label: string; mobileLabel: string }[] = isShorof
     ? isSuperadmin
@@ -1205,6 +1208,15 @@ export default function App() {
         ]
       : [
           { id: 'practice', label: 'Ujian Per Bab', mobileLabel: 'Ujian Bab' },
+          ...(isDemoReguler2Student
+            ? [
+                {
+                  id: 'reguler2_lisan' as ActiveSection,
+                  label: 'Tantangan Reg. 2',
+                  mobileLabel: 'Tantangan',
+                },
+              ]
+            : []),
           { id: 'my_progress', label: 'Nilai Saya', mobileLabel: 'Nilai Saya' },
           { id: 'ranking', label: 'Peringkat Kelas', mobileLabel: 'Peringkat' },
         ]
@@ -1460,7 +1472,8 @@ export default function App() {
                   'Daftar Siswa Terpadu: Reguler 1 & 2 (Ikhwan & Akhwat)'}
                 {isShorof &&
                   currentSection === 'practice' &&
-                  (filterClass === 'Reguler 2' && canAccessReguler2Lisan
+                  ((filterClass === 'Reguler 2' || loggedInStudent?.kelas === 'Reguler 2') &&
+                  canAccessReguler2Features
                     ? 'Ujian Utama Shorof Reguler 2 · Bab 1 (فَعَلَ - يَفْعُلُ)'
                     : 'Ujian Shorof Per Bab (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi)')}
                 {isShorof &&
@@ -1476,7 +1489,7 @@ export default function App() {
                   currentSection === 'access' &&
                   'Kontrol Akses Buka & Tutup Soal Ujian · Shorof'}
                 {isShorof &&
-                  canAccessReguler2Lisan &&
+                  canAccessReguler2Features &&
                   currentSection === 'reguler2_lisan' &&
                   'Tantangan Lisan Shorof Reguler 2 · Bab 1 (فَعَلَ - يَفْعُلُ)'}
                 {isShorof &&
@@ -1672,7 +1685,7 @@ export default function App() {
                 lockedStudent={loggedInStudent}
                 requestedBabId={requestedBabId}
                 onClearRequestedBab={() => setRequestedBabId(null)}
-                canAccessReguler2Exam={canAccessReguler2Lisan}
+                canAccessReguler2Exam={canAccessReguler2Features}
               />
             )}
 
@@ -1686,7 +1699,7 @@ export default function App() {
               />
             )}
 
-            {canAccessReguler2Lisan && currentSection === 'reguler2_lisan' && (
+            {canAccessReguler2Features && currentSection === 'reguler2_lisan' && (
               <Reguler2LisanView />
             )}
 

@@ -237,9 +237,10 @@ export const Reguler2BabExamRunner: React.FC = () => {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
             <span>
-              <strong>Pratinjau Khusus Superadmin &amp; Admin Shorof:</strong> Ujian Utama
-              Reguler 2 ini masih tersembunyi dari akun Santri Reguler 2 hingga Anda meminta
-              untuk membukanya.
+              <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Utama
+              Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
+              <strong>Demo Siswa Reguler 2</strong> (masih tersembunyi dari santri Reguler 2
+              lainnya).
             </span>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
