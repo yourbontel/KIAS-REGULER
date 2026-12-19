@@ -1260,25 +1260,33 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       key={binaId}
                       type="button"
                       onClick={() => handleSelectBina(binaId)}
-                      className={`rounded-lg bg-white p-4 text-left transition-colors ${
+                      className={`h-full rounded-md bg-white p-4 text-left flex flex-col justify-between gap-2.5 transition-colors ${
                         active
-                          ? 'border-2 border-[#065F46] bg-emerald-50/30'
+                          ? 'border-2 border-[#065F46]'
                           : 'border border-[#D6D3CD] hover:border-[#065F46]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="text-sm font-bold text-slate-900">{meta.title}</span>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
-                            15 Soal
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="text-sm font-bold text-[#0F172A] block">{meta.title}</span>
+                          <span className="text-xs font-medium text-[#475569] tabular-nums">
+                            15 Soal Lisan
                           </span>
-                          {active && <Check className="w-4 h-4 text-[#065F46]" />}
                         </div>
+                        <span
+                          className={`inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0 ${
+                            active
+                              ? 'bg-[#065F46] text-white'
+                              : 'border border-[#D6D3CD] bg-white'
+                          }`}
+                        >
+                          {active && <Check className="w-3.5 h-3.5" />}
+                        </span>
                       </div>
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-lg sm:text-xl text-slate-900 text-right leading-[2]"
+                        className="pt-2 border-t border-[#E2E8F0] font-arabic text-lg sm:text-xl text-[#0F172A] text-right leading-[2]"
                       >
                         {meta.verbs}
                       </div>
@@ -1395,9 +1403,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </div>
           </div>
 
-          {/* Rekap Nilai & Rekaman Audio Ujian Lisan */}
-          <div className="rounded-lg border border-[#D6D3CD] bg-white overflow-hidden">
-            <div className="px-5 py-3 border-b border-[#D6D3CD] bg-[#FAF8F4] flex flex-wrap items-center justify-between gap-2">
+          {/* Rekap Nilai & Rekaman Audio Ujian Lisan (Stitch Agent Warm Parchment Header) */}
+          <div className="rounded-md border border-[#D6D3CD] bg-white overflow-hidden">
+            <div className="px-5 py-3 border-b border-[#D6D3CD] bg-[#F4F0EA] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-[#065F46]" />
                 <span className="text-xs font-bold text-slate-900">

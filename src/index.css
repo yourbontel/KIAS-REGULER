@@ -7,8 +7,14 @@
     --font-mono: 'IBM Plex Mono', monospace;
     --font-arabic: 'Amiri', 'Traditional Arabic', serif;
     --kitab-canvas: #FAF8F4;
+    --kitab-surface-muted: #F4F0EA;
     --kitab-border: #D6D3CD;
     --kitab-emerald: #065F46;
+    --kitab-primary-container: #ECFDF5;
+    --kitab-primary-border: #A7F3D0;
+    --kitab-gold-container: #FEF3C7;
+    --kitab-gold-ink: #B45309;
+    --kitab-gold-border: #FDE68A;
   }
 
   select option {

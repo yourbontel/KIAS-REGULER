@@ -377,16 +377,22 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </span>
             </div>
 
-            {/* 1. Top Subtle Academic Header Bar (Stitch Kitab Cetak) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D6D3CD] pb-3.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-sm font-semibold text-slate-700">
-                  Tsulatsi Mujarrad · Reguler 2 (Tashrif Istilahi)
-                </span>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-xs font-bold">
+            {/* 1. Top Academic Header Bar (Stitch Agent Gemini 4 Kitab Cetak) */}
+            <div className="bg-white border border-[#D6D3CD] rounded-md px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-[#065F46] text-white shrink-0">
+                    <BookOpen className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-bold text-[#0F172A] truncate">
+                    KIAS REGULER · Reguler 2
+                  </span>
+                </div>
+                <span className="hidden sm:inline-block h-4 w-px bg-[#D6D3CD]" aria-hidden="true" />
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-xs font-bold shrink-0">
                   Bab 1 · Hal. 12–13
                 </span>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded bg-emerald-50 text-[#065F46] border border-emerald-200 text-xs font-semibold">
+                <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] text-xs font-semibold shrink-0">
                   Murni 9 Shighat
                 </span>
               </div>
@@ -394,14 +400,14 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               <button
                 type="button"
                 onClick={() => setShowRefTable((v) => !v)}
-                className="min-h-[40px] inline-flex items-center gap-2 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition-colors"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded bg-[#FAF8F4] sm:bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] hover:border-[#065F46] px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors"
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#065F46]" />
+                <BookOpen className="w-4 h-4 text-[#065F46]" />
                 <span>Tabel Kitab Hal. 12–13</span>
                 {showRefTable ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
+                  <ChevronUp className="w-3.5 h-3.5 text-[#475569]" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[#475569]" />
                 )}
               </button>
             </div>
@@ -475,110 +481,113 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </div>
             )}
 
-            {/* 2. Hero Title Band (Stitch Editorial Printed-Kitab) */}
-            <div className="bg-white border border-[#D6D3CD] rounded-lg px-5 py-5 sm:px-7 sm:py-6 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+            {/* 2. Editorial Hero Title Band + Framed Wazan Pokok Plaque (Stitch Agent Gemini 4) */}
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5 pb-6 border-b border-[#D6D3CD]">
               <div className="space-y-1.5">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#065F46]">
-                  Evaluasi Penguasaan Wazan · Reguler 2
+                  Evaluasi Penguasaan Wazan
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
                   Ujian Utama Bab 1
                 </h2>
-                <p className="text-sm text-slate-600">
-                  Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi
+                <p className="text-sm text-[#475569]">
+                  Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi (Tashrif Istilahi Hal. 12–13)
                 </p>
               </div>
-              <div className="flex flex-col items-start md:items-end">
-                <span className="text-xs font-semibold text-slate-500 mb-1">Wazan Pokok</span>
+              <aside className="bg-white border border-[#D6D3CD] rounded-md px-5 py-4 sm:px-7 sm:py-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 shrink-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded-full shrink-0">
+                  Wazan Pokok
+                </span>
                 <div
                   dir="rtl"
                   lang="ar"
-                  className="font-arabic text-3xl sm:text-4xl font-bold text-[#065F46] bg-[#FAF8F4] px-5 py-1.5 rounded border border-[#D6D3CD] leading-[1.9]"
+                  className="font-arabic text-3xl sm:text-4xl font-bold text-[#0F172A] leading-[1.9]"
                 >
                   فَعَلَ — يَفْعُلُ
                 </div>
-              </div>
+              </aside>
             </div>
 
-            {/* 3. Unified 3-Column Scoreboard Card (50% Tulis + 50% Lisan) */}
-            <div className="bg-white border border-[#D6D3CD] rounded-lg overflow-hidden">
-              <div className="px-5 py-3 border-b border-[#D6D3CD] bg-[#FAF8F4] flex flex-wrap items-center justify-between gap-2">
+            {/* 3. Unified 3-Column Scoreboard Card (Stitch Agent Warm Parchment Header) */}
+            <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+              <div className="px-4 sm:px-5 py-3 border-b border-[#D6D3CD] bg-[#F4F0EA] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-[#065F46] shrink-0" />
-                  <span className="text-xs sm:text-sm font-bold text-slate-900">
+                  <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
                     Rekap Nilai Gabungan · {SCOPE_LABELS[scope]} (50% Tulis + 50% Lisan)
                   </span>
                 </div>
-                <span className="text-xs font-semibold text-slate-600 tabular-nums">
-                  KKM: {PASSING_SCORE}
-                </span>
+                {combinedSummary.finalScore !== null ? (
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                      combinedSummary.passed
+                        ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                        : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                    }`}
+                  >
+                    {combinedSummary.passed ? `Lulus · KKM ${PASSING_SCORE}` : `Belum Lulus · KKM ${PASSING_SCORE}`}
+                  </span>
+                ) : (
+                  <span className="text-xs font-semibold text-[#475569] tabular-nums">
+                    KKM: {PASSING_SCORE}
+                  </span>
+                )}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#D6D3CD]">
-                <div className="px-5 py-4 flex items-center justify-between gap-3">
+              <div className="grid grid-cols-3 divide-x divide-[#D6D3CD]">
+                <div className="p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
                   <div className="space-y-0.5">
-                    <div className="text-xs font-bold text-slate-800">Ujian Tulis / Interaktif</div>
-                    <div className="text-xs text-slate-500">
-                      {combinedSummary.tulisCompleted}/{combinedSummary.tulisTotal} format selesai
+                    <div className="text-xs font-bold text-[#0F172A]">Tulisan</div>
+                    <div className="text-[11px] sm:text-xs text-[#475569]">
+                      {combinedSummary.tulisCompleted}/{combinedSummary.tulisTotal} format
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[11px] font-medium text-slate-500 block">Skor</span>
-                    <span className="text-xl font-bold text-slate-900 tabular-nums">
+                  <div className="sm:text-right">
+                    <span className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] tabular-nums">
                       {combinedSummary.tulisAvg ?? '—'}
                     </span>
                   </div>
                 </div>
-                <div className="px-5 py-4 flex items-center justify-between gap-3">
+                <div className="p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
                   <div className="space-y-0.5">
-                    <div className="text-xs font-bold text-slate-800">Ujian Lisan</div>
-                    <div className="text-xs text-slate-500">
-                      {combinedSummary.lisanCompleted}/{combinedSummary.lisanTotal} mode dinilai
+                    <div className="text-xs font-bold text-[#0F172A]">Lisan</div>
+                    <div className="text-[11px] sm:text-xs text-[#475569]">
+                      {combinedSummary.lisanCompleted}/{combinedSummary.lisanTotal} mode
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[11px] font-medium text-slate-500 block">Skor</span>
-                    <span className="text-xl font-bold text-slate-900 tabular-nums">
+                  <div className="sm:text-right">
+                    <span className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] tabular-nums">
                       {combinedSummary.lisanAvg ?? '—'}
                     </span>
                   </div>
                 </div>
                 <div
-                  className={`px-5 py-4 flex items-center justify-between gap-3 ${
+                  className={`p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 ${
                     combinedSummary.finalScore === null
-                      ? 'bg-[#FAF8F4]/50'
+                      ? 'bg-[#FAF8F4]'
                       : combinedSummary.passed
-                      ? 'bg-emerald-50/70'
-                      : 'bg-[#FEF3C7]/50'
+                      ? 'bg-[#ECFDF5]/60'
+                      : 'bg-[#FEF3C7]/45'
                   }`}
                 >
-                  <div className="space-y-1">
-                    <div className="text-xs font-bold text-[#065F46]">Nilai Akhir Bab 1</div>
-                    {combinedSummary.finalScore !== null ? (
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${
-                          combinedSummary.passed
-                            ? 'bg-[#065F46] text-white'
-                            : 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
-                        }`}
-                      >
-                        {combinedSummary.passed ? `Lulus KKM ${PASSING_SCORE}` : 'Belum Lulus'}
-                      </span>
-                    ) : (
-                      <div className="text-xs text-slate-600">
-                        {combinedSummary.tulisAvg !== null
-                          ? 'Menunggu Ujian Lisan'
-                          : combinedSummary.lisanAvg !== null
-                          ? 'Menunggu Ujian Tulis'
-                          : 'Kerjakan Tulis & Lisan'}
-                      </div>
-                    )}
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-bold text-[#065F46]">Nilai Akhir</div>
+                    <div className="text-[11px] sm:text-xs text-[#475569]">
+                      {combinedSummary.finalScore !== null
+                        ? combinedSummary.passed
+                          ? 'Memenuhi KKM'
+                          : 'Perlu Remedial'
+                        : combinedSummary.tulisAvg !== null
+                        ? 'Tunggu Lisan'
+                        : combinedSummary.lisanAvg !== null
+                        ? 'Tunggu Tulis'
+                        : '50% + 50%'}
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[11px] font-medium text-[#065F46] block">Gabungan</span>
+                  <div className="sm:text-right">
                     <span
-                      className={`text-2xl font-extrabold tabular-nums ${
+                      className={`font-display text-xl sm:text-2xl font-extrabold tabular-nums ${
                         combinedSummary.finalScore === null
-                          ? 'text-slate-500'
+                          ? 'text-[#475569]'
                           : combinedSummary.passed
                           ? 'text-[#065F46]'
                           : 'text-[#B45309]'
@@ -1068,68 +1077,77 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const progressPercent = Math.round(((currentIndex + 1) / activeQuestions.length) * 100);
 
   return (
-    <div className="space-y-5">
-      {/* Top Runner Header — Sticky bergaya kitab cetak dengan timer 10 menit */}
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border border-[#D6D3CD] rounded-lg p-3.5 sm:p-4 space-y-2.5">
+    <div className="max-w-3xl mx-auto space-y-6">
+      {/* Top Runner Header — Sticky Stitch Agent Kitab Cetak dengan Progress Bar & Timer 10 Menit */}
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border border-[#D6D3CD] rounded-md p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <button
-            type="button"
-            onClick={handleExitToLobby}
-            className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-transparent hover:border-[#D6D3CD] hover:bg-[#FAF8F4] text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Keluar Ujian
-          </button>
-
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#065F46] text-white font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={handleExitToLobby}
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white hover:bg-[#F4F0EA] font-semibold text-[#0F172A] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#065F46]" />
+              Keluar
+            </button>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#065F46] text-white font-semibold">
               {getFormatIcon(currentQuestion.format)}
               {REGULER2_EXAM_FORMAT_META[currentQuestion.format].label}
             </span>
-            <span className="px-2.5 py-0.5 rounded bg-[#FAF8F4] text-slate-800 border border-[#D6D3CD] font-semibold">
+            <span className="px-2.5 py-1 rounded bg-[#F4F0EA] text-[#0F172A] border border-[#D6D3CD] font-semibold">
               {currentQuestion.binaBadge}
-            </span>
-            <span className="hidden sm:inline-block px-2.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] font-semibold">
-              {currentQuestion.halaman}
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 text-xs font-bold tabular-nums">
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border ${
-                secondsLeft <= 60
-                  ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                  : 'bg-[#FAF8F4] text-slate-900 border-[#D6D3CD]'
-              }`}
-            >
-              <Clock className="w-3.5 h-3.5" />
-              {formatCountdown(secondsLeft)}
-            </span>
-            <span className="text-slate-700">
-              Soal {currentIndex + 1} / {activeQuestions.length}
-            </span>
+          <div
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded border text-sm font-bold tabular-nums ${
+              secondsLeft <= 60
+                ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA] animate-pulse'
+                : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+            }`}
+          >
+            <Clock className="w-4 h-4" />
+            {formatCountdown(secondsLeft)}
           </div>
         </div>
 
-        <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
-          <div
-            className="h-full bg-[#065F46] transition-all duration-300"
-            style={{ width: `${progressPercent}%` }}
-          />
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs tabular-nums">
+            <span className="font-bold text-[#0F172A]">
+              Soal {currentIndex + 1} / {activeQuestions.length}
+            </span>
+            <span className="text-[#475569]">{progressPercent}% selesai</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[#F4F0EA] border border-[#E2E8F0] overflow-hidden">
+            <div
+              className="h-full bg-[#065F46] rounded-full transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Question Card */}
-      <div className="bg-white border border-[#D6D3CD] rounded-lg p-5 sm:p-6 space-y-5">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded">
-            <Sparkles className="w-3 h-3" />
-            Target Shighat: {currentQuestion.shighatTag}
+      {/* Focused Question Card (Stitch Agent Warm Parchment Header Strip) */}
+      <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+        <div className="px-5 py-3.5 sm:px-6 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0]">
+              Soal {currentIndex + 1}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded-full">
+              <Sparkles className="w-3 h-3" />
+              {currentQuestion.shighatTag}
+            </span>
           </div>
-          <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+          <span className="text-xs font-medium text-[#475569]">
+            {currentQuestion.halaman} · {currentQuestion.binaBadge}
+          </span>
+        </div>
+
+        <div className="p-5 sm:p-7 space-y-5">
+          <h3 className="text-base sm:text-lg font-bold text-[#0F172A] leading-snug">
             {currentQuestion.prompt}
           </h3>
-        </div>
 
         {/* FORMAT 1: PILIHAN GANDA */}
         {currentQuestion.format === 'mcq' && (
@@ -1138,7 +1156,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               <div
                 dir="rtl"
                 lang="ar"
-                className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-center font-arabic text-2xl font-bold text-slate-900"
+                className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] px-6 py-5 text-center font-arabic text-3xl font-bold text-[#0F172A]"
               >
                 {currentQuestion.arabicCue}
               </div>
@@ -1474,12 +1492,12 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         )}
 
         {/* Footer Action Bar */}
-        <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
           <button
             type="button"
             disabled={!canSubmitCurrent}
             onClick={handleCommitAndAdvance}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
           >
             <span>
               {isSubmitting
@@ -1490,6 +1508,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
+        </div>
         </div>
       </div>
     </div>
