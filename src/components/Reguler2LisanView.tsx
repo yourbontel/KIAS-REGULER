@@ -882,97 +882,131 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     [recordings, selectedBina]
   );
 
-  const renderModeRecorder = () => (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+  const renderModeRecorder = () => {
+    const step1Done = Boolean(activeRecording) && !isRecording;
+    const step2Active = step1Done;
+    return (
+      <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+        {/* Micro-stepper alur 3 langkah */}
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold border-b border-slate-200/80 pb-2.5">
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
               isRecording
-                ? 'bg-rose-100 text-rose-700 animate-pulse'
-                : activeRecording
-                  ? 'bg-emerald-100 text-emerald-700'
-                  : 'bg-white border border-slate-200 text-slate-600'
+                ? 'bg-rose-50 border-rose-300 text-rose-800'
+                : step1Done
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-slate-900 border-slate-900 text-white'
             }`}
           >
-            <Mic className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-slate-900">
-                Rekam Audio · {MODE_LABEL_MAP[activeMode]}
-              </span>
-              <span className="text-xs font-bold text-emerald-700 tabular-nums">
-                {isRecording
-                  ? formatTimer(recSeconds)
-                  : activeRecording
-                    ? formatTimer(activeRecording.durationSec)
-                    : '00:00'}
-              </span>
-              {activeRecording && !isRecording && (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                  Tersimpan · {activeRecording.recordedAt}
-                </span>
-              )}
-            </div>
-            <p className={`text-xs mt-0.5 ${recError ? 'text-rose-600 font-medium' : 'text-slate-500'}`}>
-              {recError
-                ? recError
-                : isRecording
-                  ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]}... tekan Stop Rekam saat selesai.`
-                  : activeRecording
-                    ? `Audio ${MODE_LABEL_MAP[activeMode]} siap diputar atau diunduh terpisah dari jenis soal lain.`
-                    : `Rekam suara khusus untuk ${MODE_LABEL_MAP[activeMode]} (${BINA_SCOPE_META[selectedBina].title}).`}
-            </p>
-          </div>
+            {step1Done ? <Check className="w-3 h-3" /> : null}
+            1. Rekam Suara
+          </span>
+          <span className="text-slate-500" aria-hidden="true">→</span>
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+              step2Active
+                ? 'bg-slate-900 border-slate-900 text-white'
+                : 'bg-white border-slate-200 text-slate-600'
+            }`}
+          >
+            2. Cek &amp; Unduh Audio
+          </span>
+          <span className="text-slate-500" aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-white border-slate-200 text-slate-600">
+            3. Kirim ke Admin
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {!isRecording ? (
-            <button
-              type="button"
-              onClick={handleStartRecording}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors"
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                isRecording
+                  ? 'bg-rose-100 text-rose-700 animate-pulse'
+                  : activeRecording
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-white border border-slate-200 text-slate-600'
+              }`}
             >
-              <Mic className="w-3.5 h-3.5" />
-              {activeRecording ? 'Rekam Ulang' : 'Mulai Rekam'}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={stopRecording}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
-            >
-              <Square className="w-3.5 h-3.5" />
-              Stop Rekam
-            </button>
-          )}
-          {activeRecording && !isRecording && (
-            <>
-              <audio controls src={activeRecording.url} className="h-9 max-w-[210px]" />
-              <a
-                href={activeRecording.url}
-                download={activeRecording.fileName}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Unduh Audio
-              </a>
+              <Mic className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-slate-900">
+                  Rekam Audio · {MODE_LABEL_MAP[activeMode]}
+                </span>
+                <span className="text-xs font-bold text-emerald-700 tabular-nums">
+                  {isRecording
+                    ? formatTimer(recSeconds)
+                    : activeRecording
+                      ? formatTimer(activeRecording.durationSec)
+                      : '00:00'}
+                </span>
+                {activeRecording && !isRecording && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">
+                    Tersimpan · {activeRecording.recordedAt}
+                  </span>
+                )}
+              </div>
+              <p className={`text-xs mt-0.5 ${recError ? 'text-rose-700 font-medium' : 'text-slate-600'}`}>
+                {recError
+                  ? recError
+                  : isRecording
+                    ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]}... tekan Stop Rekam saat selesai.`
+                    : activeRecording
+                      ? `Audio ${MODE_LABEL_MAP[activeMode]} siap diputar atau diunduh terpisah dari jenis soal lain.`
+                      : `Rekam suara khusus untuk ${MODE_LABEL_MAP[activeMode]} (${BINA_SCOPE_META[selectedBina].title}).`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!isRecording ? (
               <button
                 type="button"
-                onClick={() => handleDeleteRecording(scoreKey)}
-                title={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
-                aria-label={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
-                className="p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                onClick={handleStartRecording}
+                className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Mic className="w-3.5 h-3.5" />
+                {activeRecording ? 'Rekam Ulang' : 'Mulai Rekam'}
               </button>
-            </>
-          )}
+            ) : (
+              <button
+                type="button"
+                onClick={stopRecording}
+                className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+              >
+                <Square className="w-3.5 h-3.5" />
+                Stop Rekam
+              </button>
+            )}
+            {activeRecording && !isRecording && (
+              <>
+                <audio controls src={activeRecording.url} className="h-10 max-w-[210px]" />
+                <a
+                  href={activeRecording.url}
+                  download={activeRecording.fileName}
+                  className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Unduh Audio
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteRecording(scoreKey)}
+                  title={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
+                  aria-label={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
+                  className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const geminiGradingPrompt = useMemo(() => {
     const header = [
@@ -1107,39 +1141,50 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   }, [lisanScores, selectedBina]);
 
   const renderRefTable = () => (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
-        <thead>
-          <tr className="border-b border-slate-200 text-[11px] text-slate-600">
-            <th className="py-2 px-2.5 font-bold">البناء</th>
-            {REGULER2_SHIGHAT_COLUMNS.map((col) => (
-              <th key={col.key} className="py-2 px-2 font-bold whitespace-nowrap">
-                {col.labelAr}
+    <div className="space-y-1.5">
+      <div className="sm:hidden text-xs font-medium text-emerald-800 bg-emerald-50/80 border border-emerald-200 rounded-md px-2.5 py-1.5 text-center">
+        ← Geser tabel ke kiri/kanan untuk melihat semua 9 kolom →
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+        <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
+          <thead>
+            <tr className="border-b border-slate-200 text-xs text-slate-700">
+              <th className="sticky right-0 z-10 bg-slate-100 py-2 px-2.5 font-bold border-l border-slate-200">
+                البناء
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-200/80 text-sm font-arabic">
-          {[REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES].map((row) => (
-            <tr
-              key={row.id}
-              className={row.id === 'wazan' ? 'bg-emerald-50/70 font-bold' : 'bg-white'}
-            >
-              <td className="py-2 px-2.5 text-xs font-sans font-semibold text-slate-700 whitespace-nowrap">
-                {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
-              </td>
               {REGULER2_SHIGHAT_COLUMNS.map((col) => (
-                <td
-                  key={col.key}
-                  className="py-2 px-2 text-base text-slate-900 whitespace-nowrap"
-                >
-                  {row[col.key]}
-                </td>
+                <th key={col.key} className="py-2 px-2.5 font-bold whitespace-nowrap">
+                  {col.labelAr}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-200/80 text-sm font-arabic">
+            {[REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES].map((row) => (
+              <tr
+                key={row.id}
+                className={row.id === 'wazan' ? 'bg-emerald-50/80 font-bold' : 'bg-white'}
+              >
+                <td
+                  className={`sticky right-0 z-10 py-2 px-2.5 text-xs font-sans font-semibold text-slate-700 whitespace-nowrap border-l border-slate-200 ${
+                    row.id === 'wazan' ? 'bg-emerald-50' : 'bg-white'
+                  }`}
+                >
+                  {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
+                </td>
+                {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+                  <td
+                    key={col.key}
+                    className="py-2 px-2.5 text-base sm:text-lg text-slate-900 whitespace-nowrap"
+                  >
+                    {row[col.key]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 
@@ -1257,11 +1302,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold">{meta.title}</span>
-                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
+                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0 tabular-nums">
                           15 Soal
                         </span>
                       </div>
-                      <div className="font-arabic text-sm text-slate-800 mt-1 leading-relaxed">
+                      <div
+                        dir="rtl"
+                        lang="ar"
+                        className="font-arabic text-base sm:text-lg text-slate-800 mt-1.5 text-right leading-[2]"
+                      >
                         {meta.verbs}
                       </div>
                     </button>
@@ -1318,19 +1367,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       <div className="flex items-center gap-1.5 shrink-0">
                         {modeRec && (
                           <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                            className={`inline-flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${
                               active
                                 ? 'bg-white/15 text-emerald-200'
                                 : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             }`}
                           >
-                            <Mic className="w-2.5 h-2.5" />
+                            <Mic className="w-3 h-3" />
                             {formatTimer(modeRec.durationSec)}
                           </span>
                         )}
                         {savedEntry && (
                           <span
-                            className={`text-[11px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                            className={`text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${
                               active
                                 ? 'bg-white/15 text-emerald-200'
                                 : savedEntry.score >= PASSING_SCORE
@@ -1393,10 +1442,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-[11px] font-semibold text-slate-700">
+                        <div className="text-xs font-semibold text-slate-700">
                           {MODE_META[modeId].label}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-xs text-slate-500">
                           {rec ? `Audio ${formatTimer(rec.durationSec)}` : 'Belum direkam'}
                         </div>
                       </div>
@@ -1406,7 +1455,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                             ? passed
                               ? 'text-emerald-700'
                               : 'text-amber-700'
-                            : 'text-slate-400'
+                            : 'text-slate-500'
                         }`}
                       >
                         {entry ? entry.score : '—'}
@@ -1417,9 +1466,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         <a
                           href={rec.url}
                           download={rec.fileName}
-                          className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800 transition-colors"
+                          className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
                         >
-                          <Download className="w-3 h-3" />
+                          <Download className="w-3.5 h-3.5" />
                           Unduh Audio
                         </a>
                         <button
@@ -1427,9 +1476,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           onClick={() => handleDeleteRecording(key)}
                           title={`Hapus rekaman ${MODE_META[modeId].label}`}
                           aria-label={`Hapus rekaman ${MODE_META[modeId].label}`}
-                          className="p-1 rounded-md border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                          className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded-md border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     )}
@@ -1445,7 +1494,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <span>
                 Jenis terpilih:{' '}
                 <strong className="text-slate-900">{MODE_META[activeMode].label}</strong>{' '}
-                <span className="text-slate-400">
+                <span className="text-slate-500">
                   (acak dari {lisanBankSizes[activeMode]} bank)
                 </span>
               </span>
@@ -1588,7 +1637,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       setFcSpeedSec(sec);
                       setFcSecLeft(sec);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors disabled:opacity-50 ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors disabled:opacity-50 ${
                       fcSpeedSec === sec
                         ? 'bg-emerald-700 text-white border-emerald-700'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1640,12 +1689,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       {fcDeck.map((card, idx) => (
                         <div
                           key={card.id}
-                          className="rounded-xl bg-white border border-slate-200 p-3 space-y-1"
+                          className={`rounded-lg bg-white border border-slate-200 p-3 space-y-1 ${
+                            idx === fcDeck.length - 1 && fcDeck.length % 2 === 1
+                              ? 'col-span-2 sm:col-span-1'
+                              : ''
+                          }`}
                         >
-                          <div className="text-[11px] text-slate-400 tabular-nums">
+                          <div className="text-xs text-slate-500 tabular-nums">
                             #{idx + 1} · {card.shighatLabelId}
                           </div>
-                          <div className="text-xs font-semibold text-slate-600">{card.binaLabel}</div>
+                          <div className="text-xs font-semibold text-slate-700">{card.binaLabel}</div>
                           <div
                             dir="rtl"
                             lang="ar"
@@ -1948,9 +2001,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setKtShowTranscript((v) => !v)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                   >
-                    {ktShowTranscript ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    {ktShowTranscript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     {ktShowTranscript ? 'Sembunyikan Teks Audio' : 'Tampilkan Teks Audio'}
                   </button>
                 </div>
@@ -2022,20 +2075,28 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         key={idx}
                         className="rounded-xl bg-white border border-emerald-200 p-3.5 space-y-1.5"
                       >
-                        <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">
                           {err.shighatLabel}
                         </div>
                         <div
                           dir="rtl"
                           lang="ar"
-                          className="flex items-center justify-end gap-2 font-arabic text-2xl font-bold"
+                          className="flex flex-wrap items-center justify-end gap-2 font-arabic text-2xl font-bold"
                         >
-                          <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 line-through">
-                            {err.wrongWord}
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700">
+                            <span dir="ltr" className="font-sans text-[11px] font-bold uppercase tracking-wide text-rose-600">
+                              Salah
+                            </span>
+                            <span className="line-through">{err.wrongWord}</span>
                           </span>
-                          <span className="text-slate-400 text-base font-sans">→</span>
-                          <span className="px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
-                            {err.correctWord}
+                          <span className="text-slate-600 text-base font-sans" aria-label="diperbaiki menjadi">
+                            ←
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800">
+                            <span dir="ltr" className="font-sans text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                              Benar
+                            </span>
+                            <span>{err.correctWord}</span>
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 leading-relaxed">{err.reasonId}</p>

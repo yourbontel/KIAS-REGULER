@@ -10,6 +10,7 @@ import {
   Clock,
   Layers,
   Lock,
+  Mic,
   MousePointerClick,
   Play,
   Puzzle,
@@ -107,6 +108,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
   const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
+  const [lobbyTab, setLobbyTab] = useState<'tulis' | 'lisan'>('tulis');
   const [lisanSessionActive, setLisanSessionActive] = useState(false);
 
   // Persisted scores from PostgreSQL server (per bina:format & bina:mode)
@@ -355,400 +357,465 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   // =========================================================================
   if (phase === 'lobby') {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         {!lisanSessionActive && (
           <>
             {/* Admin-only visibility notice */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
-            <span>
-              <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Utama
-              Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
-              <strong>Demo Siswa Reguler 2</strong> (masih tersembunyi dari santri Reguler 2
-              lainnya).
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-            <Lock className="w-3 h-3" />
-            Tersembunyi dari Santri
-          </span>
-        </div>
-
-        {/* Category Header matching BabExamView style */}
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-          <h4 className="text-sm font-bold text-slate-800">
-            Tsulatsi Mujarrad · Reguler 2 (Tashrif Istilahi)
-          </h4>
-          <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-            1 Bab Aktif (Draft Admin)
-          </span>
-        </div>
-
-        {/* Bab 1 Main Exam Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                  Bab 1 · Hal. 12–13
-                </span>
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                  Murni Tashrif Istilahi (9 Shighat)
-                </span>
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  4 Format Interaktif Otomatis
-                </span>
-              </div>
-              <div className="flex flex-wrap items-baseline gap-3">
-                <h5
-                  dir="rtl"
-                  lang="ar"
-                  className="font-arabic text-2xl sm:text-3xl font-bold text-slate-900"
-                >
-                  فَعَلَ — يَفْعُلُ
-                </h5>
-                <span className="text-sm font-semibold text-slate-600">
-                  Ujian Utama Bab 1 (Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi)
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
-                Kerjakan satu per satu per format: <strong>Pilihan Ganda</strong> (analisis shighat
-                &amp; alasan i&apos;lal), <strong>Rakit Kata</strong>,{' '}
-                <strong>Matching Bina&apos;</strong>, dan <strong>Tap-the-Word</strong>. Setiap sesi
-                diacak otomatis di server (penilaian server-side dengan timer 10 menit &amp; kode
-                verifikasi) agar tiap santri mendapat paket soal berbeda.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowRefTable((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Tabel Kitab Hal. 12–13</span>
-              {showRefTable ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-
-          {/* Collapsible Reference Table */}
-          {showRefTable && (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-              <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
-                <thead>
-                  <tr className="border-b border-slate-200 text-[11px] text-slate-600">
-                    <th className="py-2 px-2.5 font-bold">البناء</th>
-                    {REGULER2_SHIGHAT_COLUMNS.map((col) => (
-                      <th key={col.key} className="py-2 px-2 font-bold whitespace-nowrap">
-                        {col.labelAr}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/80 text-sm font-arabic">
-                  {[REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES].map((row) => (
-                    <tr
-                      key={row.id}
-                      className={row.id === 'wazan' ? 'bg-emerald-50/70 font-bold' : 'bg-white'}
-                    >
-                      <td className="py-2 px-2.5 text-xs font-sans font-semibold text-slate-700 whitespace-nowrap">
-                        {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
-                      </td>
-                      {REGULER2_SHIGHAT_COLUMNS.map((col) => (
-                        <td
-                          key={col.key}
-                          className="py-2 px-2 text-base text-slate-900 whitespace-nowrap"
-                        >
-                          {row[col.key]}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* Scope & Format Picker */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-            {/* Scope: Individual Bina' or All 4 Bina' */}
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
-              <div className="text-xs font-bold text-slate-800">
-                1. Pilih Cakupan Bina&apos;
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(
-                  [
-                    {
-                      id: 'shahih' as Reguler2ExamScope,
-                      title: "Fi'il Shahih",
-                      count: scopeCounts.shahih,
-                      verbs: 'نَصَرَ · قَتَلَ · رَزَقَ · كَتَبَ · دَخَلَ · خَرَجَ · دَرَسَ',
-                    },
-                    {
-                      id: 'mudhaaf' as Reguler2ExamScope,
-                      title: "Fi'il Mudha'af",
-                      count: scopeCounts.mudhaaf,
-                      verbs: 'مَدَّ · رَدَّ · دَقَّ · تَبَّ · جَرَّ · دَلَّ · مَرَّ',
-                    },
-                    {
-                      id: 'ajwaf_wawi' as Reguler2ExamScope,
-                      title: 'Ajwaf Wawi',
-                      count: scopeCounts.ajwaf_wawi,
-                      verbs: 'صَانَ · قَالَ · صَامَ · تَابَ · زَارَ · عَادَ',
-                    },
-                    {
-                      id: 'naqish_wawi' as Reguler2ExamScope,
-                      title: 'Naqish Wawi',
-                      count: scopeCounts.naqish_wawi,
-                      verbs: 'غَزَا · دَعَا · تَلَا · رَجَا · نَجَا',
-                    },
-                  ] as const
-                ).map((item) => {
-                  const active = scope === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setScope(item.id)}
-                      className={`rounded-lg border p-3 text-left transition-all ${
-                        active
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold">{item.title}</span>
-                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
-                          {item.count} Soal
-                        </span>
-                      </div>
-                      <div className="font-arabic text-sm text-slate-800 mt-1 leading-relaxed">
-                        {item.verbs}
-                      </div>
-                    </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={() => setScope('all')}
-                  className={`sm:col-span-2 rounded-lg border p-3 text-left transition-all ${
-                    scope === 'all'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
-                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0">
-                      {scopeCounts.all} Soal
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
-                    Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
-                    Naqish Wawi — 5 soal per format)
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Format Filter — 1 format per session */}
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
-              <div className="text-xs font-bold text-slate-800">
-                2. Pilih Format Soal (Kerjakan Satu per Satu)
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(
-                  [
-                    { id: 'mcq', label: `Pilihan Ganda (${formatCounts.mcq})` },
-                    { id: 'assemble', label: `Rakit Kata (${formatCounts.assemble})` },
-                    { id: 'matching', label: `Matching Bina' (${formatCounts.matching})` },
-                    { id: 'tap_word', label: `Tap-the-Word (${formatCounts.tap_word})` },
-                  ] as const
-                ).map((item) => {
-                  const active = formatFilter === item.id;
-                  const savedFmt = tulisScores[`${scope}:${item.id}`];
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setFormatFilter(item.id)}
-                      className={`px-3 py-2 rounded-lg text-xs font-semibold border text-left transition-colors flex items-center justify-between gap-2 ${
-                        active
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      {savedFmt && (
-                        <span
-                          className={`text-[11px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
-                            active
-                              ? 'bg-white/15 text-emerald-200'
-                              : savedFmt.score >= PASSING_SCORE
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-amber-50 text-amber-800 border border-amber-200'
-                          }`}
-                        >
-                          {savedFmt.score}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] text-slate-500">
-                {REGULER2_EXAM_FORMAT_META[formatFilter].description}
-              </p>
-            </div>
-          </div>
-
-          {/* Rekap Nilai Gabungan Ujian Utama Bab 1 (Tulis + Ujian Lisan) */}
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-emerald-700" />
-                <span className="text-xs font-bold text-slate-900">
-                  Rekap Nilai Ujian Utama · {SCOPE_LABELS[scope]} (50% Tulis + 50% Ujian Lisan)
+                <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>
+                  <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Utama
+                  Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
+                  <strong>Demo Siswa Reguler 2</strong> (masih tersembunyi dari santri Reguler 2
+                  lainnya).
                 </span>
               </div>
-              {combinedSummary.finalScore !== null ? (
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                    combinedSummary.passed
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
+              <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-xs font-bold text-amber-900">
+                <Lock className="w-3 h-3" />
+                Tersembunyi dari Santri
+              </span>
+            </div>
+
+            {/* Category Header matching BabExamView style */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <h4 className="text-sm font-bold text-slate-800">
+                Tsulatsi Mujarrad · Reguler 2 (Tashrif Istilahi)
+              </h4>
+              <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+                1 Bab Aktif (Draft Admin)
+              </span>
+            </div>
+
+            {/* Rekap Nilai Gabungan Ujian Utama Bab 1 (50% Tulis + 50% Ujian Lisan) */}
+            <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span className="text-xs font-bold text-slate-900">
+                    Rekap Nilai Ujian Utama · {SCOPE_LABELS[scope]} (50% Tulis + 50% Ujian Lisan)
+                  </span>
+                </div>
+                {combinedSummary.finalScore !== null ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-bold border ${
+                      combinedSummary.passed
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    Nilai Akhir: {combinedSummary.finalScore} (
+                    {combinedSummary.passed ? 'Lulus KKM' : 'Belum Lulus'})
+                  </span>
+                ) : (
+                  <span className="text-xs text-slate-600">
+                    Kerjakan Ujian Tulis &amp; Ujian Lisan untuk membentuk Nilai Akhir
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-700">
+                      Ujian Tulis / Interaktif
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {combinedSummary.tulisCompleted}/{combinedSummary.tulisTotal} format selesai
+                    </div>
+                  </div>
+                  <span className="text-base font-extrabold text-slate-900 tabular-nums">
+                    {combinedSummary.tulisAvg ?? '—'}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-700">Ujian Lisan</div>
+                    <div className="text-xs text-slate-500">
+                      {combinedSummary.lisanCompleted}/{combinedSummary.lisanTotal} mode dinilai
+                    </div>
+                  </div>
+                  <span className="text-base font-extrabold text-slate-900 tabular-nums">
+                    {combinedSummary.lisanAvg ?? '—'}
+                  </span>
+                </div>
+                <div
+                  className={`rounded-lg border px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                    combinedSummary.finalScore === null
+                      ? 'bg-[#F8FAFC] border-slate-200'
+                      : combinedSummary.passed
+                      ? 'bg-emerald-50 border-emerald-200'
+                      : 'bg-amber-50 border-amber-200'
                   }`}
                 >
-                  Nilai Akhir: {combinedSummary.finalScore} (
-                  {combinedSummary.passed ? 'Lulus KKM' : 'Belum Lulus'})
-                </span>
-              ) : (
-                <span className="text-[11px] text-slate-500">
-                  Kerjakan format tulis &amp; Ujian Lisan untuk membentuk Nilai Akhir
-                </span>
-              )}
+                  <div>
+                    <div className="text-xs font-bold text-slate-800">Nilai Akhir Bab 1</div>
+                    <div className="text-xs text-slate-600">
+                      {combinedSummary.hasBothComponents
+                        ? '50% Tulis + 50% Lisan'
+                        : combinedSummary.tulisAvg !== null
+                        ? 'Menunggu Ujian Lisan'
+                        : combinedSummary.lisanAvg !== null
+                        ? 'Menunggu Ujian Tulis'
+                        : `KKM ${PASSING_SCORE}`}
+                    </div>
+                  </div>
+                  <span
+                    className={`text-lg font-extrabold tabular-nums ${
+                      combinedSummary.finalScore === null
+                        ? 'text-slate-500'
+                        : combinedSummary.passed
+                        ? 'text-emerald-800'
+                        : 'text-amber-800'
+                    }`}
+                  >
+                    {combinedSummary.finalScore ?? '—'}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="rounded-lg bg-white border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-[11px] font-semibold text-slate-500">
-                    Ujian Tulis / Interaktif
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {combinedSummary.tulisCompleted}/{combinedSummary.tulisTotal} format selesai
-                  </div>
-                </div>
-                <span className="text-base font-extrabold text-slate-900 tabular-nums">
-                  {combinedSummary.tulisAvg ?? '—'}
-                </span>
-              </div>
-              <div className="rounded-lg bg-white border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-[11px] font-semibold text-slate-500">Ujian Lisan</div>
-                  <div className="text-[11px] text-slate-400">
-                    {combinedSummary.lisanCompleted}/{combinedSummary.lisanTotal} mode dinilai
-                  </div>
-                </div>
-                <span className="text-base font-extrabold text-slate-900 tabular-nums">
-                  {combinedSummary.lisanAvg ?? '—'}
-                </span>
-              </div>
-              <div
-                className={`rounded-lg border px-3.5 py-2.5 flex items-center justify-between gap-2 ${
-                  combinedSummary.finalScore === null
-                    ? 'bg-white border-slate-200'
-                    : combinedSummary.passed
-                    ? 'bg-emerald-50 border-emerald-200'
-                    : 'bg-amber-50 border-amber-200'
+
+            {/* Tab Switcher: Ujian Tulisan vs Ujian Lisan */}
+            <div
+              role="tablist"
+              aria-label="Pilih Jenis Ujian Reguler 2 Bab 1"
+              className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-100/80 p-1.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={lobbyTab === 'tulis'}
+                onClick={() => setLobbyTab('tulis')}
+                className={`min-h-[44px] flex flex-wrap items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-bold transition-colors ${
+                  lobbyTab === 'tulis'
+                    ? 'bg-white text-slate-900 border border-slate-200 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <div>
-                  <div className="text-[11px] font-bold text-slate-700">Nilai Akhir Bab 1</div>
-                  <div className="text-[11px] text-slate-500">
-                    {combinedSummary.hasBothComponents
-                      ? '50% Tulis + 50% Lisan'
-                      : combinedSummary.tulisAvg !== null
-                      ? 'Menunggu Ujian Lisan'
-                      : combinedSummary.lisanAvg !== null
-                      ? 'Menunggu Ujian Tulis'
-                      : `KKM ${PASSING_SCORE}`}
-                  </div>
-                </div>
-                <span
-                  className={`text-lg font-extrabold tabular-nums ${
-                    combinedSummary.finalScore === null
-                      ? 'text-slate-400'
-                      : combinedSummary.passed
-                      ? 'text-emerald-800'
-                      : 'text-amber-800'
-                  }`}
-                >
-                  {combinedSummary.finalScore ?? '—'}
+                <BookOpen className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>Ujian Tulisan</span>
+                <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
+                  {combinedSummary.tulisAvg !== null
+                    ? `Skor ${combinedSummary.tulisAvg}`
+                    : `${combinedSummary.tulisCompleted}/${combinedSummary.tulisTotal}`}
                 </span>
-              </div>
-            </div>
-          </div>
-
-          {apiError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
-              {apiError}
-            </div>
-          )}
-
-          {!examOpen && actorRole === 'student' && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
-              <Lock className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>Akses Ujian Reguler 2 Bab 1 sedang ditutup oleh pengajar.</span>
-            </div>
-          )}
-
-          {/* Launch Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-              <span>
-                Paket terpilih:{' '}
-                <strong className="text-slate-900">
-                  {REGULER2_QUESTIONS_PER_FORMAT} Soal
-                </strong>{' '}
-                <span className="text-slate-400">
-                  (waktu {Math.round(REGULER2_TULIS_DURATION_SEC / 60)} menit)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={lobbyTab === 'lisan'}
+                onClick={() => setLobbyTab('lisan')}
+                className={`min-h-[44px] flex flex-wrap items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-bold transition-colors ${
+                  lobbyTab === 'lisan'
+                    ? 'bg-white text-slate-900 border border-slate-200 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <Mic className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>Ujian Lisan</span>
+                <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 tabular-nums">
+                  {combinedSummary.lisanAvg !== null
+                    ? `Skor ${combinedSummary.lisanAvg}`
+                    : `${combinedSummary.lisanCompleted}/${combinedSummary.lisanTotal}`}
                 </span>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                KKM: <strong className="text-emerald-800">{PASSING_SCORE}</strong>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>Nilai terverifikasi server</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => void handleStartExam()}
-              disabled={isStarting || (!examOpen && actorRole === 'student')}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white px-5 py-2.5 text-sm font-bold shadow-xs transition-colors"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              {isStarting ? 'Menyiapkan Soal...' : 'Mulai Ujian Utama Bab 1'}
-            </button>
-          </div>
-        </div>
           </>
         )}
 
-        {/* Kartu Ujian Lisan Langsung Tampil Terpisah di Bawah Kartu Ujian Utama */}
-        <Reguler2LisanView
-          canGradeLisan={canGradeLisan}
-          embedded
-          onSessionChange={setLisanSessionActive}
-        />
+        {/* Bab 1 Main Written Exam Card */}
+        {!lisanSessionActive && lobbyTab === 'tulis' && (
+          <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+                    Bab 1 · Hal. 12–13
+                  </span>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                    Murni Tashrif Istilahi (9 Shighat)
+                  </span>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200">
+                    4 Format Interaktif Otomatis
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <h5
+                    dir="rtl"
+                    lang="ar"
+                    className="font-arabic text-2xl sm:text-3xl font-bold text-slate-900"
+                  >
+                    فَعَلَ — يَفْعُلُ
+                  </h5>
+                  <span className="text-sm font-semibold text-slate-700">
+                    Ujian Tulisan Bab 1 (Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi)
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
+                  Kerjakan satu per satu per format: <strong>Pilihan Ganda</strong> (analisis shighat
+                  &amp; alasan i&apos;lal), <strong>Rakit Kata</strong>,{' '}
+                  <strong>Matching Bina&apos;</strong>, dan <strong>Tap-the-Word</strong>. Setiap sesi
+                  diacak otomatis di server (penilaian server-side dengan timer 10 menit &amp; kode
+                  verifikasi) agar tiap santri mendapat paket soal berbeda.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowRefTable((v) => !v)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Tabel Kitab Hal. 12–13</span>
+                {showRefTable ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+
+            {/* Collapsible Reference Table */}
+            {showRefTable && (
+              <div className="space-y-1.5">
+                <div className="sm:hidden text-xs font-medium text-emerald-800 bg-emerald-50/80 border border-emerald-200 rounded-md px-2.5 py-1.5 text-center">
+                  ← Geser tabel ke kiri/kanan untuk melihat semua 9 kolom →
+                </div>
+                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                  <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-xs text-slate-700">
+                        <th className="sticky right-0 z-10 bg-slate-100 py-2 px-2.5 font-bold border-l border-slate-200">
+                          البناء
+                        </th>
+                        {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+                          <th key={col.key} className="py-2 px-2.5 font-bold whitespace-nowrap">
+                            {col.labelAr}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200/80 text-sm font-arabic">
+                      {[REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES].map((row) => (
+                        <tr
+                          key={row.id}
+                          className={row.id === 'wazan' ? 'bg-emerald-50/80 font-bold' : 'bg-white'}
+                        >
+                          <td
+                            className={`sticky right-0 z-10 py-2 px-2.5 text-xs font-sans font-semibold text-slate-700 whitespace-nowrap border-l border-slate-200 ${
+                              row.id === 'wazan' ? 'bg-emerald-50' : 'bg-white'
+                            }`}
+                          >
+                            {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
+                          </td>
+                          {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+                            <td
+                              key={col.key}
+                              className="py-2 px-2.5 text-base sm:text-lg text-slate-900 whitespace-nowrap"
+                            >
+                              {row[col.key]}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Scope & Format Picker */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+              {/* Scope: Individual Bina' or All 4 Bina' */}
+              <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+                <div className="text-xs font-bold text-slate-800">
+                  1. Pilih Cakupan Bina&apos;
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(
+                    [
+                      {
+                        id: 'shahih' as Reguler2ExamScope,
+                        title: "Fi'il Shahih",
+                        count: scopeCounts.shahih,
+                        verbs: 'نَصَرَ · قَتَلَ · رَزَقَ · كَتَبَ · دَخَلَ · خَرَجَ · دَرَسَ',
+                      },
+                      {
+                        id: 'mudhaaf' as Reguler2ExamScope,
+                        title: "Fi'il Mudha'af",
+                        count: scopeCounts.mudhaaf,
+                        verbs: 'مَدَّ · رَدَّ · دَقَّ · تَبَّ · جَرَّ · دَلَّ · مَرَّ',
+                      },
+                      {
+                        id: 'ajwaf_wawi' as Reguler2ExamScope,
+                        title: 'Ajwaf Wawi',
+                        count: scopeCounts.ajwaf_wawi,
+                        verbs: 'صَانَ · قَالَ · صَامَ · تَابَ · زَارَ · عَادَ',
+                      },
+                      {
+                        id: 'naqish_wawi' as Reguler2ExamScope,
+                        title: 'Naqish Wawi',
+                        count: scopeCounts.naqish_wawi,
+                        verbs: 'غَزَا · دَعَا · تَلَا · رَجَا · نَجَا',
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const active = scope === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setScope(item.id)}
+                        className={`rounded-lg border p-3 text-left transition-all ${
+                          active
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold">{item.title}</span>
+                          <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0 tabular-nums">
+                            {item.count} Soal
+                          </span>
+                        </div>
+                        <div
+                          dir="rtl"
+                          lang="ar"
+                          className="font-arabic text-base sm:text-lg text-slate-800 mt-1.5 text-right leading-[2]"
+                        >
+                          {item.verbs}
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => setScope('all')}
+                    className={`sm:col-span-2 rounded-lg border p-3 text-left transition-all ${
+                      scope === 'all'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold">Semua Bina&apos; Hal. 12–13</span>
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 shrink-0 tabular-nums">
+                        {scopeCounts.all} Soal
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600 mt-1">
+                      Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
+                      Naqish Wawi — 5 soal per format)
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Format Filter — 1 format per session */}
+              <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+                <div className="text-xs font-bold text-slate-800">
+                  2. Pilih Format Soal (Kerjakan Satu per Satu)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'mcq', label: `Pilihan Ganda (${formatCounts.mcq})` },
+                      { id: 'assemble', label: `Rakit Kata (${formatCounts.assemble})` },
+                      { id: 'matching', label: `Matching Bina' (${formatCounts.matching})` },
+                      { id: 'tap_word', label: `Tap-the-Word (${formatCounts.tap_word})` },
+                    ] as const
+                  ).map((item) => {
+                    const active = formatFilter === item.id;
+                    const savedFmt = tulisScores[`${scope}:${item.id}`];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setFormatFilter(item.id)}
+                        className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold border text-left transition-colors flex items-center justify-between gap-2 ${
+                          active
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        {savedFmt && (
+                          <span
+                            className={`text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                              active
+                                ? 'bg-white/15 text-emerald-200'
+                                : savedFmt.score >= PASSING_SCORE
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {savedFmt.score}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {REGULER2_EXAM_FORMAT_META[formatFilter].description}
+                </p>
+              </div>
+            </div>
+
+            {apiError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+                {apiError}
+              </div>
+            )}
+
+            {!examOpen && actorRole === 'student' && (
+              <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+                <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Akses Ujian Reguler 2 Bab 1 sedang ditutup oleh pengajar.</span>
+              </div>
+            )}
+
+            {/* Launch Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                <span>
+                  Paket terpilih:{' '}
+                  <strong className="text-slate-900">
+                    {REGULER2_QUESTIONS_PER_FORMAT} Soal
+                  </strong>{' '}
+                  <span className="text-slate-500">
+                    (waktu {Math.round(REGULER2_TULIS_DURATION_SEC / 60)} menit)
+                  </span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  KKM: <strong className="text-emerald-800">{PASSING_SCORE}</strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>Nilai terverifikasi server</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleStartExam()}
+                disabled={isStarting || (!examOpen && actorRole === 'student')}
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white px-5 py-2.5 text-sm font-bold transition-colors"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                {isStarting ? 'Menyiapkan Soal...' : 'Mulai Ujian Tulisan Bab 1'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Tab Ujian Lisan (atau saat sesi lisan sedang aktif) */}
+        {(lobbyTab === 'lisan' || lisanSessionActive) && (
+          <Reguler2LisanView
+            canGradeLisan={canGradeLisan}
+            embedded
+            onSessionChange={setLisanSessionActive}
+          />
+        )}
       </div>
     );
   }
@@ -957,38 +1024,38 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const progressPercent = Math.round(((currentIndex + 1) / activeQuestions.length) * 100);
 
   return (
-    <div className="space-y-5">
-      {/* Top Runner Header */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      {/* Top Runner Header — Sticky agar timer 10 menit selalu terlihat saat scroll di HP */}
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-lg p-3.5 sm:p-4 space-y-2.5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={handleExitToLobby}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Keluar Ujian
           </button>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 text-white font-semibold">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 text-white font-semibold">
               {getFormatIcon(currentQuestion.format)}
               {REGULER2_EXAM_FORMAT_META[currentQuestion.format].label}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
               {currentQuestion.binaBadge}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
               {currentQuestion.halaman}
             </span>
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-bold tabular-nums">
+          <div className="flex items-center gap-2.5 text-xs font-bold tabular-nums">
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border ${
                 secondsLeft <= 60
-                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                  : 'bg-slate-50 text-slate-700 border-slate-200'
+                  ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
+                  : 'bg-slate-50 text-slate-800 border-slate-200'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -1090,9 +1157,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </div>
 
             {/* Assembly Tray */}
-            <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 min-h-[84px] flex flex-col items-center justify-center gap-2">
+            <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 min-h-[84px] flex flex-col items-center justify-center gap-2">
               {selectedTileIndices.length === 0 ? (
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-600 text-center">
                   Ketuk potongan huruf di bawah secara berurutan untuk merakit kata...
                 </span>
               ) : (
@@ -1110,16 +1177,17 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                           .map((idx) => currentQuestion.availableTiles[idx])
                           .join('')}
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-1.5" dir="rtl">
+                  <div className="flex flex-wrap items-center justify-center gap-2" dir="rtl" lang="ar">
                     {selectedTileIndices.map((tileIdx, pos) => (
                       <button
                         key={`${tileIdx}-${pos}`}
                         type="button"
+                        lang="ar"
                         disabled={isSubmitting}
                         onClick={() =>
                           setSelectedTileIndices((prev) => prev.filter((_, i) => i !== pos))
                         }
-                        className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 font-arabic text-lg font-bold text-emerald-950 hover:bg-rose-50 hover:border-rose-300 transition-colors"
+                        className="min-h-[42px] min-w-[44px] px-3 py-1.5 rounded-lg bg-emerald-100 border border-emerald-300 font-arabic text-xl font-bold text-emerald-950 hover:bg-rose-50 hover:border-rose-300 transition-colors"
                         title="Klik untuk melepas potongan ini"
                       >
                         {(currentQuestion as ClientReguler2AssembleQuestion).availableTiles[tileIdx]}
@@ -1132,31 +1200,32 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
 
             {/* Tile Bank */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>Potongan tersedia (ada pengecoh):</span>
                 {selectedTileIndices.length > 0 && !isSubmitting && (
                   <button
                     type="button"
                     onClick={() => setSelectedTileIndices([])}
-                    className="font-semibold text-rose-600 hover:text-rose-800"
+                    className="min-h-[36px] px-2 font-semibold text-rose-700 hover:text-rose-900"
                   >
                     Reset Susunan
                   </button>
                 )}
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2.5" dir="rtl">
+              <div className="flex flex-wrap items-center justify-center gap-2.5" dir="rtl" lang="ar">
                 {(currentQuestion as ClientReguler2AssembleQuestion).availableTiles.map((tile, idx) => {
                   const used = selectedTileIndices.includes(idx);
                   return (
                     <button
                       key={`${tile}-${idx}`}
                       type="button"
+                      lang="ar"
                       disabled={used || isSubmitting}
                       onClick={() => setSelectedTileIndices((prev) => [...prev, idx])}
-                      className={`min-w-[64px] px-4 py-2.5 rounded-xl border font-arabic text-2xl font-bold transition-all ${
+                      className={`min-h-[48px] min-w-[64px] px-4 py-2.5 rounded-lg border font-arabic text-2xl font-bold transition-all ${
                         used
-                          ? 'border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed'
-                          : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-500 hover:bg-emerald-50 shadow-xs'
+                          ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                          : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-500 hover:bg-emerald-50'
                       }`}
                     >
                       {tile}
@@ -1171,11 +1240,14 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         {/* FORMAT 3: MATCHING BINA' / SHIGHAT */}
         {currentQuestion.format === 'matching' && (() => {
           const matQ = currentQuestion as ClientReguler2MatchingQuestion;
+          const activeLeftItem = selectedLeftPairId
+            ? matQ.leftItems.find((p) => p.id === selectedLeftPairId)
+            : null;
           return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <span>
-                Klik 1 kata Arab di kiri, lalu klik pasangannya di kanan ({Object.keys(matchedPairs).length}/
+                Ketuk 1 kata Arab di kiri, lalu ketuk pasangannya di kanan ({Object.keys(matchedPairs).length}/
                 {matQ.leftItems.length} terpasang).
               </span>
               {Object.keys(matchedPairs).length > 0 && !isSubmitting && (
@@ -1185,16 +1257,26 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     setMatchedPairs({});
                     setSelectedLeftPairId(null);
                   }}
-                  className="font-semibold text-rose-600 hover:text-rose-800"
+                  className="min-h-[36px] px-2 font-semibold text-rose-700 hover:text-rose-900"
                 >
                   Reset Pasangan
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeLeftItem && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-950">
+                <span>Pilih pasangan di kolom kanan untuk:</span>
+                <span dir="rtl" lang="ar" className="font-arabic text-xl font-bold text-emerald-900">
+                  {activeLeftItem.leftAr}
+                </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2 sm:gap-4">
               {/* Left Column (Arabic Words) */}
-              <div className="space-y-2.5">
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-600 px-1">Kata Arab</div>
                 {matQ.leftItems.map((pair, idx) => {
                   const assignedRightKey = matchedPairs[pair.id];
                   const isActiveLeft = selectedLeftPairId === pair.id;
@@ -1224,15 +1306,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                           setSelectedLeftPairId(isActiveLeft ? null : pair.id);
                         }
                       }}
-                      className={`w-full flex items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-all ${cls}`}
+                      className={`w-full min-h-[52px] flex items-center justify-between gap-1.5 sm:gap-3 rounded-lg border px-2.5 sm:px-4 py-2.5 transition-all ${cls}`}
                     >
                       <span
-                        className={`w-6 h-6 rounded-full text-xs font-bold inline-flex items-center justify-center shrink-0 ${
+                        className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md text-xs font-bold inline-flex items-center justify-center shrink-0 tabular-nums ${
                           isActiveLeft
                             ? 'bg-white text-slate-900'
                             : assignedRightKey
                             ? color.badge
-                            : 'bg-slate-100 text-slate-600'
+                            : 'bg-slate-100 text-slate-700'
                         }`}
                       >
                         {idx + 1}
@@ -1240,7 +1322,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       <span
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-2xl font-bold flex-1 text-right"
+                        className="font-arabic text-xl sm:text-2xl font-bold flex-1 text-right"
                       >
                         {pair.leftAr}
                       </span>
@@ -1250,7 +1332,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </div>
 
               {/* Right Column (Shighat / Bina' Labels — opaque keys) */}
-              <div className="space-y-2.5">
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-600 px-1">Pasangan Bina&apos; / Shighat</div>
                 {matQ.rightItems.map((rightItem) => {
                   const linkedLeftEntry = Object.entries(matchedPairs).find(
                     ([, rKey]) => rKey === rightItem.rightKey
@@ -1268,7 +1351,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   if (color) {
                     cls = color.chip;
                   } else if (selectedLeftPairId) {
-                    cls = 'border-emerald-300 bg-emerald-50/30 hover:bg-emerald-50';
+                    cls = 'border-emerald-400 bg-emerald-50/40 hover:bg-emerald-50';
                   }
 
                   return (
@@ -1288,14 +1371,14 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         });
                         setSelectedLeftPairId(null);
                       }}
-                      className={`w-full flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-all ${cls}`}
+                      className={`w-full min-h-[52px] flex items-center justify-between gap-1.5 sm:gap-3 rounded-lg border px-2.5 sm:px-4 py-2.5 text-left transition-all ${cls}`}
                     >
-                      <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                      <span className="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">
                         {rightItem.rightLabel}
                       </span>
                       {linkedLeftIdx >= 0 && color && (
                         <span
-                          className={`w-6 h-6 rounded-full text-xs font-bold inline-flex items-center justify-center shrink-0 ${color.badge}`}
+                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md text-xs font-bold inline-flex items-center justify-center shrink-0 tabular-nums ${color.badge}`}
                         >
                           {linkedLeftIdx + 1}
                         </span>
@@ -1315,7 +1398,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div
               dir="rtl"
               lang="ar"
-              className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 flex flex-wrap items-center justify-center gap-3"
+              className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-5 flex flex-wrap items-center justify-center gap-3"
             >
               {(currentQuestion as ClientReguler2TapWordQuestion).tokens.map((token, idx) => {
                 const isSelected = selectedTapIndex === idx;
@@ -1327,9 +1410,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   <button
                     key={`${token}-${idx}`}
                     type="button"
+                    lang="ar"
                     disabled={isSubmitting}
                     onClick={() => setSelectedTapIndex(idx)}
-                    className={`px-4 py-2.5 rounded-xl border font-arabic text-2xl sm:text-3xl font-bold transition-all ${cls}`}
+                    className={`min-h-[48px] px-4 py-2.5 rounded-lg border font-arabic text-2xl sm:text-3xl font-bold transition-all ${cls}`}
                   >
                     {token}
                   </button>
