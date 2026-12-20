@@ -81,7 +81,7 @@ const MODE_META: Record<
     label: 'Sambung Suara',
     countLabel: '5 Soal',
     description:
-      '5 soal lisan: dengarkan 4 shighat pemancing Halaman 12, lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.',
+      '5 soal lisan: dengarkan 4 shighat awal Halaman 12, lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.',
   },
   gundul: {
     label: 'Koreksi Tashrif',
@@ -666,7 +666,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     fallbackText: string,
     fallbackTimeoutMs: number,
     fallbackTimerRef: React.MutableRefObject<number | null>,
-    onComplete: () => void
+    onComplete: () => void,
+    fallbackLang: 'ar-SA' | 'id-ID' = 'ar-SA'
   ) => {
     if (sfxMuted || typeof window === 'undefined') {
       fallbackTimerRef.current = window.setTimeout(onComplete, 1800);
@@ -677,8 +678,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       if ('speechSynthesis' in window) {
         try {
           const utter = new SpeechSynthesisUtterance(fallbackText);
-          utter.lang = 'ar-SA';
-          utter.rate = 0.85;
+          utter.lang = fallbackLang;
+          utter.rate = fallbackLang === 'id-ID' ? 0.95 : 0.85;
           utter.onend = onComplete;
           utter.onerror = onComplete;
           window.speechSynthesis.speak(utter);
@@ -765,12 +766,28 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }, 1000);
     };
 
+    const playCueThenReply = () => {
+      if (startedReply) return;
+      if (crFallbackTimeoutRef.current !== null) {
+        window.clearTimeout(crFallbackTimeoutRef.current);
+        crFallbackTimeoutRef.current = null;
+      }
+      playGeminiAudioOrFallback(
+        'cue-lengkapi',
+        'Silakan lengkapi sampai selesai.',
+        4500,
+        crFallbackTimeoutRef,
+        beginReply,
+        'id-ID'
+      );
+    };
+
     playGeminiAudioOrFallback(
       activeCrItem.id,
       activeCrItem.promptItems.join(' ، '),
       5000,
       crFallbackTimeoutRef,
-      beginReply
+      playCueThenReply
     );
   };
 
@@ -1041,7 +1058,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     } else if (activeMode === 'sambung') {
       body = [
         `Mode: Sambung Suara (${activeCrItem.title})`,
-        `Pemancing (Halaman 12): ${activeCrItem.promptItems.join(' - ')}`,
+        `Bacaan Awal (Halaman 12): ${activeCrItem.promptItems.join(' - ')}`,
         'Target Lanjutan yang Harus Diucapkan Santri (Halaman 13, 20 poin per shighat = 100):',
         `1. اسم المفعول: ${activeCrItem.expectedReply[0]}`,
         `2. فعل الأمر: ${activeCrItem.expectedReply[1]}`,
@@ -1647,7 +1664,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     Fokus pada Harakat &amp; Kelancaran
                   </div>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed">
-                    Simak pemancing atau kartu dengan teliti, lalu lafalkan shighat tashrif dengan
+                    Simak audio soal atau kartu dengan teliti, lalu lafalkan shighat tashrif dengan
                     harakat yang tegas dan jelas.
                   </p>
                 </div>
@@ -1982,7 +1999,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 01 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
-                Dengarkan 4 shighat pemancing Halaman 12 (Madhi, Mudhari&apos;, Mashdar, Isim Fa&apos;il), lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.
+                Dengarkan 4 shighat awal Halaman 12 (Madhi, Mudhari&apos;, Mashdar, Isim Fa&apos;il), lalu setelah aba-aba &ldquo;Silakan lengkapi sampai selesai&rdquo; dan bunyi BEEP sambung 5 shighat Halaman 13.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
@@ -2019,12 +2036,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <div>
                 {crPhase === 'idle' && (
                   <span className="px-3 py-1 rounded-full bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-bold">
-                    Siap Mendengarkan Pemancing ({activeCrItem.binaLabel})
+                    Siap Mendengarkan Bacaan Awal ({activeCrItem.binaLabel})
                   </span>
                 )}
                 {crPhase === 'prompting' && (
                   <span className="px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
-                    Pemancing Halaman 12 Sedang Diputar...
+                    Audio Soal Halaman 12 Sedang Diputar...
                   </span>
                 )}
                 {crPhase === 'replying' && (
@@ -2041,7 +2058,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
               <div className="rounded-md bg-white border border-[#D6D3CD] p-4 space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#065F46]">
-                  Pemancing Awal (Halaman 12)
+                  Bacaan Awal (Halaman 12)
                 </div>
                 <div
                   dir="rtl"
@@ -2062,7 +2079,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-[#065F46] text-white text-sm font-bold hover:bg-[#004532] transition-colors"
                 >
                   <Play className="w-4 h-4" />
-                  Putar Pemancing → Giliran Siswa
+                  Putar Audio Soal → Giliran Jawab
                 </button>
                 <button
                   type="button"
