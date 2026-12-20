@@ -223,7 +223,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [adminRecordings, setAdminRecordings] = useState<AdminLisanRecordingItem[]>([]);
   const [adminRecLoading, setAdminRecLoading] = useState(false);
   const [adminRecError, setAdminRecError] = useState<string | null>(null);
-  const [adminRecFilterAll, setAdminRecFilterAll] = useState(false);
+  const [adminRecFilterAll, setAdminRecFilterAll] = useState(true);
   const [gradingTarget, setGradingTarget] = useState<{
     studentId: string;
     studentName: string;
@@ -1715,6 +1715,325 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     </div>
   );
 
+  const renderAdminGradingPanel = () => (
+    <>
+      {/* Daftar Rekaman Santri Tersimpan di Database */}
+      <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+              <Database className="w-3.5 h-3.5 text-[#065F46]" />
+              Rekaman Santri di Database (
+              {adminRecordings.filter((r) => adminRecFilterAll || r.scoreKey === scoreKey).length})
+            </div>
+            <p className="text-[11px] text-[#475569] mt-0.5">
+              Rekaman santri tersimpan otomatis di database. Putar langsung, unduh, atau salin
+              prompt kunci soal santri untuk penilaian.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAdminRecFilterAll((v) => !v)}
+              className="min-h-[34px] px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:border-[#065F46] hover:text-[#065F46]"
+            >
+              {adminRecFilterAll ? 'Filter: Semua Mode' : `Filter: ${MODE_LABEL_MAP[activeMode]}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadAdminRecordings()}
+              disabled={adminRecLoading}
+              className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5] disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${adminRecLoading ? 'animate-spin' : ''}`} />
+              Muat Ulang
+            </button>
+          </div>
+        </div>
+
+        {adminRecError && (
+          <div className="rounded border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+            {adminRecError}
+          </div>
+        )}
+
+        {(() => {
+          const visibleRecs = adminRecordings.filter(
+            (r) => adminRecFilterAll || r.scoreKey === scoreKey
+          );
+          if (visibleRecs.length === 0) {
+            return (
+              <div className="rounded border border-dashed border-[#D6D3CD] bg-white px-3 py-4 text-center text-xs text-[#475569]">
+                {adminRecLoading
+                  ? 'Memuat rekaman dari database...'
+                  : 'Belum ada rekaman santri tersimpan di database untuk filter ini.'}
+              </div>
+            );
+          }
+          return (
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {visibleRecs.map((rec) => {
+                const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
+                const isSelected = gradingTarget?.studentId === rec.studentId;
+                return (
+                  <div
+                    key={recUniqueKey}
+                    className={`rounded-md border p-3 bg-white flex flex-col gap-2 ${
+                      isSelected
+                        ? 'border-[#065F46] ring-1 ring-[#065F46]/30'
+                        : 'border-[#D6D3CD]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-[#0F172A]">
+                          {rec.studentName}
+                          {rec.studentKelas ? (
+                            <span className="font-normal text-[#475569]">
+                              {' '}
+                              · {rec.studentKelas} {rec.studentGender}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="text-[11px] text-[#475569]">
+                          {MODE_LABEL_MAP[rec.mode] ?? rec.mode} · {rec.bina} ·{' '}
+                          {formatTimer(rec.durationSec)} · {rec.updatedAt}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs font-bold tabular-nums ${
+                          rec.score !== null
+                            ? rec.score >= PASSING_SCORE
+                              ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
+                              : 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
+                            : 'bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD]'
+                        }`}
+                      >
+                        {rec.score !== null ? `Nilai: ${rec.score}` : 'Belum Dinilai'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <audio
+                        controls
+                        preload="none"
+                        src={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId)}
+                        className="h-9 max-w-[220px]"
+                      />
+                      <a
+                        href={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId, true)}
+                        download={rec.fileName}
+                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46]"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Unduh
+                      </a>
+                      {rec.gradingPrompt && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(rec.gradingPrompt);
+                              setCopiedRecKey(recUniqueKey);
+                              window.setTimeout(() => setCopiedRecKey(null), 2000);
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5]"
+                        >
+                          {copiedRecKey === recUniqueKey ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              Prompt Tersalin
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              Salin Prompt Santri
+                            </>
+                          )}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedBina(rec.bina as LisanBinaScope);
+                          setActiveMode(rec.mode);
+                          setGradingTarget({
+                            studentId: rec.studentId,
+                            studentName: rec.studentName,
+                          });
+                          setScoreInput(rec.score !== null ? String(rec.score) : '');
+                          setNoteInput(rec.note || '');
+                        }}
+                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532]"
+                      >
+                        {isSelected ? 'Sedang Dinilai' : 'Nilai Santri Ini'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
+      </div>
+
+      <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#065F46]">
+              <Sparkles className="w-3.5 h-3.5 text-[#065F46]" />
+              Paket Penilaian Gemini Web (Khusus Superadmin &amp; Admin Shorof) ·{' '}
+              {activeItemSummary}
+            </div>
+            <p className="text-[11px] text-[#065F46]/90 mt-0.5">
+              1. Pilih rekaman santri dari database di atas · 2. Salin prompt kunci penilaian · 3.
+              Upload audio &amp; paste prompt ke Gemini Web.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyPrompt}
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532] transition-colors"
+            >
+              {promptCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  Prompt Tersalin!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  Salin Prompt Penilaian
+                </>
+              )}
+            </button>
+            <a
+              href="https://gemini.google.com/app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-[#A7F3D0] bg-white text-[#065F46] text-xs font-bold hover:bg-[#FAF8F4] transition-colors"
+            >
+              <span>Buka Gemini Web</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setShowPromptPreview((v) => !v)}
+              className="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-2 rounded border border-[#D6D3CD] bg-white text-[#475569] text-xs font-semibold hover:border-[#065F46] hover:text-[#065F46]"
+            >
+              {showPromptPreview ? 'Tutup' : 'Lihat'} Prompt
+              {showPromptPreview ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {showPromptPreview && (
+          <pre className="whitespace-pre-wrap rounded-md border border-[#A7F3D0] bg-white p-3 text-xs text-[#0F172A] font-sans leading-relaxed max-h-60 overflow-y-auto">
+            {geminiGradingPrompt}
+          </pre>
+        )}
+      </div>
+
+      {/* Input & Simpan Skor Hasil Penilaian Gemini Web */}
+      <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-[#0F172A]">
+              Input Skor Hasil Penilaian (Admin) · {activeItemSummary}
+            </span>
+            {gradingTarget && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
+                Target: {gradingTarget.studentName}
+                <button
+                  type="button"
+                  onClick={() => setGradingTarget(null)}
+                  className="ml-1 text-[#065F46] hover:text-[#B91C1C]"
+                  title="Reset target santri"
+                >
+                  ×
+                </button>
+              </span>
+            )}
+          </div>
+          {activeScoreEntry && !gradingTarget && (
+            <span className="text-[11px] text-[#475569]">
+              Tersimpan di server pukul {activeScoreEntry.updatedAt}
+            </span>
+          )}
+        </div>
+        {scoreSyncError && (
+          <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B]">
+            {scoreSyncError}
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+          <div className="sm:col-span-3">
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={scoreInput}
+              onChange={(e) => setScoreInput(e.target.value)}
+              placeholder="Skor (0–100)"
+              aria-label="Skor Ujian Lisan (0 sampai 100)"
+              className="w-full min-h-[40px] px-3 py-2 rounded border border-[#D6D3CD] bg-white text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
+            />
+          </div>
+          <div className="sm:col-span-6">
+            <input
+              type="text"
+              value={noteInput}
+              onChange={(e) => setNoteInput(e.target.value)}
+              placeholder="Catatan singkat dari Gemini Web / Admin (opsional)..."
+              aria-label="Catatan hasil penilaian"
+              className="w-full min-h-[40px] px-3 py-2 rounded border border-[#D6D3CD] bg-white text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
+            />
+          </div>
+          <div className="sm:col-span-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveScore}
+              disabled={
+                scoreInput.trim() === '' || Number(scoreInput) < 0 || Number(scoreInput) > 100
+              }
+              className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white text-xs font-bold transition-colors"
+            >
+              {scoreSavedToast ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  Tersimpan
+                </>
+              ) : (
+                <>
+                  <Save className="w-3.5 h-3.5" />
+                  Simpan Nilai
+                </>
+              )}
+            </button>
+            {activeScoreEntry && (
+              <button
+                type="button"
+                onClick={handleClearModeScore}
+                title="Hapus nilai mode ini"
+                aria-label="Hapus nilai mode ini"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
   const renderModeRecorder = () => {
     const step1Done = Boolean(activeRecording) && !isRecording;
     const isPendingConfirm = step1Done && activeRecording?.uploadStatus === 'pending';
@@ -2480,6 +2799,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               )}
             </button>
           </div>
+
+          {/* Panel Cek Rekaman & Penilaian Langsung di Lobi — Khusus Superadmin & Admin Shorof */}
+          {canGradeLisan && (
+            <div className="bg-white border border-[#D6D3CD] rounded-lg p-4 sm:p-5 space-y-4">
+              {renderAdminGradingPanel()}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -3164,317 +3490,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
         {/* Panel Penilaian Gemini Web & Input Skor — HANYA Superadmin & Admin Shorof */}
         {canGradeLisan ? (
-          <>
-            {/* Daftar Rekaman Santri Tersimpan di Database */}
-            <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-                    <Database className="w-3.5 h-3.5 text-[#065F46]" />
-                    Rekaman Santri di Database ({adminRecordings.filter((r) => adminRecFilterAll || r.scoreKey === scoreKey).length})
-                  </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5">
-                    Rekaman santri tersimpan otomatis di database. Putar langsung, unduh, atau salin prompt kunci soal santri untuk penilaian.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAdminRecFilterAll((v) => !v)}
-                    className="min-h-[34px] px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:border-[#065F46] hover:text-[#065F46]"
-                  >
-                    {adminRecFilterAll ? 'Filter: Semua Mode' : `Filter: ${MODE_LABEL_MAP[activeMode]}`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void loadAdminRecordings()}
-                    disabled={adminRecLoading}
-                    className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5] disabled:opacity-50"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${adminRecLoading ? 'animate-spin' : ''}`} />
-                    Muat Ulang
-                  </button>
-                </div>
-              </div>
-
-              {adminRecError && (
-                <div className="rounded border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
-                  {adminRecError}
-                </div>
-              )}
-
-              {(() => {
-                const visibleRecs = adminRecordings.filter(
-                  (r) => adminRecFilterAll || r.scoreKey === scoreKey
-                );
-                if (visibleRecs.length === 0) {
-                  return (
-                    <div className="rounded border border-dashed border-[#D6D3CD] bg-white px-3 py-4 text-center text-xs text-[#475569]">
-                      {adminRecLoading
-                        ? 'Memuat rekaman dari database...'
-                        : 'Belum ada rekaman santri tersimpan di database untuk filter ini.'}
-                    </div>
-                  );
-                }
-                return (
-                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                    {visibleRecs.map((rec) => {
-                      const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
-                      const isSelected = gradingTarget?.studentId === rec.studentId;
-                      return (
-                        <div
-                          key={recUniqueKey}
-                          className={`rounded-md border p-3 bg-white flex flex-col gap-2 ${
-                            isSelected ? 'border-[#065F46] ring-1 ring-[#065F46]/30' : 'border-[#D6D3CD]'
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <div className="text-xs font-bold text-[#0F172A]">
-                                {rec.studentName}
-                                {rec.studentKelas ? (
-                                  <span className="font-normal text-[#475569]">
-                                    {' '}· {rec.studentKelas} {rec.studentGender}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <div className="text-[11px] text-[#475569]">
-                                {MODE_LABEL_MAP[rec.mode] ?? rec.mode} · {rec.bina} · {formatTimer(rec.durationSec)} · {rec.updatedAt}
-                              </div>
-                            </div>
-                            <span
-                              className={`px-2 py-0.5 rounded text-xs font-bold tabular-nums ${
-                                rec.score !== null
-                                  ? rec.score >= PASSING_SCORE
-                                    ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
-                                    : 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
-                                  : 'bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD]'
-                              }`}
-                            >
-                              {rec.score !== null ? `Nilai: ${rec.score}` : 'Belum Dinilai'}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <audio
-                              controls
-                              preload="none"
-                              src={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId)}
-                              className="h-9 max-w-[220px]"
-                            />
-                            <a
-                              href={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId, true)}
-                              download={rec.fileName}
-                              className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46]"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              Unduh
-                            </a>
-                            {rec.gradingPrompt && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  try {
-                                    await navigator.clipboard.writeText(rec.gradingPrompt);
-                                    setCopiedRecKey(recUniqueKey);
-                                    window.setTimeout(() => setCopiedRecKey(null), 2000);
-                                  } catch {
-                                    // ignore
-                                  }
-                                }}
-                                className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5]"
-                              >
-                                {copiedRecKey === recUniqueKey ? (
-                                  <>
-                                    <Check className="w-3.5 h-3.5" />
-                                    Prompt Tersalin
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-3.5 h-3.5" />
-                                    Salin Prompt Santri
-                                  </>
-                                )}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedBina(rec.bina as LisanBinaScope);
-                                setActiveMode(rec.mode);
-                                setGradingTarget({
-                                  studentId: rec.studentId,
-                                  studentName: rec.studentName,
-                                });
-                                setScoreInput(rec.score !== null ? String(rec.score) : '');
-                                setNoteInput(rec.note || '');
-                              }}
-                              className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532]"
-                            >
-                              {isSelected ? 'Sedang Dinilai' : 'Nilai Santri Ini'}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
-            </div>
-
-            <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#065F46]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#065F46]" />
-                    Paket Penilaian Gemini Web (Khusus Superadmin &amp; Admin Shorof) · {activeItemSummary}
-                  </div>
-                  <p className="text-[11px] text-[#065F46]/90 mt-0.5">
-                    1. Pilih rekaman santri dari database di atas · 2. Salin prompt kunci penilaian · 3. Upload
-                    audio &amp; paste prompt ke Gemini Web.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyPrompt}
-                    className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532] transition-colors"
-                  >
-                    {promptCopied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        Prompt Tersalin!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        Salin Prompt Penilaian
-                      </>
-                    )}
-                  </button>
-                  <a
-                    href="https://gemini.google.com/app"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-[#A7F3D0] bg-white text-[#065F46] text-xs font-bold hover:bg-[#FAF8F4] transition-colors"
-                  >
-                    <span>Buka Gemini Web</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setShowPromptPreview((v) => !v)}
-                    className="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-2 rounded border border-[#D6D3CD] bg-white text-[#475569] text-xs font-semibold hover:border-[#065F46] hover:text-[#065F46]"
-                  >
-                    {showPromptPreview ? 'Tutup' : 'Lihat'} Prompt
-                    {showPromptPreview ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {showPromptPreview && (
-                <pre className="whitespace-pre-wrap rounded-md border border-[#A7F3D0] bg-white p-3 text-xs text-[#0F172A] font-sans leading-relaxed max-h-60 overflow-y-auto">
-                  {geminiGradingPrompt}
-                </pre>
-              )}
-            </div>
-
-            {/* Input & Simpan Skor Hasil Penilaian Gemini Web */}
-            <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-[#0F172A]">
-                    Input Skor Hasil Penilaian (Admin) · {activeItemSummary}
-                  </span>
-                  {gradingTarget && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
-                      Target: {gradingTarget.studentName}
-                      <button
-                        type="button"
-                        onClick={() => setGradingTarget(null)}
-                        className="ml-1 text-[#065F46] hover:text-[#B91C1C]"
-                        title="Reset target santri"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  )}
-                </div>
-                {activeScoreEntry && !gradingTarget && (
-                  <span className="text-[11px] text-[#475569]">
-                    Tersimpan di server pukul {activeScoreEntry.updatedAt}
-                  </span>
-                )}
-              </div>
-              {scoreSyncError && (
-                <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B]">
-                  {scoreSyncError}
-                </div>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                <div className="sm:col-span-3">
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={scoreInput}
-                    onChange={(e) => setScoreInput(e.target.value)}
-                    placeholder="Skor (0–100)"
-                    aria-label="Skor Ujian Lisan (0 sampai 100)"
-                    className="w-full min-h-[40px] px-3 py-2 rounded border border-[#D6D3CD] bg-white text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
-                  />
-                </div>
-                <div className="sm:col-span-6">
-                  <input
-                    type="text"
-                    value={noteInput}
-                    onChange={(e) => setNoteInput(e.target.value)}
-                    placeholder="Catatan singkat dari Gemini Web / Admin (opsional)..."
-                    aria-label="Catatan hasil penilaian"
-                    className="w-full min-h-[40px] px-3 py-2 rounded border border-[#D6D3CD] bg-white text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
-                  />
-                </div>
-                <div className="sm:col-span-3 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveScore}
-                    disabled={
-                      scoreInput.trim() === '' ||
-                      Number(scoreInput) < 0 ||
-                      Number(scoreInput) > 100
-                    }
-                    className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white text-xs font-bold transition-colors"
-                  >
-                    {scoreSavedToast ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        Tersimpan
-                      </>
-                    ) : (
-                      <>
-                        <Save className="w-3.5 h-3.5" />
-                        Simpan Nilai
-                      </>
-                    )}
-                  </button>
-                  {activeScoreEntry && (
-                    <button
-                      type="button"
-                      onClick={handleClearModeScore}
-                      title="Hapus nilai mode ini"
-                      aria-label="Hapus nilai mode ini"
-                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </>
+          renderAdminGradingPanel()
         ) : (
           <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3 text-xs text-[#475569] leading-relaxed">
             Setelah selesai merekam suara, dengarkan hasil rekaman lalu konfirmasi{' '}
