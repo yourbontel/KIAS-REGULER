@@ -924,6 +924,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleToggleFlashcard = async () => {
+    if (recordingsRef.current[`${selectedBina}:flashcard`]?.uploadStatus === 'saved') {
+      return;
+    }
     if (fcRunning) {
       stopAllTimers();
       if (isRecordingRef.current) {
@@ -1289,6 +1292,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleStartSambung = async (startIdx = 0) => {
+    if (recordingsRef.current[`${selectedBina}:sambung`]?.uploadStatus === 'saved') {
+      return;
+    }
     stopAllTimers();
     if (isRecordingRef.current) {
       stopRecording();
@@ -1455,6 +1461,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleStartKoreksi = async (startIdx = 0) => {
+    if (recordingsRef.current[`${selectedBina}:gundul`]?.uploadStatus === 'saved') {
+      return;
+    }
     stopAllTimers();
     if (isRecordingRef.current) {
       stopRecording();
@@ -1505,6 +1514,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
   const scoreKey = `${selectedBina}:${activeMode}`;
+  const isActiveModeSubmitted = recordings[scoreKey]?.uploadStatus === 'saved';
   const activeScoreEntry = lisanScores[scoreKey];
   const activeRecording = recordings[scoreKey] ?? null;
 
@@ -1520,6 +1530,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     stopAllTimers();
     stopRecording();
     setRecError(null);
+    setShowExitConfirmModal(false);
+    if (isActiveModeSubmitted) {
+      setSessionSubmitted(true);
+      setPhase('session');
+      onSessionChange?.(true);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
     resampleSessionItems(selectedBina);
     setFcFinished(false);
     setFcIndex(0);
@@ -1527,7 +1547,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrPhase('idle');
     setKtPhase('idle');
     setSessionSubmitted(false);
-    setShowExitConfirmModal(false);
     setPhase('ready');
     onSessionChange?.(true);
     if (typeof window !== 'undefined') {
@@ -1536,6 +1555,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleConfirmReady = async () => {
+    if (isActiveModeSubmitted) {
+      setSessionSubmitted(true);
+      setShowExitConfirmModal(false);
+      setPhase('session');
+      return;
+    }
     setSessionSubmitted(false);
     setShowExitConfirmModal(false);
     setPhase('session');
@@ -1576,7 +1601,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleExitToLobby = () => {
-    if (phase !== 'session' || sessionSubmitted) {
+    if (phase !== 'session' || isActiveModeSubmitted || sessionSubmitted) {
       confirmExitToLobby();
       return;
     }
@@ -1584,14 +1609,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   useEffect(() => {
-    if (phase !== 'session' || sessionSubmitted) return;
+    if (phase !== 'session' || isActiveModeSubmitted || sessionSubmitted) return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [phase, sessionSubmitted]);
+  }, [phase, isActiveModeSubmitted, sessionSubmitted]);
 
   // Sync score input fields when switching bina or mode
   useEffect(() => {
@@ -1636,11 +1661,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleRetryRecording = () => {
+    if (isActiveModeSubmitted) return;
     stopAllTimers();
     stopRecording();
     setRecordings((prev) => {
       const curr = prev[scoreKey];
-      if (!curr) return prev;
+      if (!curr || curr.uploadStatus === 'saved') return prev;
       if (curr.isBlobUrl) URL.revokeObjectURL(curr.url);
       const next = { ...prev };
       delete next[scoreKey];
@@ -1648,6 +1674,27 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     });
     handleStartSession();
   };
+
+  const renderSubmittedLockStage = () => (
+    <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-6 text-center space-y-3">
+      <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white border border-[#A7F3D0] text-[#065F46]">
+        <Lock className="w-6 h-6" />
+      </div>
+      <div className="space-y-1">
+        <div className="text-sm sm:text-base font-bold text-[#065F46]">
+          Jawaban Ujian Lisan Sudah Dikirim
+        </div>
+        <p className="text-xs sm:text-sm text-[#047857] max-w-md mx-auto leading-relaxed">
+          Rekaman audio untuk paket{' '}
+          <strong>
+            {MODE_META[activeMode].label} · {BINA_SCOPE_META[selectedBina].title}
+          </strong>{' '}
+          sudah tersimpan di database untuk dinilai pengajar dan{' '}
+          <strong>tidak dapat diulang kembali</strong>.
+        </p>
+      </div>
+    </div>
+  );
 
   const renderModeRecorder = () => {
     const step1Done = Boolean(activeRecording) && !isRecording;
@@ -1812,7 +1859,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     Simpan Ulang
                   </button>
                 )}
-                {!isPendingConfirm && (
+                {!isPendingConfirm && (!isSavedInDb || canGradeLisan) && (
                   <button
                     type="button"
                     onClick={() => handleDeleteRecording(scoreKey)}
@@ -2352,15 +2399,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                             ? 'Belum Dikonfirmasi'
                             : 'Tersimpan di Database'}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteRecording(key)}
-                          title={`Hapus rekaman ${MODE_META[modeId].label}`}
-                          aria-label={`Hapus rekaman ${MODE_META[modeId].label}`}
-                          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-slate-600 hover:text-rose-600 hover:border-rose-300 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {(rec.uploadStatus !== 'saved' || canGradeLisan) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRecording(key)}
+                            title={`Hapus rekaman ${MODE_META[modeId].label}`}
+                            aria-label={`Hapus rekaman ${MODE_META[modeId].label}`}
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-slate-600 hover:text-rose-600 hover:border-rose-300 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2393,10 +2442,23 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={handleStartSession}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] text-white px-5 py-2.5 text-sm font-bold transition-colors shrink-0"
+              className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded px-5 py-2.5 text-sm font-bold transition-colors shrink-0 ${
+                isActiveModeSubmitted
+                  ? 'bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0]'
+                  : 'bg-[#065F46] hover:bg-[#004532] text-white'
+              }`}
             >
-              <Play className="w-4 h-4 fill-current" />
-              Mulai Ujian Lisan Bab 1
+              {isActiveModeSubmitted ? (
+                <>
+                  <Lock className="w-4 h-4" />
+                  Jawaban Sudah Dikirim · Lihat Rekaman
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4 fill-current" />
+                  Mulai Ujian Lisan Bab 1
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -2690,6 +2752,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
           <div className="p-5 sm:p-6 space-y-5">
             {/* Active Card Stage */}
+            {isActiveModeSubmitted ? (
+              renderSubmittedLockStage()
+            ) : (
             <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-6 text-center space-y-4">
               {fcFinished ? (
                 <div className="space-y-4">
@@ -2795,6 +2860,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </>
               )}
             </div>
+            )}
 
             {renderModeRecorder()}
           </div>
@@ -2820,6 +2886,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
 
           <div className="p-5 sm:p-6 space-y-5">
+            {isActiveModeSubmitted ? (
+              renderSubmittedLockStage()
+            ) : (
+            <>
             <div className="flex flex-wrap gap-2">
               {filteredSambungItems.map((item, idx) => (
                 <button
@@ -2924,6 +2994,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
               </div>
             </div>
+            </>
+            )}
 
             {renderModeRecorder()}
           </div>
@@ -2949,6 +3021,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
 
           <div className="p-5 sm:p-6 space-y-5">
+            {isActiveModeSubmitted ? (
+              renderSubmittedLockStage()
+            ) : (
+            <>
             {filteredKoreksiItems.length > 1 && (
               <div className="flex flex-wrap gap-2">
                 {filteredKoreksiItems.map((item, idx) => (
@@ -3055,6 +3131,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
               </div>
             </div>
+            </>
+            )}
 
             {renderModeRecorder()}
           </div>
