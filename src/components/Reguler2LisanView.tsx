@@ -1720,109 +1720,315 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           .filter((l) => /^\d+\.\s+/.test(l))
       : [];
 
+    // Parse exact submitted lines into clean BiDi-isolated structured cards
+    const parsedFlashcard =
+      modeId === 'flashcard' && promptLines.length > 0
+        ? promptLines
+            .map((line) => {
+              const m = line.match(
+                /^(\d+)\.\s*Fi'il Madhi:\s*(.+?)\s*→\s*Target:\s*(.+?)\s*\|\s*Kunci:\s*(.+)$/
+              );
+              if (!m) return null;
+              return { num: m[1], promptAr: m[2].trim(), target: m[3].trim(), answerAr: m[4].trim() };
+            })
+            .filter(Boolean) as { num: string; promptAr: string; target: string; answerAr: string }[]
+        : [];
+
+    const parsedSambung =
+      modeId === 'sambung' && promptLines.length > 0
+        ? promptLines
+            .map((line) => {
+              const m = line.match(
+                /^(\d+)\.\s*(.+?)\s*\|\s*Bacaan Awal[^:]*:\s*(.+?)\s*→\s*Target Sambungan[^:]*:\s*(.+)$/
+              );
+              if (!m) return null;
+              return {
+                num: m[1],
+                title: m[2].trim(),
+                promptItems: m[3].split(/\s+-\s+/).map((s) => s.trim()).filter(Boolean),
+                expectedReply: m[4].split(/\s+-\s+/).map((s) => s.trim()).filter(Boolean),
+              };
+            })
+            .filter(Boolean) as {
+            num: string;
+            title: string;
+            promptItems: string[];
+            expectedReply: string[];
+          }[]
+        : [];
+
+    const parsedKoreksi =
+      modeId === 'gundul' && promptLines.length > 0
+        ? promptLines
+            .map((line) => {
+              const m = line.match(
+                /^(\d+)\.\s*(.+?)\s*\|\s*Audio:\s*(.+?)\s*\|\s*Benar:\s*(.+?)\s*\|\s*Koreksi:\s*(.+)$/
+              );
+              if (!m) return null;
+              const errs = m[5]
+                .split(';')
+                .map((part) => {
+                  const em = part
+                    .trim()
+                    .match(/^(.+?):\s*Salah\s*"(.+?)"\s*→\s*Benar\s*"(.+?)"$/);
+                  if (!em) return null;
+                  return {
+                    shighatLabel: em[1].trim(),
+                    wrongWord: em[2].trim(),
+                    correctWord: em[3].trim(),
+                  };
+                })
+                .filter(Boolean) as {
+                shighatLabel: string;
+                wrongWord: string;
+                correctWord: string;
+              }[];
+              return {
+                num: m[1],
+                label: m[2].trim(),
+                spokenSentence: m[3].trim(),
+                correctSentence: m[4].trim(),
+                errors: errs,
+              };
+            })
+            .filter(Boolean) as {
+            num: string;
+            label: string;
+            spokenSentence: string;
+            correctSentence: string;
+            errors: { shighatLabel: string; wrongWord: string; correctWord: string }[];
+          }[]
+        : [];
+
+    const flashcardRows =
+      parsedFlashcard.length > 0
+        ? parsedFlashcard
+        : fcDeck.map((c, i) => ({
+            num: String(i + 1),
+            promptAr: c.promptAr,
+            target: `${c.shighatLabelId} (${c.shighatLabelAr})`,
+            answerAr: c.answerAr,
+          }));
+
+    const sambungRows =
+      parsedSambung.length > 0
+        ? parsedSambung
+        : filteredSambungItems.map((item, i) => ({
+            num: String(i + 1),
+            title: item.title,
+            promptItems: item.promptItems,
+            expectedReply: item.expectedReply,
+          }));
+
+    const koreksiRows =
+      parsedKoreksi.length > 0
+        ? parsedKoreksi
+        : filteredKoreksiItems.map((item, i) => ({
+            num: String(i + 1),
+            label: item.label,
+            spokenSentence: item.spokenSentence,
+            correctSentence: item.correctSentence,
+            errors: item.errors,
+          }));
+
     return (
-      <div className="rounded-md border border-[#D6D3CD] bg-white p-4 text-left space-y-3">
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5E2DC]">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#065F46]">
-            <BookOpen className="w-3.5 h-3.5" />
+      <div className="rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden text-left">
+        <div className="px-4 py-3 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[#065F46]">
+            <BookOpen className="w-4 h-4 shrink-0" />
             <span>
               Kunci Jawaban · {MODE_META[modeId].label} ({BINA_SCOPE_META[selectedBina].title})
             </span>
           </div>
-          <span className="text-[11px] font-semibold text-[#475569]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#D6D3CD] text-[11px] font-semibold text-[#475569]">
+            <Check className="w-3 h-3 text-[#065F46]" />
             Terbuka setelah submit
           </span>
         </div>
 
-        {promptLines.length > 0 ? (
-          <div className="space-y-2">
-            {promptLines.map((line, i) => (
-              <div
-                key={i}
-                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] leading-relaxed whitespace-pre-wrap"
-              >
-                {line}
-              </div>
-            ))}
-          </div>
-        ) : modeId === 'flashcard' ? (
-          <div className="space-y-2">
-            {fcDeck.map((c, i) => (
-              <div
-                key={c.id}
-                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] flex flex-wrap items-center justify-between gap-2"
-              >
-                <span>
-                  <strong>{i + 1}.</strong>{' '}
-                  <span dir="rtl" lang="ar" className="font-arabic text-sm font-bold">
-                    {c.promptAr}
-                  </span>{' '}
-                  → {c.shighatLabelId} ({c.shighatLabelAr})
-                </span>
-                <span
-                  dir="rtl"
-                  lang="ar"
-                  className="font-arabic text-base font-bold text-[#065F46]"
+        <div className="p-3.5 sm:p-4 space-y-3">
+          {modeId === 'flashcard' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {flashcardRows.map((row) => (
+                <div
+                  key={row.num}
+                  className="rounded-md border border-[#D6D3CD] bg-white p-3.5 flex items-center justify-between gap-3"
                 >
-                  {c.answerAr}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : modeId === 'sambung' ? (
-          <div className="space-y-2">
-            {filteredSambungItems.map((item, i) => (
-              <div
-                key={item.id}
-                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] space-y-1"
-              >
-                <div className="font-bold">
-                  {i + 1}. {item.title}
-                </div>
-                <div className="text-[#475569]">
-                  Bacaan awal:{' '}
-                  <span dir="rtl" lang="ar" className="font-arabic text-sm text-[#0F172A]">
-                    {item.promptItems.join(' — ')}
-                  </span>
-                </div>
-                <div className="text-[#065F46] font-semibold">
-                  Kunci sambungan:{' '}
-                  <span dir="rtl" lang="ar" className="font-arabic text-sm font-bold">
-                    {item.expectedReply.join(' — ')}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {filteredKoreksiItems.map((item, i) => (
-              <div
-                key={item.id}
-                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] space-y-1"
-              >
-                <div className="font-bold">
-                  {i + 1}. {item.label}
-                </div>
-                <div dir="rtl" lang="ar" className="font-arabic text-sm text-[#475569]">
-                  {item.spokenSentence}
-                </div>
-                <div dir="rtl" lang="ar" className="font-arabic text-sm font-bold text-[#065F46]">
-                  {item.correctSentence}
-                </div>
-                <div className="text-[11px] text-[#334155]">
-                  {item.errors.map((err, ei) => (
-                    <span key={ei} className="inline-block mr-3">
-                      {err.shighatLabel}:{' '}
-                      <span className="line-through text-[#B91C1C]">{err.wrongWord}</span> →{' '}
-                      <strong className="text-[#065F46]">{err.correctWord}</strong>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#F4F0EA] border border-[#D6D3CD] text-xs font-bold text-[#0F172A] shrink-0 mt-0.5 tabular-nums">
+                      {row.num}
                     </span>
-                  ))}
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[11px] font-semibold text-[#64748B]">Fi&apos;il Madhi:</span>
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="font-arabic text-lg font-bold text-[#0F172A] leading-none"
+                        >
+                          {row.promptAr}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[#475569]">{row.target}</div>
+                    </div>
+                  </div>
+                  <div className="shrink-0 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 text-right">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                      Kunci
+                    </div>
+                    <div
+                      dir="rtl"
+                      lang="ar"
+                      className="font-arabic text-xl font-bold text-[#065F46] leading-snug"
+                    >
+                      {row.answerAr}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+
+          {modeId === 'sambung' && (
+            <div className="space-y-3">
+              {sambungRows.map((row) => (
+                <div
+                  key={row.num}
+                  className="rounded-md border border-[#D6D3CD] bg-white overflow-hidden"
+                >
+                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E5E2DC] flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-bold shrink-0 tabular-nums">
+                      {row.num}
+                    </span>
+                    <span className="text-xs font-bold text-[#0F172A]">{row.title}</span>
+                  </div>
+                  <div className="p-3.5 space-y-2.5">
+                    <div className="rounded bg-[#FAF8F4] border border-[#E5E2DC] px-3 py-2 space-y-1">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                        Bacaan Awal Audio ({row.promptItems.length} shighat)
+                      </div>
+                      <div
+                        dir="rtl"
+                        lang="ar"
+                        className="font-arabic text-lg text-[#0F172A] leading-[2] text-right flex flex-wrap gap-1.5"
+                      >
+                        {row.promptItems.map((w, wi) => (
+                          <span
+                            key={wi}
+                            className="inline-block px-2 py-0.5 rounded bg-white border border-[#D6D3CD]"
+                          >
+                            {w}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded bg-[#ECFDF5]/80 border border-[#A7F3D0] px-3 py-2 space-y-1">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#065F46]">
+                        Kunci Sambungan ({row.expectedReply.length} shighat)
+                      </div>
+                      <div
+                        dir="rtl"
+                        lang="ar"
+                        className="font-arabic text-lg font-bold text-[#065F46] leading-[2] text-right flex flex-wrap gap-1.5"
+                      >
+                        {row.expectedReply.map((w, wi) => (
+                          <span
+                            key={wi}
+                            className="inline-block px-2 py-0.5 rounded bg-white border border-[#A7F3D0]"
+                          >
+                            {w}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {modeId === 'gundul' && (
+            <div className="space-y-3">
+              {koreksiRows.map((row) => (
+                <div
+                  key={row.num}
+                  className="rounded-md border border-[#D6D3CD] bg-white overflow-hidden"
+                >
+                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E5E2DC] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-bold shrink-0 tabular-nums">
+                        {row.num}
+                      </span>
+                      <span className="text-xs font-bold text-[#0F172A] truncate">{row.label}</span>
+                    </div>
+                    {row.errors.length > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[10px] font-bold text-[#B45309] shrink-0">
+                        {row.errors.length} Koreksi
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="p-3.5 space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      <div className="rounded-md bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 space-y-1">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#B45309]">
+                          Audio Soal (Terdapat Kesalahan)
+                        </div>
+                        <div
+                          dir="rtl"
+                          lang="ar"
+                          className="font-arabic text-lg sm:text-xl text-[#0F172A] leading-[2.1] text-right"
+                        >
+                          {row.spokenSentence}
+                        </div>
+                      </div>
+                      <div className="rounded-md bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 space-y-1">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#065F46]">
+                          Kalimat Benar (Kunci)
+                        </div>
+                        <div
+                          dir="rtl"
+                          lang="ar"
+                          className="font-arabic text-lg sm:text-xl font-bold text-[#065F46] leading-[2.1] text-right"
+                        >
+                          {row.correctSentence}
+                        </div>
+                      </div>
+                    </div>
+
+                    {row.errors.length > 0 && (
+                      <div className="pt-2 border-t border-[#E5E2DC] flex flex-wrap gap-2">
+                        {row.errors.map((err, ei) => (
+                          <div
+                            key={ei}
+                            className="inline-flex items-center gap-2 rounded-md border border-[#E5E2DC] bg-[#FAF8F4] px-2.5 py-1.5 text-xs"
+                          >
+                            <span className="font-semibold text-[#475569]">{err.shighatLabel}:</span>
+                            <span
+                              dir="rtl"
+                              lang="ar"
+                              className="font-arabic text-base text-[#B91C1C] line-through bg-[#FEF2F2] border border-[#FECACA] px-1.5 py-0.5 rounded"
+                            >
+                              {err.wrongWord}
+                            </span>
+                            <span className="text-[#64748B] font-bold">→</span>
+                            <span
+                              dir="rtl"
+                              lang="ar"
+                              className="font-arabic text-base font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 rounded"
+                            >
+                              {err.correctWord}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     );
   };
