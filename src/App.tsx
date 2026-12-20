@@ -1212,12 +1212,10 @@ export default function App() {
   const isShorof = selectedSubject === 'shorof';
   const canAccessReguler2Lisan =
     isSuperadmin && (adminScope === 'all' || adminScope === 'shorof');
-  const isDemoReguler2Student =
+  const isReguler2Student =
     session?.role === 'student' &&
-    (session.studentId === 'demo-02' ||
-      (Boolean(loggedInStudent?.id.startsWith('demo-')) &&
-        loggedInStudent?.kelas === 'Reguler 2'));
-  const canAccessReguler2Features = canAccessReguler2Lisan || isDemoReguler2Student;
+    (session.studentId === 'demo-02' || loggedInStudent?.kelas === 'Reguler 2');
+  const canAccessReguler2Features = canAccessReguler2Lisan || isReguler2Student;
 
   const navItems: { id: ActiveSection; label: string; mobileLabel: string }[] = isShorof
     ? isSuperadmin

@@ -336,9 +336,15 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                 <span className="text-[#475569]">· {activeStudent.kota}</span>
               )}
             </div>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[11px] font-bold">
-              Pratinjau Admin &amp; Demo Reguler 2
-            </span>
+            {!lockedStudent || activeStudent?.id.startsWith('demo-') ? (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[11px] font-bold">
+                Pratinjau Admin &amp; Demo Reguler 2
+              </span>
+            ) : (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] text-[11px] font-bold">
+                Ujian Resmi Reguler 2
+              </span>
+            )}
           </div>
 
           {!lockedStudent && (
@@ -403,7 +409,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
               </h2>
               <p className="text-xs text-slate-500 mt-1">
                 {activeClass === 'Reguler 2' && canAccessReguler2Exam
-                  ? `Ujian Utama Shorof Reguler 2 (Tashrif Istilahi Hal. 12–13 · 4 Format Interaktif, KKM ${PASSING_SCORE}). Khusus Superadmin & Admin Shorof.`
+                  ? `Ujian Utama Shorof Reguler 2 (Tashrif Istilahi Hal. 12–13 · 4 Format Interaktif, KKM ${PASSING_SCORE}).`
                   : `Pilih salah satu Bab di bawah ini untuk mengerjakan ujian (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi, KKM ${PASSING_SCORE}).`}
               </p>
             </div>

@@ -2982,10 +2982,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <span className="text-xs font-bold uppercase tracking-wider text-[#065F46]">
                   Evaluasi Pelafalan &amp; Hafalan
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 text-[11px] font-bold text-[#B45309]">
-                  <Lock className="w-3 h-3" />
-                  Pratinjau Admin &amp; Demo
-                </span>
+                {canGradeLisan ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 text-[11px] font-bold text-[#B45309]">
+                    <Lock className="w-3 h-3" />
+                    Mode Admin
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 text-[11px] font-bold text-[#065F46]">
+                    Ujian Resmi Reguler 2
+                  </span>
+                )}
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
                 Ujian Lisan Bab 1
