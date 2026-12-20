@@ -1482,11 +1482,11 @@ export default function App() {
             ) : null}
           </div>
 
-          {/* Zone 2: Inline Navigation (Students only; Superadmin gets dedicated Tier-2 strip below) */}
+          {/* Zone 2: Inline Navigation (Students on lg+ desktop; phones & tablets use dedicated strip below) */}
           {!isSuperadmin && (
             <nav
               aria-label="Navigasi utama"
-              className="hidden md:flex items-center gap-6 text-sm font-medium text-[#475569]"
+              className="hidden lg:flex items-center gap-5 text-sm font-medium text-[#475569] min-w-0"
             >
               {navItems.map((item) => (
                 <button
@@ -1509,7 +1509,7 @@ export default function App() {
           {/* Zone 3: User badge, password, and logout */}
           <div className="flex items-center gap-2 shrink-0">
             <div
-              className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold max-w-[200px] border ${
+              className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold max-w-[160px] xl:max-w-[200px] border ${
                 isSuperadmin
                   ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
                   : 'bg-[#F4F0EA] border-[#D6D3CD] text-[#0F172A]'
@@ -1581,11 +1581,11 @@ export default function App() {
         )}
       </header>
 
-      {/* Mobile Navigation Strip (Students only — Superadmin uses Tier-2 strip above) */}
+      {/* Mobile & Tablet Navigation Strip (Students < lg — prevents header overflow on tablets) */}
       {!isSuperadmin && (
         <nav
           aria-label="Navigasi mobile"
-          className="md:hidden bg-white border-b border-[#D6D3CD] px-4 py-2 flex items-center gap-2 overflow-x-auto"
+          className="lg:hidden bg-white border-b border-[#D6D3CD] px-4 py-2 flex items-center gap-2 overflow-x-auto"
         >
           {canSwitchSubject && (
             <button
