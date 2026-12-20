@@ -807,8 +807,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     [
                       { id: 'mcq', title: 'Pilihan Ganda', count: formatCounts.mcq },
                       { id: 'assemble', title: 'Rakit Kata', count: formatCounts.assemble },
-                      { id: 'matching', title: "Matching Bina'", count: formatCounts.matching },
-                      { id: 'tap_word', title: 'Tap-the-Word', count: formatCounts.tap_word },
+                      { id: 'matching', title: "Cocokkan Bina'", count: formatCounts.matching },
+                      { id: 'tap_word', title: 'Ketuk Kata', count: formatCounts.tap_word },
                     ] as const
                   ).map((item) => {
                     const active = formatFilter === item.id;

@@ -22,14 +22,14 @@ export const REGULER2_EXAM_FORMAT_META: Record<
       'Susun potongan huruf berharakat menjadi bentuk shighat Istilahi yang tepat.',
   },
   matching: {
-    label: "Matching Bina'",
-    shortLabel: 'Matching',
+    label: "Cocokkan Bina'",
+    shortLabel: 'Cocokkan',
     description:
       "Pasangkan bentuk kata dengan nama shighat, mashdar, wazan, atau bina'-nya.",
   },
   tap_word: {
-    label: 'Tap-the-Word',
-    shortLabel: 'Tap-the-Word',
+    label: 'Ketuk Kata',
+    shortLabel: 'Ketuk Kata',
     description:
       'Ketuk langsung kata yang sesuai shighat target di dalam kalimat Arab.',
   },
