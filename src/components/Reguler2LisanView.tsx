@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Database,
   Download,
   ExternalLink,
   Eye,
@@ -15,6 +16,7 @@ import {
   Lock,
   Mic,
   Play,
+  RefreshCw,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -42,9 +44,14 @@ import {
 } from '../data/reguler2LisanData';
 import {
   clearLegacyLocalReguler2Scores,
+  deleteReguler2LisanRecordingFromServer,
   deleteReguler2LisanScoreFromServer,
+  fetchAdminLisanRecordings,
   fetchReguler2ScoresFromServer,
+  getLisanRecordingAudioUrl,
+  saveReguler2LisanRecordingToServer,
   saveReguler2LisanScoreToServer,
+  type AdminLisanRecordingItem,
   type LisanMode,
   type LisanScoreEntry,
   type LisanScoreMap,
@@ -54,11 +61,16 @@ type LisanBinaScope = Reguler2BinaId | 'all';
 
 interface RecordedAudioItem {
   url: string;
+  isBlobUrl?: boolean;
+  blob?: Blob;
+  mimeType?: string;
   ext: string;
   durationSec: number;
   fileName: string;
   label: string;
   recordedAt: string;
+  uploadStatus?: 'uploading' | 'saved' | 'error';
+  uploadError?: string;
 }
 
 const MODE_LABEL_MAP: Record<LisanMode, string> = {
@@ -81,7 +93,7 @@ const MODE_META: Record<
     label: 'Sambung Suara',
     countLabel: '5 Soal',
     description:
-      '5 soal lisan: dengarkan 4 shighat awal Halaman 12, lalu setelah bunyi BEEP sambung 5 shighat Halaman 13.',
+      '5 soal lisan: dengarkan bacaan awal dari suara AI (berhenti bervariasi), lalu setelah bunyi BEEP sambung sisa shighat sampai selesai.',
   },
   gundul: {
     label: 'Koreksi Tashrif',
@@ -144,6 +156,19 @@ function formatTimer(sec: number): string {
   return `${m}:${s}`;
 }
 
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca data audio rekaman.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 interface Reguler2LisanViewProps {
   canGradeLisan?: boolean;
   embedded?: boolean;
@@ -195,6 +220,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [noteInput, setNoteInput] = useState<string>('');
   const [scoreSavedToast, setScoreSavedToast] = useState(false);
   const [scoreSyncError, setScoreSyncError] = useState<string | null>(null);
+  const [adminRecordings, setAdminRecordings] = useState<AdminLisanRecordingItem[]>([]);
+  const [adminRecLoading, setAdminRecLoading] = useState(false);
+  const [adminRecError, setAdminRecError] = useState<string | null>(null);
+  const [adminRecFilterAll, setAdminRecFilterAll] = useState(false);
+  const [gradingTarget, setGradingTarget] = useState<{
+    studentId: string;
+    studentName: string;
+  } | null>(null);
+  const [copiedRecKey, setCopiedRecKey] = useState<string | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const promptAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -217,8 +251,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const prewarmedStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingsRef = useRef<Record<string, RecordedAudioItem>>({});
+  const geminiGradingPromptRef = useRef<string>('');
   const recordingTargetRef = useRef<{
     key: string;
+    bina: LisanBinaScope;
+    mode: LisanMode;
     fileBase: string;
     label: string;
   } | null>(null);
@@ -441,6 +478,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     recordingsRef.current = recordings;
   }, [recordings]);
 
+  const loadAdminRecordings = async () => {
+    if (!canGradeLisan) return;
+    setAdminRecLoading(true);
+    setAdminRecError(null);
+    try {
+      const list = await fetchAdminLisanRecordings();
+      setAdminRecordings(list);
+    } catch (err) {
+      setAdminRecError(
+        err instanceof Error ? err.message : 'Gagal memuat daftar rekaman santri.'
+      );
+    } finally {
+      setAdminRecLoading(false);
+    }
+  };
+
   useEffect(() => {
     clearLegacyLocalReguler2Scores();
     let cancelled = false;
@@ -449,6 +502,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         const data = await fetchReguler2ScoresFromServer();
         if (!cancelled) {
           setLisanScores(data.lisanScores || {});
+          if (data.lisanRecordings) {
+            const hydrated: Record<string, RecordedAudioItem> = {};
+            for (const [k, meta] of Object.entries(data.lisanRecordings)) {
+              hydrated[k] = {
+                url: getLisanRecordingAudioUrl(k),
+                isBlobUrl: false,
+                ext: meta.ext,
+                durationSec: meta.durationSec,
+                fileName: meta.fileName,
+                label: meta.itemLabel || k,
+                recordedAt: meta.updatedAt,
+                uploadStatus: 'saved',
+              };
+            }
+            setRecordings((prev) => ({ ...hydrated, ...prev }));
+          }
           setScoreSyncError(null);
         }
       } catch {
@@ -456,10 +525,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
     };
     void syncFromServer();
+    if (canGradeLisan) {
+      void loadAdminRecordings();
+    }
     return () => {
       cancelled = true;
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canGradeLisan]);
 
   useEffect(() => {
     return () => {
@@ -470,21 +543,93 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         audioCtxRef.current = null;
       }
       Object.values(recordingsRef.current).forEach((item) => {
-        URL.revokeObjectURL(item.url);
+        if (item.isBlobUrl) URL.revokeObjectURL(item.url);
       });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const uploadRecordingToDatabase = async (params: {
+    key: string;
+    bina: LisanBinaScope;
+    mode: LisanMode;
+    blob: Blob;
+    mimeType: string;
+    ext: string;
+    durationSec: number;
+    fileName: string;
+    label: string;
+  }) => {
+    setRecordings((prev) => {
+      const curr = prev[params.key];
+      if (!curr) return prev;
+      return {
+        ...prev,
+        [params.key]: { ...curr, uploadStatus: 'uploading', uploadError: undefined },
+      };
+    });
+    try {
+      const audioBase64 = await blobToBase64(params.blob);
+      const res = await saveReguler2LisanRecordingToServer({
+        bina: params.bina,
+        mode: params.mode,
+        audioBase64,
+        mimeType: params.mimeType,
+        ext: params.ext,
+        durationSec: params.durationSec,
+        fileName: params.fileName,
+        itemLabel: params.label,
+        gradingPrompt: geminiGradingPromptRef.current,
+      });
+      setRecordings((prev) => {
+        const curr = prev[params.key];
+        if (!curr) return prev;
+        return {
+          ...prev,
+          [params.key]: {
+            ...curr,
+            recordedAt: res.recording.updatedAt,
+            uploadStatus: 'saved',
+            uploadError: undefined,
+          },
+        };
+      });
+      if (canGradeLisan) {
+        void loadAdminRecordings();
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Gagal menyimpan rekaman ke database.';
+      setRecordings((prev) => {
+        const curr = prev[params.key];
+        if (!curr) return prev;
+        return {
+          ...prev,
+          [params.key]: { ...curr, uploadStatus: 'error', uploadError: msg },
+        };
+      });
+    }
+  };
+
   const handleDeleteRecording = (key: string) => {
     setRecordings((prev) => {
       const existing = prev[key];
       if (!existing) return prev;
-      URL.revokeObjectURL(existing.url);
+      if (existing.isBlobUrl) URL.revokeObjectURL(existing.url);
       const next = { ...prev };
       delete next[key];
       return next;
     });
+    const [binaPart, modePart] = key.split(':');
+    if (
+      binaPart &&
+      (modePart === 'flashcard' || modePart === 'sambung' || modePart === 'gundul')
+    ) {
+      void deleteReguler2LisanRecordingFromServer({
+        bina: binaPart as LisanBinaScope,
+        mode: modePart,
+      }).catch(() => {});
+    }
   };
 
   const prepareAutoMicStream = async (): Promise<boolean> => {
@@ -542,13 +687,20 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       audioChunksRef.current = [];
       recordingTargetRef.current = {
         key: targetKey,
+        bina: selectedBina,
+        mode: activeMode,
         fileBase,
         label: targetLabel,
       };
       recSecondsRef.current = 0;
       setRecSeconds(0);
 
-      const recorder = new MediaRecorder(stream);
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 });
+      } catch {
+        recorder = new MediaRecorder(stream);
+      }
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (ev) => {
@@ -564,26 +716,43 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         const blob = new Blob(audioChunksRef.current, { type: mime });
         const url = URL.createObjectURL(blob);
         const durationSec = Math.max(1, recSecondsRef.current);
+        const fileName = `${meta.fileBase}.${ext}`;
         const recordedAt = new Date().toLocaleTimeString('id-ID', {
           hour: '2-digit',
           minute: '2-digit',
         });
 
         setRecordings((prev) => {
-          if (prev[meta.key]) {
+          if (prev[meta.key]?.isBlobUrl) {
             URL.revokeObjectURL(prev[meta.key].url);
           }
           return {
             ...prev,
             [meta.key]: {
               url,
+              isBlobUrl: true,
+              blob,
+              mimeType: mime,
               ext,
               durationSec,
-              fileName: `${meta.fileBase}.${ext}`,
+              fileName,
               label: meta.label,
               recordedAt,
+              uploadStatus: 'uploading',
             },
           };
+        });
+
+        void uploadRecordingToDatabase({
+          key: meta.key,
+          bina: meta.bina,
+          mode: meta.mode,
+          blob,
+          mimeType: mime,
+          ext,
+          durationSec,
+          fileName,
+          label: meta.label,
         });
       };
 
@@ -1425,11 +1594,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   : 'bg-white border-[#D6D3CD] text-[#475569]'
               }`}
             >
-              2. Cek &amp; Unduh Audio
+              {activeRecording?.uploadStatus === 'saved' ? <Check className="w-3 h-3" /> : null}
+              2. Tersimpan Otomatis di Database
             </span>
             <span className="text-[#475569]" aria-hidden="true">→</span>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded border bg-white border-[#D6D3CD] text-[#475569]">
-              3. Kirim ke Admin
+              3. Dinilai Pengajar
             </span>
           </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
@@ -1475,22 +1645,47 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     Jeda · AI Berbicara
                   </span>
                 )}
-                {activeRecording && !isRecording && (
-                  <span className="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
-                    Tersimpan Otomatis · {activeRecording.recordedAt}
+                {activeRecording && !isRecording && activeRecording.uploadStatus === 'uploading' && (
+                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
+                    Menyimpan ke Database...
                   </span>
                 )}
+                {activeRecording && !isRecording && activeRecording.uploadStatus === 'error' && (
+                  <span className="px-2 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold">
+                    Gagal Simpan ke Database
+                  </span>
+                )}
+                {activeRecording &&
+                  !isRecording &&
+                  activeRecording.uploadStatus !== 'uploading' &&
+                  activeRecording.uploadStatus !== 'error' && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
+                      <Database className="w-3 h-3" />
+                      Tersimpan di Database · {activeRecording.recordedAt}
+                    </span>
+                  )}
               </div>
-              <p className={`text-xs mt-0.5 ${recError ? 'text-[#B91C1C] font-medium' : 'text-[#475569]'}`}>
+              <p
+                className={`text-xs mt-0.5 ${
+                  recError || activeRecording?.uploadStatus === 'error'
+                    ? 'text-[#B91C1C] font-medium'
+                    : 'text-[#475569]'
+                }`}
+              >
                 {recError
                   ? recError
                   : isRecording && isRecordingPaused
                     ? 'Rekaman dijeda sejenak saat suara AI membacakan soal berikutnya...'
                     : isRecording
-                      ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]} secara otomatis — akan berhenti & tersimpan sendiri saat sesi selesai.`
-                      : activeRecording
-                        ? `Audio lengkap ${MODE_LABEL_MAP[activeMode]} siap diputar atau diunduh untuk dikirim ke pengajar.`
-                        : `Rekaman dimulai & berhenti otomatis mengikuti suara AI (${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}).`}
+                      ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]} secara otomatis — akan berhenti & tersimpan ke database saat sesi selesai.`
+                      : activeRecording?.uploadStatus === 'uploading'
+                        ? 'Sedang menyimpan rekaman suara ke database secara otomatis...'
+                        : activeRecording?.uploadStatus === 'error'
+                          ? activeRecording.uploadError ||
+                            'Gagal menyimpan rekaman ke database. Tekan Simpan Ulang.'
+                          : activeRecording
+                            ? `Rekaman ${MODE_LABEL_MAP[activeMode]} sudah tersimpan otomatis di database. Santri tidak perlu mengirim file ke pengajar.`
+                            : `Rekaman dimulai, berhenti, & tersimpan otomatis ke database mengikuti suara AI (${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}).`}
               </p>
             </div>
           </div>
@@ -1508,15 +1703,29 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             )}
             {activeRecording && !isRecording && (
               <>
-                <audio controls src={activeRecording.url} className="h-10 max-w-[210px]" />
-                <a
-                  href={activeRecording.url}
-                  download={activeRecording.fileName}
-                  className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532] transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Unduh Audio
-                </a>
+                <audio controls src={activeRecording.url} className="h-10 max-w-[220px]" />
+                {activeRecording.uploadStatus === 'error' && activeRecording.blob && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void uploadRecordingToDatabase({
+                        key: scoreKey,
+                        bina: selectedBina,
+                        mode: activeMode,
+                        blob: activeRecording.blob!,
+                        mimeType: activeRecording.mimeType || 'audio/webm',
+                        ext: activeRecording.ext,
+                        durationSec: activeRecording.durationSec,
+                        fileName: activeRecording.fileName,
+                        label: activeRecording.label,
+                      })
+                    }
+                    className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] transition-colors"
+                  >
+                    <Database className="w-3.5 h-3.5" />
+                    Simpan Ulang
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleDeleteRecording(scoreKey)}
@@ -1593,6 +1802,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     return [...header, ...body, ...footer].join('\n');
   }, [activeMode, activeItemSummary, fcDeck, activeCrItem, activeKtItem]);
 
+  useEffect(() => {
+    geminiGradingPromptRef.current = geminiGradingPrompt;
+  }, [geminiGradingPrompt]);
+
   const handleCopyPrompt = async () => {
     try {
       await navigator.clipboard.writeText(geminiGradingPrompt);
@@ -1614,11 +1827,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         score: Math.round(parsed),
         note: noteInput.trim(),
         itemLabel: activeItemSummary,
+        studentId: gradingTarget?.studentId,
       });
-      setLisanScores((prev) => ({
-        ...prev,
-        [res.scoreKey]: res.entry,
-      }));
+      if (!gradingTarget) {
+        setLisanScores((prev) => ({
+          ...prev,
+          [res.scoreKey]: res.entry,
+        }));
+      } else {
+        void loadAdminRecordings();
+      }
       window.dispatchEvent(new Event('reguler2-scores-updated'));
       setScoreSavedToast(true);
       window.setTimeout(() => setScoreSavedToast(false), 2500);
@@ -1635,12 +1853,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       await deleteReguler2LisanScoreFromServer({
         bina: selectedBina,
         mode: activeMode,
+        studentId: gradingTarget?.studentId,
       });
-      setLisanScores((prev) => {
-        const updated: LisanScoreMap = { ...prev };
-        delete updated[scoreKey];
-        return updated;
-      });
+      if (!gradingTarget) {
+        setLisanScores((prev) => {
+          const updated: LisanScoreMap = { ...prev };
+          delete updated[scoreKey];
+          return updated;
+        });
+      } else {
+        void loadAdminRecordings();
+      }
       setScoreInput('');
       setNoteInput('');
       window.dispatchEvent(new Event('reguler2-scores-updated'));
@@ -1996,20 +2219,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     </div>
                     {rec && (
                       <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]/70">
-                        <a
-                          href={rec.url}
-                          download={rec.fileName}
-                          className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded bg-[#065F46] text-white text-xs font-semibold hover:bg-[#004532] transition-colors"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          Unduh Audio
-                        </a>
+                        <span className="min-h-[36px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
+                          <Database className="w-3.5 h-3.5" />
+                          Tersimpan di Database
+                        </span>
                         <button
                           type="button"
                           onClick={() => handleDeleteRecording(key)}
                           title={`Hapus rekaman ${MODE_META[modeId].label}`}
                           aria-label={`Hapus rekaman ${MODE_META[modeId].label}`}
-                          className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-slate-600 hover:text-rose-600 hover:border-rose-300 transition-colors"
+                          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-slate-600 hover:text-rose-600 hover:border-rose-300 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2832,6 +3051,162 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         {/* Panel Penilaian Gemini Web & Input Skor — HANYA Superadmin & Admin Shorof */}
         {canGradeLisan ? (
           <>
+            {/* Daftar Rekaman Santri Tersimpan di Database */}
+            <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+                    <Database className="w-3.5 h-3.5 text-[#065F46]" />
+                    Rekaman Santri di Database ({adminRecordings.filter((r) => adminRecFilterAll || r.scoreKey === scoreKey).length})
+                  </div>
+                  <p className="text-[11px] text-[#475569] mt-0.5">
+                    Rekaman santri tersimpan otomatis di database. Putar langsung, unduh, atau salin prompt kunci soal santri untuk penilaian.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdminRecFilterAll((v) => !v)}
+                    className="min-h-[34px] px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:border-[#065F46] hover:text-[#065F46]"
+                  >
+                    {adminRecFilterAll ? 'Filter: Semua Mode' : `Filter: ${MODE_LABEL_MAP[activeMode]}`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void loadAdminRecordings()}
+                    disabled={adminRecLoading}
+                    className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5] disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${adminRecLoading ? 'animate-spin' : ''}`} />
+                    Muat Ulang
+                  </button>
+                </div>
+              </div>
+
+              {adminRecError && (
+                <div className="rounded border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+                  {adminRecError}
+                </div>
+              )}
+
+              {(() => {
+                const visibleRecs = adminRecordings.filter(
+                  (r) => adminRecFilterAll || r.scoreKey === scoreKey
+                );
+                if (visibleRecs.length === 0) {
+                  return (
+                    <div className="rounded border border-dashed border-[#D6D3CD] bg-white px-3 py-4 text-center text-xs text-[#475569]">
+                      {adminRecLoading
+                        ? 'Memuat rekaman dari database...'
+                        : 'Belum ada rekaman santri tersimpan di database untuk filter ini.'}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {visibleRecs.map((rec) => {
+                      const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
+                      const isSelected = gradingTarget?.studentId === rec.studentId;
+                      return (
+                        <div
+                          key={recUniqueKey}
+                          className={`rounded-md border p-3 bg-white flex flex-col gap-2 ${
+                            isSelected ? 'border-[#065F46] ring-1 ring-[#065F46]/30' : 'border-[#D6D3CD]'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <div className="text-xs font-bold text-[#0F172A]">
+                                {rec.studentName}
+                                {rec.studentKelas ? (
+                                  <span className="font-normal text-[#475569]">
+                                    {' '}· {rec.studentKelas} {rec.studentGender}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="text-[11px] text-[#475569]">
+                                {MODE_LABEL_MAP[rec.mode] ?? rec.mode} · {rec.bina} · {formatTimer(rec.durationSec)} · {rec.updatedAt}
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded text-xs font-bold tabular-nums ${
+                                rec.score !== null
+                                  ? rec.score >= PASSING_SCORE
+                                    ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
+                                    : 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
+                                  : 'bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD]'
+                              }`}
+                            >
+                              {rec.score !== null ? `Nilai: ${rec.score}` : 'Belum Dinilai'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <audio
+                              controls
+                              preload="none"
+                              src={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId)}
+                              className="h-9 max-w-[220px]"
+                            />
+                            <a
+                              href={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId, true)}
+                              download={rec.fileName}
+                              className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46]"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Unduh
+                            </a>
+                            {rec.gradingPrompt && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(rec.gradingPrompt);
+                                    setCopiedRecKey(recUniqueKey);
+                                    window.setTimeout(() => setCopiedRecKey(null), 2000);
+                                  } catch {
+                                    // ignore
+                                  }
+                                }}
+                                className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5]"
+                              >
+                                {copiedRecKey === recUniqueKey ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5" />
+                                    Prompt Tersalin
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3.5 h-3.5" />
+                                    Salin Prompt Santri
+                                  </>
+                                )}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedBina(rec.bina as LisanBinaScope);
+                                setActiveMode(rec.mode);
+                                setGradingTarget({
+                                  studentId: rec.studentId,
+                                  studentName: rec.studentName,
+                                });
+                                setScoreInput(rec.score !== null ? String(rec.score) : '');
+                                setNoteInput(rec.note || '');
+                              }}
+                              className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532]"
+                            >
+                              {isSelected ? 'Sedang Dinilai' : 'Nilai Santri Ini'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
             <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -2840,7 +3215,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     Paket Penilaian Gemini Web (Khusus Superadmin &amp; Admin Shorof) · {activeItemSummary}
                   </div>
                   <p className="text-[11px] text-[#065F46]/90 mt-0.5">
-                    1. Unduh/terima file audio santri · 2. Salin prompt kunci penilaian · 3. Upload
+                    1. Pilih rekaman santri dari database di atas · 2. Salin prompt kunci penilaian · 3. Upload
                     audio &amp; paste prompt ke Gemini Web.
                   </p>
                 </div>
@@ -2896,10 +3271,25 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             {/* Input & Simpan Skor Hasil Penilaian Gemini Web */}
             <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#0F172A]">
-                  Input Skor Hasil Penilaian (Admin) · {activeItemSummary}
-                </span>
-                {activeScoreEntry && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    Input Skor Hasil Penilaian (Admin) · {activeItemSummary}
+                  </span>
+                  {gradingTarget && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
+                      Target: {gradingTarget.studentName}
+                      <button
+                        type="button"
+                        onClick={() => setGradingTarget(null)}
+                        className="ml-1 text-[#065F46] hover:text-[#B91C1C]"
+                        title="Reset target santri"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {activeScoreEntry && !gradingTarget && (
                   <span className="text-[11px] text-[#475569]">
                     Tersimpan di server pukul {activeScoreEntry.updatedAt}
                   </span>
@@ -2973,10 +3363,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </>
         ) : (
           <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3 text-xs text-[#475569] leading-relaxed">
-            Setelah merekam suara dan menekan <strong className="text-[#0F172A]">Unduh Audio</strong>, kirimkan file rekaman
-            ke pengajar. Penilaian Ujian Lisan hanya dapat dilakukan oleh{' '}
-            <strong className="text-[#0F172A]">Superadmin</strong> dan <strong className="text-[#0F172A]">Admin Shorof</strong>, dan nilainya otomatis
-            masuk ke Ujian Utama Bab 1.
+            Rekaman suara Ujian Lisan otomatis tersimpan ke{' '}
+            <strong className="text-[#0F172A]">database</strong> saat sesi selesai — santri tidak
+            perlu mengunduh atau mengirimkan file ke pengajar. Penilaian Ujian Lisan dilakukan
+            langsung oleh <strong className="text-[#0F172A]">Superadmin</strong> dan{' '}
+            <strong className="text-[#0F172A]">Admin Shorof</strong>, dan nilainya otomatis masuk ke
+            Ujian Utama Bab 1.
           </div>
         )}
       </div>

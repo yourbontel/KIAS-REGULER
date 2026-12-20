@@ -28,9 +28,40 @@ export interface TulisScoreEntry {
 
 export type TulisScoreMap = Record<string, TulisScoreEntry>;
 
+export interface LisanRecordingMeta {
+  durationSec: number;
+  ext: string;
+  fileName: string;
+  itemLabel: string;
+  sizeBytes: number;
+  updatedAt: string;
+}
+
+export type LisanRecordingMap = Record<string, LisanRecordingMeta>;
+
+export interface AdminLisanRecordingItem {
+  studentId: string;
+  studentName: string;
+  studentKelas: string;
+  studentGender: string;
+  scoreKey: string;
+  bina: Reguler2ExamScope;
+  mode: LisanMode;
+  ext: string;
+  durationSec: number;
+  fileName: string;
+  itemLabel: string;
+  gradingPrompt: string;
+  sizeBytes: number;
+  updatedAt: string;
+  score: number | null;
+  note: string;
+}
+
 export interface ServerReguler2ScoresResponse {
   tulisScores: TulisScoreMap;
   lisanScores: LisanScoreMap;
+  lisanRecordings?: LisanRecordingMap;
   examOpen: boolean;
   actorId: string;
   actorRole: 'admin' | 'student';
@@ -140,6 +171,70 @@ export async function saveReguler2LisanScoreToServer(params: {
     throw new Error(data?.error || `Gagal menyimpan nilai lisan (HTTP ${res.status}).`);
   }
   return data as { scoreKey: string; entry: LisanScoreEntry };
+}
+
+export function getLisanRecordingAudioUrl(
+  scoreKey: string,
+  studentId?: string,
+  download = false
+): string {
+  const params = new URLSearchParams({ action: 'recording-audio', scoreKey });
+  if (studentId) params.set('studentId', studentId);
+  if (download) params.set('download', '1');
+  return `/api/reguler2-exam?${params.toString()}`;
+}
+
+export async function saveReguler2LisanRecordingToServer(params: {
+  bina: Reguler2ExamScope;
+  mode: LisanMode;
+  audioBase64: string;
+  mimeType: string;
+  ext: string;
+  durationSec: number;
+  fileName: string;
+  itemLabel: string;
+  gradingPrompt: string;
+}): Promise<{ scoreKey: string; recording: LisanRecordingMeta }> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'save-lisan-recording', ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal menyimpan rekaman ke database (HTTP ${res.status}).`);
+  }
+  return data as { scoreKey: string; recording: LisanRecordingMeta };
+}
+
+export async function deleteReguler2LisanRecordingFromServer(params: {
+  bina: Reguler2ExamScope;
+  mode: LisanMode;
+  studentId?: string;
+}): Promise<void> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'delete-lisan-recording', ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal menghapus rekaman dari database (HTTP ${res.status}).`);
+  }
+}
+
+export async function fetchAdminLisanRecordings(): Promise<AdminLisanRecordingItem[]> {
+  const res = await fetch('/api/reguler2-exam?action=recordings', {
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memuat daftar rekaman santri (HTTP ${res.status}).`);
+  }
+  return Array.isArray(data?.recordings) ? (data.recordings as AdminLisanRecordingItem[]) : [];
 }
 
 export async function deleteReguler2LisanScoreFromServer(params: {

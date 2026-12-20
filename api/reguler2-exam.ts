@@ -50,6 +50,8 @@ const VALID_FORMATS = new Set<Reguler2ExamFormat>([
   'tap_word',
 ]);
 const VALID_LISAN_MODES = new Set(['flashcard', 'sambung', 'gundul']);
+const VALID_AUDIO_EXTS = new Set(['webm', 'm4a', 'ogg', 'mp3', 'wav']);
+const MAX_LISAN_AUDIO_BYTES = 3 * 1024 * 1024; // 3 MB (~15 menit audio 24kbps)
 
 const QUESTION_BY_ID = new Map<string, Reguler2ExamQuestion>(
   ALL_REGULER2_BAB1_EXAM_QUESTIONS.map((q) => [q.id, q])
@@ -116,6 +118,28 @@ function ensureTables(db: Pool): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           PRIMARY KEY (student_id, score_key)
         )
+      `);
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS reguler2_lisan_recordings (
+          student_id TEXT NOT NULL,
+          score_key TEXT NOT NULL,
+          student_name TEXT NOT NULL DEFAULT '',
+          bina TEXT NOT NULL,
+          mode TEXT NOT NULL,
+          mime_type TEXT NOT NULL,
+          ext TEXT NOT NULL,
+          duration_sec INTEGER NOT NULL DEFAULT 0,
+          file_name TEXT NOT NULL DEFAULT '',
+          item_label TEXT NOT NULL DEFAULT '',
+          grading_prompt TEXT NOT NULL DEFAULT '',
+          audio_data BYTEA NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (student_id, score_key)
+        )
+      `);
+      await db.query(`
+        CREATE INDEX IF NOT EXISTS idx_r2_recordings_updated
+        ON reguler2_lisan_recordings (updated_at DESC)
       `);
     })().catch((err) => {
       tablesReadyPromise = null;
@@ -372,16 +396,114 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           };
         }
       }
+      const recRes = await db.query(
+        'SELECT score_key, ext, duration_sec, file_name, item_label, octet_length(audio_data) AS size_bytes, updated_at FROM reguler2_lisan_recordings WHERE student_id = $1',
+        [requestedStudentId]
+      );
+      const lisanRecordings: Record<string, unknown> = {};
+      for (const r of recRes.rows) {
+        lisanRecordings[r.score_key] = {
+          durationSec: Number(r.duration_sec ?? 0),
+          ext: String(r.ext || 'webm'),
+          fileName: String(r.file_name || ''),
+          itemLabel: String(r.item_label || ''),
+          sizeBytes: Number(r.size_bytes ?? 0),
+          updatedAt: formatTimeId(new Date(r.updated_at)),
+        };
+      }
       const examOpen = await isReguler2Bab1Open(db);
       return res.status(200).json({
         tulisScores,
         lisanScores,
+        lisanRecordings,
         examOpen,
         actorId,
         actorRole,
         canGradeLisan: canAdminShorof,
       });
     }
+
+    if (req.query.action === 'recordings') {
+      if (!canAdminShorof) {
+        return res.status(403).json({
+          error: 'Hanya Superadmin atau Admin Shorof yang dapat melihat daftar rekaman santri.',
+        });
+      }
+      const { rows } = await db.query(
+        `SELECT
+          r.student_id,
+          COALESCE(NULLIF(sr.name, ''), NULLIF(r.student_name, ''), r.student_id) AS student_name,
+          COALESCE(sr.kelas, '') AS student_kelas,
+          COALESCE(sr.gender, '') AS student_gender,
+          r.score_key,
+          r.bina,
+          r.mode,
+          r.ext,
+          r.duration_sec,
+          r.file_name,
+          r.item_label,
+          r.grading_prompt,
+          octet_length(r.audio_data) AS size_bytes,
+          r.updated_at,
+          s.score AS graded_score,
+          COALESCE(s.note, '') AS graded_note
+        FROM reguler2_lisan_recordings r
+        LEFT JOIN student_records sr ON sr.id = r.student_id
+        LEFT JOIN reguler2_scores s
+          ON s.student_id = r.student_id AND s.score_key = r.score_key AND s.kind = 'lisan'
+        ORDER BY r.updated_at DESC
+        LIMIT 200`
+      );
+      const recordings = rows.map((r) => ({
+        studentId: String(r.student_id),
+        studentName: String(r.student_name || r.student_id),
+        studentKelas: String(r.student_kelas || ''),
+        studentGender: String(r.student_gender || ''),
+        scoreKey: String(r.score_key),
+        bina: String(r.bina),
+        mode: String(r.mode),
+        ext: String(r.ext || 'webm'),
+        durationSec: Number(r.duration_sec ?? 0),
+        fileName: String(r.file_name || ''),
+        itemLabel: String(r.item_label || ''),
+        gradingPrompt: String(r.grading_prompt || ''),
+        sizeBytes: Number(r.size_bytes ?? 0),
+        updatedAt: formatTimeId(new Date(r.updated_at)),
+        score: r.graded_score !== null && r.graded_score !== undefined ? Number(r.graded_score) : null,
+        note: String(r.graded_note || ''),
+      }));
+      return res.status(200).json({ recordings });
+    }
+
+    if (req.query.action === 'recording-audio') {
+      const scoreKey = typeof req.query.scoreKey === 'string' ? req.query.scoreKey.trim() : '';
+      if (!scoreKey) {
+        return res.status(400).json({ error: 'scoreKey wajib diisi.' });
+      }
+      const targetStudentId =
+        canAdminShorof && typeof req.query.studentId === 'string' && req.query.studentId.trim()
+          ? req.query.studentId.trim()
+          : actorId;
+      const { rows } = await db.query(
+        'SELECT mime_type, file_name, audio_data FROM reguler2_lisan_recordings WHERE student_id = $1 AND score_key = $2 LIMIT 1',
+        [targetStudentId, scoreKey]
+      );
+      const row = rows[0];
+      if (!row || !row.audio_data) {
+        return res.status(404).json({ error: 'Rekaman audio tidak ditemukan.' });
+      }
+      const buf = Buffer.isBuffer(row.audio_data)
+        ? row.audio_data
+        : Buffer.from(row.audio_data);
+      const safeFileName = String(row.file_name || 'rekaman-lisan.webm').replace(/["\r\n\\]/g, '_');
+      const disp = req.query.download === '1' ? 'attachment' : 'inline';
+      res.setHeader('Content-Type', String(row.mime_type || 'audio/webm'));
+      res.setHeader('Content-Length', String(buf.length));
+      res.setHeader('Content-Disposition', `${disp}; filename="${safeFileName}"`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).send(buf);
+    }
+
     return res.status(400).json({ error: 'Aksi GET tidak dikenal.' });
   }
 
@@ -578,6 +700,119 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       updatedAt: formatTimeId(now),
       records,
     });
+  }
+
+  if (action === 'save-lisan-recording') {
+    if (!checkRateLimit(req, 'r2-save-recording', 30, 5 * 60 * 1000)) {
+      return res.status(429).json({ error: 'Terlalu banyak unggahan rekaman. Tunggu sebentar.' });
+    }
+    const bina = req.body?.bina as Reguler2ExamScope;
+    const mode = String(req.body?.mode || '');
+    const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
+    const rawMime = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : 'audio/webm';
+    const mimeType = rawMime.startsWith('audio/') ? rawMime.slice(0, 80) : 'audio/webm';
+    const rawExt = typeof req.body?.ext === 'string' ? req.body.ext.trim().toLowerCase() : 'webm';
+    const ext = VALID_AUDIO_EXTS.has(rawExt) ? rawExt : 'webm';
+    const durationSec = Math.max(1, Math.min(3600, Math.round(Number(req.body?.durationSec) || 1)));
+    const fileName =
+      typeof req.body?.fileName === 'string' && req.body.fileName.trim()
+        ? req.body.fileName.trim().slice(0, 160)
+        : `UjianLisan_${bina}_${mode}.${ext}`;
+    const itemLabel =
+      typeof req.body?.itemLabel === 'string' ? req.body.itemLabel.trim().slice(0, 200) : '';
+    const gradingPrompt =
+      typeof req.body?.gradingPrompt === 'string' ? req.body.gradingPrompt.slice(0, 12000) : '';
+
+    if (!VALID_SCOPES.has(bina) || !VALID_LISAN_MODES.has(mode) || !audioBase64) {
+      return res.status(400).json({ error: 'Data rekaman audio tidak valid.' });
+    }
+
+    const audioBuf = Buffer.from(audioBase64, 'base64');
+    if (audioBuf.length === 0) {
+      return res.status(400).json({ error: 'File rekaman audio kosong.' });
+    }
+    if (audioBuf.length > MAX_LISAN_AUDIO_BYTES) {
+      return res.status(413).json({
+        error: 'Ukuran rekaman terlalu besar (maksimal 3 MB). Silakan rekam ulang lebih ringkas.',
+      });
+    }
+
+    let studentName = adminActor ? `Admin (${adminActor.username})` : actorId;
+    if (actorRole === 'student') {
+      try {
+        const sr = await db.query('SELECT name FROM student_records WHERE id = $1 LIMIT 1', [
+          actorId,
+        ]);
+        if (sr.rows[0]?.name) {
+          studentName = String(sr.rows[0].name);
+        }
+      } catch {
+        // fallback to actorId
+      }
+    }
+
+    const now = new Date();
+    const scoreKey = `${bina}:${mode}`;
+    await db.query(
+      `INSERT INTO reguler2_lisan_recordings
+        (student_id, score_key, student_name, bina, mode, mime_type, ext, duration_sec, file_name, item_label, grading_prompt, audio_data, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       ON CONFLICT (student_id, score_key) DO UPDATE SET
+        student_name = EXCLUDED.student_name,
+        mime_type = EXCLUDED.mime_type,
+        ext = EXCLUDED.ext,
+        duration_sec = EXCLUDED.duration_sec,
+        file_name = EXCLUDED.file_name,
+        item_label = EXCLUDED.item_label,
+        grading_prompt = EXCLUDED.grading_prompt,
+        audio_data = EXCLUDED.audio_data,
+        updated_at = EXCLUDED.updated_at`,
+      [
+        actorId,
+        scoreKey,
+        studentName,
+        bina,
+        mode,
+        mimeType,
+        ext,
+        durationSec,
+        fileName,
+        itemLabel,
+        gradingPrompt,
+        audioBuf,
+        now.toISOString(),
+      ]
+    );
+
+    return res.status(200).json({
+      ok: true,
+      scoreKey,
+      recording: {
+        durationSec,
+        ext,
+        fileName,
+        itemLabel,
+        sizeBytes: audioBuf.length,
+        updatedAt: formatTimeId(now),
+      },
+    });
+  }
+
+  if (action === 'delete-lisan-recording') {
+    const bina = req.body?.bina as Reguler2ExamScope;
+    const mode = String(req.body?.mode || '');
+    const targetStudentId =
+      canAdminShorof && typeof req.body?.studentId === 'string' && req.body.studentId.trim()
+        ? req.body.studentId.trim().slice(0, 128)
+        : actorId;
+    if (!VALID_SCOPES.has(bina) || !VALID_LISAN_MODES.has(mode)) {
+      return res.status(400).json({ error: 'Parameter rekaman tidak valid.' });
+    }
+    await db.query(
+      'DELETE FROM reguler2_lisan_recordings WHERE student_id = $1 AND score_key = $2',
+      [targetStudentId, `${bina}:${mode}`]
+    );
+    return res.status(200).json({ ok: true });
   }
 
   if (action === 'save-lisan-score') {
