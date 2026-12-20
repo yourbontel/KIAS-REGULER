@@ -628,7 +628,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div
               role="tablist"
               aria-label="Pilih Jenis Ujian Reguler 2 Bab 1"
-              className="flex items-center gap-5 sm:gap-8 border-b border-[#D6D3CD] overflow-x-auto whitespace-nowrap"
+              className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-8 border-b border-[#D6D3CD]"
             >
               <button
                 type="button"
