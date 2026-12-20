@@ -412,7 +412,7 @@ export default function App() {
 
       const dataPromise = loadStudentData(activeToken);
       const accountsPromise =
-        session?.role === 'superadmin' && adminToken
+        session?.role === 'superadmin'
           ? loadStudentCredentialStatus(adminToken)
           : null;
 
