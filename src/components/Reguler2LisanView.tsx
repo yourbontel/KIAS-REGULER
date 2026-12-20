@@ -99,7 +99,7 @@ const MODE_META: Record<
     label: 'Koreksi Tashrif',
     countLabel: '5 Soal',
     description:
-      '5 kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu ucapkan pembetulannya dengan lantang.',
+      '5 kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif (audio diulang 3×). Siapkan kertas/catatan untuk menandai kata yang salah, lalu ucapkan pembetulannya.',
   },
 };
 
@@ -1034,7 +1034,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     };
 
     try {
-      const audio = new Audio(`/audio/reguler2-lisan/${encodeURIComponent(audioId)}.mp3`);
+      const audioVersion = audioId === 'prolog-koreksi' ? '?v=2' : '';
+      const audio = new Audio(
+        `/audio/reguler2-lisan/${encodeURIComponent(audioId)}.mp3${audioVersion}`
+      );
       audio.preload = 'auto';
       promptAudioRef.current = audio;
 
@@ -1450,8 +1453,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       ktSteps.push({
         audioId: 'prolog-koreksi',
         fallbackText:
-          "Assalamu'alaikum. Ini adalah ujian lisan Koreksi Tashrif. Dengarkan kalimat bahasa Arab yang dibacakan, temukan kata yang salah tashrifnya, lalu setelah bunyi bip, sebutkan pembetulannya dengan lantang. Kita mulai.",
-        fallbackTimeoutMs: 18000,
+          "Assalamu'alaikum. Ini adalah ujian lisan Koreksi Tashrif. Sebelum dimulai, siapkan kertas atau catatan untuk menandai kata yang salah. Setiap soal bahasa Arab akan dibacakan dan audionya diulang tiga kali. Dengarkan baik-baik, tandai kata yang salah tashrifnya, lalu setelah bunyi bip, sebutkan pembetulannya dengan lantang. Kita mulai.",
+        fallbackTimeoutMs: 28000,
         fallbackLang: 'id-ID',
         onStart: () => setKtPlayCount(0),
       });
@@ -3406,7 +3409,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 03 · Koreksi Tashrif · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
-                Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif (diputar 3×), lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
+                Siapkan kertas atau catatan untuk menandai kata yang salah. Setiap kalimat Arab diputar 3×, lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
@@ -3478,7 +3481,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   Audio Soal ({activeKtItem.errors.length} Kesalahan Tersembunyi)
                 </div>
                 <p className="text-xs text-[#475569] max-w-md mx-auto">
-                  Simak kalimat yang dibacakan suara AI baik-baik. Temukan kata yang tashrifnya salah dan ucapkan pembetulannya setelah bunyi <strong>BEEP</strong>.
+                  Siapkan kertas/catatan untuk menandai kata yang salah. Audio soal diulang <strong>3×</strong>; setelah bunyi <strong>BEEP</strong>, ucapkan pembetulannya dengan lantang.
                 </p>
               </div>
 
