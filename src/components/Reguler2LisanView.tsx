@@ -213,6 +213,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [promptCopied, setPromptCopied] = useState(false);
   const [showPromptPreview, setShowPromptPreview] = useState(false);
   const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
+  const [sessionSubmitted, setSessionSubmitted] = useState(false);
   const [lisanScores, setLisanScores] = useState<LisanScoreMap>({});
   const [scoreInput, setScoreInput] = useState<string>('');
   const [noteInput, setNoteInput] = useState<string>('');
@@ -593,6 +594,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           },
         };
       });
+      setSessionSubmitted(true);
       if (canGradeLisan) {
         void loadAdminRecordings();
       }
@@ -1524,6 +1526,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setFcSecLeft(fcSpeedSec);
     setCrPhase('idle');
     setKtPhase('idle');
+    setSessionSubmitted(false);
+    setShowExitConfirmModal(false);
     setPhase('ready');
     onSessionChange?.(true);
     if (typeof window !== 'undefined') {
@@ -1532,6 +1536,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleConfirmReady = async () => {
+    setSessionSubmitted(false);
+    setShowExitConfirmModal(false);
     setPhase('session');
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1544,8 +1550,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       void handleToggleFlashcard();
     }
   };
-
-  const isCurrentRecordingSaved = recordings[scoreKey]?.uploadStatus === 'saved';
 
   const confirmExitToLobby = () => {
     stopAllTimers();
@@ -1565,13 +1569,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrPhase('idle');
     setKtPhase('idle');
     setRecError(null);
+    setSessionSubmitted(false);
     setShowExitConfirmModal(false);
     setPhase('lobby');
     onSessionChange?.(false);
   };
 
   const handleExitToLobby = () => {
-    if (isCurrentRecordingSaved) {
+    if (phase !== 'session' || sessionSubmitted) {
       confirmExitToLobby();
       return;
     }
@@ -1579,14 +1584,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   useEffect(() => {
-    if (phase !== 'session' || isCurrentRecordingSaved) return;
+    if (phase !== 'session' || sessionSubmitted) return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [phase, isCurrentRecordingSaved]);
+  }, [phase, sessionSubmitted]);
 
   // Sync score input fields when switching bina or mode
   useEffect(() => {
