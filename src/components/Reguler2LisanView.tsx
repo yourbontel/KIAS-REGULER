@@ -11,6 +11,7 @@ import {
   Database,
   Download,
   ExternalLink,
+  Flag,
   Flame,
   Lock,
   Mic,
@@ -55,7 +56,9 @@ import {
   type LisanMode,
   type LisanScoreEntry,
   type LisanScoreMap,
+  type Reguler2ReportTarget,
 } from '../utils/reguler2Scores';
+import { Reguler2ReportIssueModal } from './Reguler2ReportIssueModal';
 
 type LisanBinaScope = Reguler2BinaId | 'all';
 
@@ -217,6 +220,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [promptCopied, setPromptCopied] = useState(false);
   const [showPromptPreview, setShowPromptPreview] = useState(false);
   const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
+  const [reportTarget, setReportTarget] = useState<Reguler2ReportTarget | null>(null);
   const [sessionSubmitted, setSessionSubmitted] = useState(false);
   const [lisanScores, setLisanScores] = useState<LisanScoreMap>({});
   const [scoreInput, setScoreInput] = useState<string>('');
@@ -1541,6 +1545,30 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
   const scoreKey = `${selectedBina}:${activeMode}`;
+
+  const openActiveLisanReportModal = () => {
+    let questionId = `lisan:${selectedBina}:${activeMode}`;
+    let questionLabel = `${MODE_META[activeMode].label} · ${BINA_SCOPE_META[selectedBina].title}`;
+    if (activeMode === 'flashcard' && currentCard) {
+      questionId = `lisan:flashcard:${currentCard.id}`;
+      questionLabel = `Kartu ${fcIndex + 1}: ${currentCard.promptAr} (${currentCard.shighatLabelId})`;
+    } else if (activeMode === 'sambung' && crActiveId) {
+      questionId = `lisan:sambung:${crActiveId}`;
+      questionLabel = `Sambung Suara · ${crActiveId} (${BINA_SCOPE_META[selectedBina].title})`;
+    } else if (activeMode === 'gundul' && ktActiveId) {
+      questionId = `lisan:gundul:${ktActiveId}`;
+      questionLabel = `Koreksi Tashrif · ${ktActiveId} (${BINA_SCOPE_META[selectedBina].title})`;
+    }
+    setReportTarget({
+      kind: 'lisan',
+      scope: selectedBina,
+      modeOrFormat: activeMode,
+      questionId,
+      questionLabel,
+      scopeLabel: BINA_SCOPE_META[selectedBina].title,
+      modeLabel: MODE_META[activeMode].label,
+    });
+  };
   const isActiveModeSubmitted = recordings[scoreKey]?.uploadStatus === 'saved';
   const activeScoreEntry = lisanScores[scoreKey];
   const activeRecording = recordings[scoreKey] ?? null;
@@ -1875,17 +1903,38 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       <div className="text-xs text-[#475569]">{row.target}</div>
                     </div>
                   </div>
-                  <div className="shrink-0 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 text-right">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
-                      Kunci
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="rounded-md bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 text-right">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                        Kunci
+                      </div>
+                      <div
+                        dir="rtl"
+                        lang="ar"
+                        className="font-arabic text-xl font-bold text-[#065F46] leading-snug"
+                      >
+                        {row.answerAr}
+                      </div>
                     </div>
-                    <div
-                      dir="rtl"
-                      lang="ar"
-                      className="font-arabic text-xl font-bold text-[#065F46] leading-snug"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReportTarget({
+                          kind: 'lisan',
+                          scope: selectedBina,
+                          modeOrFormat: 'flashcard',
+                          questionId: `lisan:${selectedBina}:flashcard:${row.num}`,
+                          questionLabel: `Flashcard #${row.num}: ${row.promptAr} · ${row.target} → ${row.answerAr}`,
+                          scopeLabel: BINA_SCOPE_META[selectedBina].title,
+                          modeLabel: MODE_META.flashcard.label,
+                        })
+                      }
+                      className="p-2 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[#64748B] hover:text-[#92400E] transition-colors"
+                      title="Laporkan masalah soal ini"
+                      aria-label={`Laporkan masalah soal flashcard ${row.num}`}
                     >
-                      {row.answerAr}
-                    </div>
+                      <Flag className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -1899,11 +1948,31 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   key={row.num}
                   className="rounded-md border border-[#D6D3CD] bg-white overflow-hidden"
                 >
-                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E5E2DC] flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-bold shrink-0 tabular-nums">
-                      {row.num}
-                    </span>
-                    <span className="text-xs font-bold text-[#0F172A]">{row.title}</span>
+                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E5E2DC] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-bold shrink-0 tabular-nums">
+                        {row.num}
+                      </span>
+                      <span className="text-xs font-bold text-[#0F172A] truncate">{row.title}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReportTarget({
+                          kind: 'lisan',
+                          scope: selectedBina,
+                          modeOrFormat: 'sambung',
+                          questionId: `lisan:${selectedBina}:sambung:${row.num}`,
+                          questionLabel: `Sambung Suara #${row.num}: ${row.title}`,
+                          scopeLabel: BINA_SCOPE_META[selectedBina].title,
+                          modeLabel: MODE_META.sambung.label,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#D6D3CD] bg-white hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[11px] font-semibold text-[#475569] hover:text-[#92400E] shrink-0 transition-colors"
+                    >
+                      <Flag className="w-3 h-3" />
+                      Laporkan
+                    </button>
                   </div>
                   <div className="p-3.5 space-y-2.5">
                     <div className="rounded bg-[#FAF8F4] border border-[#E5E2DC] px-3 py-2 space-y-1">
@@ -1964,11 +2033,31 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </span>
                       <span className="text-xs font-bold text-[#0F172A] truncate">{row.label}</span>
                     </div>
-                    {row.errors.length > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[10px] font-bold text-[#B45309] shrink-0">
-                        {row.errors.length} Koreksi
-                      </span>
-                    )}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {row.errors.length > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[10px] font-bold text-[#B45309]">
+                          {row.errors.length} Koreksi
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReportTarget({
+                            kind: 'lisan',
+                            scope: selectedBina,
+                            modeOrFormat: 'gundul',
+                            questionId: `lisan:${selectedBina}:gundul:${row.num}`,
+                            questionLabel: `Koreksi Tashrif #${row.num}: ${row.label}`,
+                            scopeLabel: BINA_SCOPE_META[selectedBina].title,
+                            modeLabel: MODE_META.gundul.label,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#D6D3CD] bg-white hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[11px] font-semibold text-[#475569] hover:text-[#92400E] transition-colors"
+                      >
+                        <Flag className="w-3 h-3" />
+                        Laporkan
+                      </button>
+                    </div>
                   </div>
 
                   <div className="p-3.5 space-y-3">
@@ -3271,6 +3360,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </div>
           )}
         </div>
+        <Reguler2ReportIssueModal target={reportTarget} onClose={() => setReportTarget(null)} />
       </div>
     );
   }
@@ -3499,6 +3589,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <Volume2 className="w-3.5 h-3.5 text-[#065F46]" />
               )}
               <span>{sfxMuted ? 'Bunyi Mati' : 'Bunyi Aktif'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={openActiveLisanReportModal}
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#475569] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 hover:text-[#92400E] transition-colors"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              <span>Laporkan Soal</span>
             </button>
             <button
               type="button"
@@ -4087,6 +4185,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
         </div>
       )}
+      <Reguler2ReportIssueModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 };

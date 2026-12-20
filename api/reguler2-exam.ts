@@ -50,6 +50,13 @@ const VALID_FORMATS = new Set<Reguler2ExamFormat>([
   'tap_word',
 ]);
 const VALID_LISAN_MODES = new Set(['flashcard', 'sambung', 'gundul']);
+const VALID_REPORT_CATEGORIES = new Set([
+  'typo_harakat',
+  'kunci_salah',
+  'audio_masalah',
+  'soal_membingungkan',
+  'lainnya',
+]);
 const VALID_AUDIO_EXTS = new Set(['webm', 'm4a', 'ogg', 'mp3', 'wav']);
 const MAX_LISAN_AUDIO_BYTES = 3 * 1024 * 1024; // 3 MB (~15 menit audio 24kbps)
 
@@ -144,6 +151,29 @@ function ensureTables(db: Pool): Promise<void> {
       await db.query(`
         CREATE INDEX IF NOT EXISTS idx_r2_recordings_updated
         ON reguler2_lisan_recordings (updated_at DESC)
+      `);
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS reguler2_question_reports (
+          id TEXT PRIMARY KEY,
+          student_id TEXT NOT NULL,
+          student_name TEXT NOT NULL DEFAULT '',
+          kind TEXT NOT NULL,
+          scope TEXT NOT NULL,
+          mode_or_format TEXT NOT NULL,
+          question_id TEXT NOT NULL,
+          question_label TEXT NOT NULL DEFAULT '',
+          category TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'open',
+          admin_note TEXT NOT NULL DEFAULT '',
+          resolved_by TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await db.query(`
+        CREATE INDEX IF NOT EXISTS idx_r2_reports_status_created
+        ON reguler2_question_reports (status, created_at DESC)
       `);
     })().catch((err) => {
       tablesReadyPromise = null;
@@ -561,6 +591,62 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).send(buf);
     }
 
+    if (req.query.action === 'question-reports') {
+      if (!canAdminShorof) {
+        return res.status(403).json({
+          error: 'Hanya Superadmin atau Admin Shorof yang dapat melihat laporan soal.',
+        });
+      }
+      const { rows } = await db.query(
+        `SELECT
+          rp.id,
+          rp.student_id,
+          COALESCE(NULLIF(sr.name, ''), NULLIF(rp.student_name, ''), rp.student_id) AS student_name,
+          COALESCE(sr.kelas, '') AS student_kelas,
+          rp.kind,
+          rp.scope,
+          rp.mode_or_format,
+          rp.question_id,
+          rp.question_label,
+          rp.category,
+          rp.description,
+          rp.status,
+          rp.admin_note,
+          rp.resolved_by,
+          rp.created_at,
+          rp.updated_at
+        FROM reguler2_question_reports rp
+        LEFT JOIN student_records sr ON sr.id = rp.student_id
+        ORDER BY CASE WHEN rp.status = 'open' THEN 0 ELSE 1 END, rp.created_at DESC
+        LIMIT 200`
+      );
+      const reports = rows.map((r) => ({
+        id: String(r.id),
+        studentId: String(r.student_id),
+        studentName: String(r.student_name || r.student_id),
+        studentKelas: String(r.student_kelas || ''),
+        kind: String(r.kind) === 'lisan' ? 'lisan' : 'tulis',
+        scope: String(r.scope),
+        modeOrFormat: String(r.mode_or_format),
+        questionId: String(r.question_id),
+        questionLabel: String(r.question_label || ''),
+        category: String(r.category || 'lainnya'),
+        description: String(r.description || ''),
+        status: String(r.status) === 'resolved' ? 'resolved' : 'open',
+        adminNote: String(r.admin_note || ''),
+        resolvedBy: r.resolved_by ? String(r.resolved_by) : null,
+        createdAt: new Date(r.created_at).toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'Asia/Jakarta',
+        }),
+        updatedAt: formatTimeId(new Date(r.updated_at)),
+      }));
+      return res.status(200).json({ reports });
+    }
+
     return res.status(400).json({ error: 'Aksi GET tidak dikenal.' });
   }
 
@@ -970,6 +1056,121 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         [targetStudentId]
       );
     }
+    return res.status(200).json({ ok: true });
+  }
+
+  if (action === 'report-question-issue') {
+    if (!checkRateLimit(req, 'r2-report-issue', 20, 10 * 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Terlalu banyak laporan dalam waktu singkat. Coba lagi beberapa menit lagi.',
+      });
+    }
+    const kind = req.body?.kind === 'lisan' ? 'lisan' : req.body?.kind === 'tulis' ? 'tulis' : '';
+    const scope = req.body?.scope as Reguler2ExamScope;
+    const modeOrFormat =
+      typeof req.body?.modeOrFormat === 'string' ? req.body.modeOrFormat.trim().slice(0, 40) : '';
+    const questionId =
+      typeof req.body?.questionId === 'string' ? req.body.questionId.trim().slice(0, 120) : '';
+    const questionLabel =
+      typeof req.body?.questionLabel === 'string'
+        ? req.body.questionLabel.trim().slice(0, 400)
+        : '';
+    const category =
+      typeof req.body?.category === 'string' && VALID_REPORT_CATEGORIES.has(req.body.category)
+        ? req.body.category
+        : 'lainnya';
+    const description =
+      typeof req.body?.description === 'string' ? req.body.description.trim().slice(0, 1000) : '';
+
+    if (
+      !kind ||
+      !VALID_SCOPES.has(scope) ||
+      !modeOrFormat ||
+      !questionId ||
+      (kind === 'tulis' && !VALID_FORMATS.has(modeOrFormat as Reguler2ExamFormat)) ||
+      (kind === 'lisan' && !VALID_LISAN_MODES.has(modeOrFormat))
+    ) {
+      return res.status(400).json({ error: 'Data laporan soal tidak lengkap atau tidak valid.' });
+    }
+
+    if (category === 'lainnya' && description.length < 3) {
+      return res.status(400).json({
+        error: 'Tuliskan keterangan singkat masalah soal jika memilih kategori Lainnya.',
+      });
+    }
+
+    let studentName = adminActor ? `Admin (${adminActor.username})` : actorId;
+    if (actorRole === 'student') {
+      try {
+        const sr = await db.query('SELECT name FROM student_records WHERE id = $1 LIMIT 1', [
+          actorId,
+        ]);
+        if (sr.rows[0]?.name) {
+          studentName = String(sr.rows[0].name);
+        }
+      } catch {
+        // fallback to actorId
+      }
+    }
+
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    await db.query(
+      `INSERT INTO reguler2_question_reports
+        (id, student_id, student_name, kind, scope, mode_or_format, question_id, question_label, category, description, status, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'open', $11, $11)`,
+      [
+        id,
+        actorId,
+        studentName,
+        kind,
+        scope,
+        modeOrFormat,
+        questionId,
+        questionLabel,
+        category,
+        description,
+        now,
+      ]
+    );
+
+    return res.status(200).json({ ok: true, id });
+  }
+
+  if (action === 'update-question-report') {
+    if (!canAdminShorof) {
+      return res.status(403).json({
+        error: 'Hanya Superadmin atau Admin Shorof yang dapat memperbarui status laporan.',
+      });
+    }
+    const reportId =
+      typeof req.body?.reportId === 'string' ? req.body.reportId.trim().slice(0, 128) : '';
+    const status = req.body?.status === 'resolved' ? 'resolved' : 'open';
+    const adminNote =
+      typeof req.body?.adminNote === 'string' ? req.body.adminNote.trim().slice(0, 500) : '';
+    if (!reportId) {
+      return res.status(400).json({ error: 'reportId wajib diisi.' });
+    }
+    const resolvedBy = status === 'resolved' ? adminActor!.username : null;
+    await db.query(
+      `UPDATE reguler2_question_reports
+       SET status = $2, admin_note = $3, resolved_by = $4, updated_at = NOW()
+       WHERE id = $1`,
+      [reportId, status, adminNote, resolvedBy]
+    );
+    return res.status(200).json({ ok: true });
+  }
+
+  if (action === 'delete-question-report') {
+    if (!canAdminShorof) {
+      return res.status(403).json({ error: 'Akses ditolak.' });
+    }
+    const reportId =
+      typeof req.body?.reportId === 'string' ? req.body.reportId.trim().slice(0, 128) : '';
+    if (!reportId) {
+      return res.status(400).json({ error: 'reportId wajib diisi.' });
+    }
+    await db.query('DELETE FROM reguler2_question_reports WHERE id = $1', [reportId]);
     return res.status(200).json({ ok: true });
   }
 

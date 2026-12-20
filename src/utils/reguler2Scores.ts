@@ -271,6 +271,106 @@ export async function deleteReguler2LisanScoreFromServer(params: {
   }
 }
 
+export type Reguler2QuestionReportCategory =
+  | 'typo_harakat'
+  | 'kunci_salah'
+  | 'audio_masalah'
+  | 'soal_membingungkan'
+  | 'lainnya';
+
+export interface Reguler2ReportTarget {
+  kind: 'tulis' | 'lisan';
+  scope: Reguler2ExamScope;
+  modeOrFormat: Reguler2ExamFormat | LisanMode;
+  questionId: string;
+  questionLabel: string;
+  scopeLabel?: string;
+  modeLabel?: string;
+}
+
+export interface Reguler2QuestionReportItem {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentKelas: string;
+  kind: 'tulis' | 'lisan';
+  scope: Reguler2ExamScope;
+  modeOrFormat: string;
+  questionId: string;
+  questionLabel: string;
+  category: Reguler2QuestionReportCategory;
+  description: string;
+  status: 'open' | 'resolved';
+  adminNote: string;
+  resolvedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function submitReguler2QuestionReport(params: {
+  kind: 'tulis' | 'lisan';
+  scope: Reguler2ExamScope;
+  modeOrFormat: Reguler2ExamFormat | LisanMode;
+  questionId: string;
+  questionLabel: string;
+  category: Reguler2QuestionReportCategory;
+  description: string;
+}): Promise<{ id: string }> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'report-question-issue', ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal mengirim laporan soal (HTTP ${res.status}).`);
+  }
+  return { id: String(data?.id || '') };
+}
+
+export async function fetchAdminReguler2QuestionReports(): Promise<Reguler2QuestionReportItem[]> {
+  const res = await fetch('/api/reguler2-exam?action=question-reports', {
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memuat laporan soal (HTTP ${res.status}).`);
+  }
+  return Array.isArray(data?.reports) ? (data.reports as Reguler2QuestionReportItem[]) : [];
+}
+
+export async function updateAdminReguler2QuestionReport(params: {
+  reportId: string;
+  status: 'open' | 'resolved';
+  adminNote?: string;
+}): Promise<void> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'update-question-report', ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memperbarui laporan soal (HTTP ${res.status}).`);
+  }
+}
+
+export async function deleteAdminReguler2QuestionReport(reportId: string): Promise<void> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'delete-question-report', reportId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal menghapus laporan soal (HTTP ${res.status}).`);
+  }
+}
+
 export interface Reguler2Bab1ScoreSummary {
   tulisAvg: number | null;
   tulisCompleted: number;

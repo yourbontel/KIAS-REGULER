@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Flag,
   Layers,
   Lock,
   Mic,
@@ -42,15 +43,21 @@ import {
 import {
   clearLegacyLocalReguler2Scores,
   computeReguler2Bab1Summary,
+  fetchAdminReguler2QuestionReports,
   fetchReguler2ScoresFromServer,
   fetchReguler2TulisReviewFromServer,
   startReguler2TulisSession,
   submitReguler2TulisSession,
   type LisanScoreMap,
+  type Reguler2ReportTarget,
   type SubmitReguler2TulisResponse,
   type TulisScoreMap,
 } from '../utils/reguler2Scores';
 import { Reguler2LisanView } from './Reguler2LisanView';
+import {
+  Reguler2AdminReportsPanel,
+  Reguler2ReportIssueModal,
+} from './Reguler2ReportIssueModal';
 
 const SCOPE_LABELS: Record<Reguler2ExamScope, string> = {
   shahih: "Fi'il Shahih",
@@ -109,8 +116,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
   const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
-  const [lobbyTab, setLobbyTab] = useState<'tulis' | 'lisan'>('tulis');
+  const [lobbyTab, setLobbyTab] = useState<'tulis' | 'lisan' | 'reports'>('tulis');
   const [lisanSessionActive, setLisanSessionActive] = useState(false);
+  const [reportTarget, setReportTarget] = useState<Reguler2ReportTarget | null>(null);
+  const [openReportCount, setOpenReportCount] = useState<number>(0);
 
   // Persisted scores from PostgreSQL server (per bina:format & bina:mode)
   const [tulisScores, setTulisScores] = useState<TulisScoreMap>({});
@@ -148,6 +157,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       window.removeEventListener('reguler2-scores-updated', onSync);
     };
   }, []);
+
+  useEffect(() => {
+    if (!canGradeLisan) return;
+    fetchAdminReguler2QuestionReports()
+      .then((list) => setOpenReportCount(list.filter((r) => r.status === 'open').length))
+      .catch(() => {
+        // ignore background badge fetch failure
+      });
+  }, [canGradeLisan]);
 
   const combinedSummary = useMemo(
     () => computeReguler2Bab1Summary(scope, tulisScores, lisanScores),
@@ -644,6 +662,27 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     : `${combinedSummary.lisanCompleted}/${combinedSummary.lisanTotal}`}
                 </span>
               </button>
+              {canGradeLisan && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={lobbyTab === 'reports'}
+                  onClick={() => setLobbyTab('reports')}
+                  className={`min-h-[44px] inline-flex items-center gap-2 pb-3 border-b-2 text-sm font-bold transition-colors -mb-px ${
+                    lobbyTab === 'reports'
+                      ? 'border-[#B45309] text-[#B45309]'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <Flag className="w-4 h-4 shrink-0" />
+                  <span>Laporan Soal</span>
+                  {openReportCount > 0 && (
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] tabular-nums">
+                      {openReportCount}
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
           </>
         )}
@@ -882,6 +921,11 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             onSessionChange={setLisanSessionActive}
           />
         )}
+
+        {/* Tab Laporan Masalah Soal (Khusus Superadmin & Admin Shorof) */}
+        {!lisanSessionActive && canGradeLisan && lobbyTab === 'reports' && (
+          <Reguler2AdminReportsPanel onOpenCountChange={setOpenReportCount} />
+        )}
       </div>
     );
   }
@@ -1075,9 +1119,30 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 </div>
               </div>
               <p className="text-xs text-[#475569] leading-relaxed pt-1">{rec.explanation}</p>
+              <div className="pt-2 border-t border-[#E5E2DC] flex justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReportTarget({
+                      kind: 'tulis',
+                      scope,
+                      modeOrFormat: rec.format,
+                      questionId: rec.questionId,
+                      questionLabel: `Soal ${idx + 1}: ${rec.prompt}`,
+                      scopeLabel: rec.binaBadge,
+                      modeLabel: REGULER2_EXAM_FORMAT_META[rec.format].label,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[11px] font-semibold text-[#475569] hover:text-[#92400E] transition-colors"
+                >
+                  <Flag className="w-3 h-3" />
+                  Laporkan Masalah
+                </button>
+              </div>
             </div>
           ))}
         </div>
+        <Reguler2ReportIssueModal target={reportTarget} onClose={() => setReportTarget(null)} />
       </div>
     );
   }
@@ -1505,7 +1570,25 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         )}
 
         {/* Footer Action Bar */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E2E8F0]">
+          <button
+            type="button"
+            onClick={() =>
+              setReportTarget({
+                kind: 'tulis',
+                scope,
+                modeOrFormat: currentQuestion.format,
+                questionId: currentQuestion.id,
+                questionLabel: `Soal ${currentIndex + 1}: ${currentQuestion.prompt}`,
+                scopeLabel: currentQuestion.binaBadge,
+                modeLabel: REGULER2_EXAM_FORMAT_META[currentQuestion.format].label,
+              })
+            }
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[#475569] hover:text-[#92400E] px-3 py-2 text-xs font-semibold transition-colors"
+          >
+            <Flag className="w-3.5 h-3.5" />
+            <span>Laporkan Masalah</span>
+          </button>
           <button
             type="button"
             disabled={!canSubmitCurrent}
@@ -1524,6 +1607,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         </div>
         </div>
       </div>
+      <Reguler2ReportIssueModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 };
