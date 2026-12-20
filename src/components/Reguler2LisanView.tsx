@@ -2567,14 +2567,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       : `Mulai Sesi Otomatis (${filteredSambungItems.length} Soal)`}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setCrReveal((v) => !v)}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-[#D6D3CD] bg-white text-[#0F172A] text-xs sm:text-sm font-bold hover:border-[#065F46] hover:text-[#065F46] transition-colors"
-                >
-                  {crReveal ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  {crReveal ? 'Sembunyikan Kunci' : 'Intip Sambungan Hal. 13'}
-                </button>
               </div>
 
               {(crReveal || crPhase === 'done') && (
@@ -2725,14 +2717,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       : `Mulai Sesi Otomatis (${filteredKoreksiItems.length} Soal)`}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setKtReveal((v) => !v)}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-[#D6D3CD] bg-white text-[#0F172A] text-xs sm:text-sm font-bold hover:border-[#065F46] hover:text-[#065F46] transition-colors"
-                >
-                  {ktReveal ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  {ktReveal ? 'Sembunyikan Kunci' : 'Intip Kunci Koreksi'}
-                </button>
               </div>
 
               {(ktReveal || ktPhase === 'done') && (
