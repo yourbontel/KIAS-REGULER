@@ -719,12 +719,40 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       pauseRecording();
     }
     setFcSpeaking(true);
-    playGeminiAudioOrFallback(
-      card.id,
-      `${card.promptAr}، ${card.shighatLabelAr}`,
-      6000,
+    const fcSteps: Array<{
+      audioId: string;
+      fallbackText: string;
+      fallbackTimeoutMs: number;
+      fallbackLang?: 'ar-SA' | 'id-ID';
+    }> = [];
+    if (idx === 0) {
+      fcSteps.push({
+        audioId: 'prolog-flashcard',
+        fallbackText:
+          "Assalamu'alaikum. Ini adalah ujian lisan Flashcard Kilat. Dengarkan kata dan shighat yang diminta pada setiap kartu, lalu setelah bunyi ting, sebutkan jawabannya dengan cepat dan tepat. Kita mulai.",
+        fallbackTimeoutMs: 16000,
+        fallbackLang: 'id-ID',
+      });
+    }
+    fcSteps.push(
+      {
+        audioId: `nomor-${idx + 1}`,
+        fallbackText: `Nomor ${idx + 1}.`,
+        fallbackTimeoutMs: 3000,
+        fallbackLang: 'id-ID',
+      },
+      {
+        audioId: card.id,
+        fallbackText: `${card.promptAr}، ${card.shighatLabelAr}`,
+        fallbackTimeoutMs: 6000,
+        fallbackLang: 'ar-SA',
+      }
+    );
+    playAudioSequence(
+      fcSteps,
       fcFallbackTimeoutRef,
-      startCountdown
+      startCountdown,
+      () => fcSessionRef.current === sessionId
     );
   };
 
@@ -872,6 +900,40 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     }
   };
 
+  const playAudioSequence = (
+    steps: Array<{
+      audioId: string;
+      fallbackText: string;
+      fallbackTimeoutMs: number;
+      fallbackLang?: 'ar-SA' | 'id-ID';
+    }>,
+    fallbackTimerRef: React.MutableRefObject<number | null>,
+    onComplete: () => void,
+    isStillActive: () => boolean
+  ) => {
+    const runStep = (stepIdx: number) => {
+      if (!isStillActive()) return;
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+        fallbackTimerRef.current = null;
+      }
+      const step = steps[stepIdx];
+      if (!step) {
+        onComplete();
+        return;
+      }
+      playGeminiAudioOrFallback(
+        step.audioId,
+        step.fallbackText,
+        step.fallbackTimeoutMs,
+        fallbackTimerRef,
+        () => runStep(stepIdx + 1),
+        step.fallbackLang ?? 'ar-SA'
+      );
+    };
+    runStep(0);
+  };
+
   // --- Sambung Suara runner (Full Otomatis 5 Soal) ---
   const runSambungAtIndex = (idx: number, sessionId: number) => {
     if (crSessionRef.current !== sessionId) return;
@@ -953,28 +1015,46 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }, 1000);
     };
 
-    const playCueThenReply = () => {
-      if (startedReply || crSessionRef.current !== sessionId) return;
-      if (crFallbackTimeoutRef.current !== null) {
-        window.clearTimeout(crFallbackTimeoutRef.current);
-        crFallbackTimeoutRef.current = null;
+    const crSteps: Array<{
+      audioId: string;
+      fallbackText: string;
+      fallbackTimeoutMs: number;
+      fallbackLang?: 'ar-SA' | 'id-ID';
+    }> = [];
+    if (idx === 0) {
+      crSteps.push({
+        audioId: 'prolog-sambung',
+        fallbackText:
+          "Assalamu'alaikum. Ini adalah ujian lisan Sambung Suara. Dengarkan empat shighat awal yang dibacakan, lalu setelah bunyi bip, sambung lima shighat lanjutannya sampai selesai. Kita mulai.",
+        fallbackTimeoutMs: 16000,
+        fallbackLang: 'id-ID',
+      });
+    }
+    crSteps.push(
+      {
+        audioId: `nomor-${idx + 1}`,
+        fallbackText: `Nomor ${idx + 1}.`,
+        fallbackTimeoutMs: 3000,
+        fallbackLang: 'id-ID',
+      },
+      {
+        audioId: item.id,
+        fallbackText: item.promptItems.join(' ، '),
+        fallbackTimeoutMs: 5000,
+        fallbackLang: 'ar-SA',
+      },
+      {
+        audioId: 'cue-lengkapi',
+        fallbackText: 'Silakan lengkapi sampai selesai.',
+        fallbackTimeoutMs: 4500,
+        fallbackLang: 'id-ID',
       }
-      playGeminiAudioOrFallback(
-        'cue-lengkapi',
-        'Silakan lengkapi sampai selesai.',
-        4500,
-        crFallbackTimeoutRef,
-        beginReply,
-        'id-ID'
-      );
-    };
-
-    playGeminiAudioOrFallback(
-      item.id,
-      item.promptItems.join(' ، '),
-      5000,
+    );
+    playAudioSequence(
+      crSteps,
       crFallbackTimeoutRef,
-      playCueThenReply
+      beginReply,
+      () => crSessionRef.current === sessionId
     );
   };
 
@@ -1109,12 +1189,40 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }, 1000);
     };
 
-    playGeminiAudioOrFallback(
-      item.id,
-      item.spokenSentence,
-      9000,
+    const ktSteps: Array<{
+      audioId: string;
+      fallbackText: string;
+      fallbackTimeoutMs: number;
+      fallbackLang?: 'ar-SA' | 'id-ID';
+    }> = [];
+    if (idx === 0) {
+      ktSteps.push({
+        audioId: 'prolog-koreksi',
+        fallbackText:
+          "Assalamu'alaikum. Ini adalah ujian lisan Koreksi Tashrif. Dengarkan kalimat bahasa Arab yang dibacakan, temukan kata yang salah tashrifnya, lalu setelah bunyi bip, sebutkan pembetulannya dengan lantang. Kita mulai.",
+        fallbackTimeoutMs: 18000,
+        fallbackLang: 'id-ID',
+      });
+    }
+    ktSteps.push(
+      {
+        audioId: `nomor-${idx + 1}`,
+        fallbackText: `Nomor ${idx + 1}.`,
+        fallbackTimeoutMs: 3000,
+        fallbackLang: 'id-ID',
+      },
+      {
+        audioId: item.id,
+        fallbackText: item.spokenSentence,
+        fallbackTimeoutMs: 9000,
+        fallbackLang: 'ar-SA',
+      }
+    );
+    playAudioSequence(
+      ktSteps,
       ktFallbackTimeoutRef,
-      beginReply
+      beginReply,
+      () => ktSessionRef.current === sessionId
     );
   };
 
