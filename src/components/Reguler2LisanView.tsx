@@ -2469,7 +2469,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
           <div className="p-5 sm:p-6 space-y-5">
             <div className="flex flex-wrap gap-2">
-              {filteredSambungItems.map((item) => (
+              {filteredSambungItems.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
@@ -2480,13 +2480,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     setCrSecLeft(item.replySeconds);
                     setCrReveal(false);
                   }}
-                  className={`min-h-[38px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
+                  aria-label={`Soal ${idx + 1}`}
+                  className={`min-h-[38px] min-w-[42px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
                     activeCrItem.id === item.id
                       ? 'bg-[#065F46] text-white border-[#065F46]'
                       : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#065F46]'
                   }`}
                 >
-                  {item.title}
+                  {idx + 1}
                 </button>
               ))}
             </div>
@@ -2629,7 +2630,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           <div className="p-5 sm:p-6 space-y-5">
             {filteredKoreksiItems.length > 1 && (
               <div className="flex flex-wrap gap-2">
-                {filteredKoreksiItems.map((item) => (
+                {filteredKoreksiItems.map((item, idx) => (
                   <button
                     key={item.id}
                     type="button"
@@ -2641,13 +2642,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       setKtShowTranscript(false);
                       setKtReveal(false);
                     }}
-                    className={`min-h-[38px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
+                    aria-label={`Soal ${idx + 1}`}
+                    className={`min-h-[38px] min-w-[42px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
                       activeKtItem.id === item.id
                         ? 'bg-[#065F46] text-white border-[#065F46]'
                         : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#065F46]'
                     }`}
                   >
-                    {item.label}
+                    {idx + 1}
                   </button>
                 ))}
               </div>
