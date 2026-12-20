@@ -315,9 +315,68 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
     };
   }, [activeBabs, babStatsMap]);
 
+  const isReguler2Unified = activeClass === 'Reguler 2' && canAccessReguler2Exam;
+
   return (
-    <div className="space-y-8">
+    <div className={isReguler2Unified ? 'space-y-5' : 'space-y-8'}>
       {/* Top Student Context & Score Summary */}
+      {isReguler2Unified ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div
+            className={`${
+              lockedStudent ? 'lg:col-span-12' : 'lg:col-span-8'
+            } bg-white border border-[#D6D3CD] rounded-md px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3`}
+          >
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="font-bold text-[#0F172A] text-sm">{activeStudent?.name}</span>
+              <span className="text-[#D6D3CD]" aria-hidden="true">|</span>
+              <span className="font-semibold text-[#065F46]">{activeStudent?.kelas}</span>
+              <span className="text-[#475569]">· Kelompok {activeStudent?.gender}</span>
+              {activeStudent?.kota && activeStudent.kota !== '-' && (
+                <span className="text-[#475569]">· {activeStudent.kota}</span>
+              )}
+            </div>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[11px] font-bold">
+              Pratinjau Admin &amp; Demo Reguler 2
+            </span>
+          </div>
+
+          {!lockedStudent && (
+            <div className="lg:col-span-4 bg-white border border-[#D6D3CD] rounded-md p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-[#0F172A]">Pilih Peserta Ujian (Admin)</h3>
+                <span className="text-[11px] text-[#475569] tabular-nums">
+                  {filteredGroupStudents.length} Siswa
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <ClassDropdown value={filterClass} onChange={onChangeClass} />
+                <select
+                  aria-label="Kelompok"
+                  value={filterGender}
+                  onChange={(e) => onChangeGender(e.target.value as StudentGender)}
+                  className="px-2.5 py-1.5 text-xs bg-[#FAF8F4] border border-[#D6D3CD] rounded-md"
+                >
+                  <option value="Ikhwan">Ikhwan</option>
+                  <option value="Akhwat">Akhwat</option>
+                </select>
+              </div>
+              <select
+                aria-label="Pilih Siswa"
+                value={activeStudent?.id || ''}
+                onChange={(e) => onSelectStudent(e.target.value)}
+                className="w-full px-2.5 py-2 text-xs font-medium bg-[#FAF8F4] border border-[#D6D3CD] rounded-md text-[#0F172A]"
+              >
+                {filteredGroupStudents.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div
           className={`${
@@ -425,16 +484,16 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Grid of All Babs grouped by Kategori */}
       <div className="space-y-6">
+        {!isReguler2Unified && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <BookOpenCheck className="w-4 h-4 text-emerald-700" />
             <h3 className="text-base font-bold text-slate-900">
-              {activeClass === 'Reguler 2' && canAccessReguler2Exam
-                ? 'Daftar Ujian Per Bab Reguler 2 (1 Bab · Pratinjau Admin)'
-                : `Daftar Ujian Per Bab ${activeClass} (${activeBabs.length} Bab)`}
+              {`Daftar Ujian Per Bab ${activeClass} (${activeBabs.length} Bab)`}
             </h3>
             {canAccessReguler2Exam && activeClass !== 'Reguler 2' && (
               <button
@@ -447,11 +506,10 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
             )}
           </div>
           <span className="text-xs text-slate-500">
-            {activeClass === 'Reguler 2' && canAccessReguler2Exam
-              ? "Ujian Utama Otomatis: Pilihan Ganda + Rakit Kata + Matching Bina' + Tap-the-Word (Murni Tashrif Istilahi)"
-              : "12 Bagian Soal: 6 Tashrif Istilahi (Transformasi, Reverse Tasrif, Deret Rumpang, Kontekstual, Koreksi Wazan, Ekstraksi) + 6 Tashrif Lughawi (Madhi, Dhamir, Deret, Mudhari', Deret, Amr)"}
+            12 Bagian Soal: 6 Tashrif Istilahi (Transformasi, Reverse Tasrif, Deret Rumpang, Kontekstual, Koreksi Wazan, Ekstraksi) + 6 Tashrif Lughawi (Madhi, Dhamir, Deret, Mudhari&apos;, Deret, Amr)
           </span>
         </div>
+        )}
 
         {activeClass === 'Reguler 2' && canAccessReguler2Exam ? (
           <Reguler2BabExamRunner canGradeLisan={canGradeReguler2Lisan} />

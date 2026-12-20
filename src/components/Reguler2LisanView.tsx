@@ -1195,34 +1195,37 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     return (
       <div className="space-y-5">
         {!embedded && (
-          <>
-            {/* Admin-only visibility notice */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>
-                  <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Lisan
-                  Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
-                  <strong>Demo Siswa Reguler 2</strong>. Nilai Ujian Lisan otomatis masuk ke{' '}
-                  <strong>Ujian Utama Bab 1</strong>.
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5 pb-6 border-b border-[#D6D3CD]">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#065F46]">
+                  Evaluasi Pelafalan &amp; Hafalan
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 text-[11px] font-bold text-[#B45309]">
+                  <Lock className="w-3 h-3" />
+                  Pratinjau Admin &amp; Demo
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                <Lock className="w-3 h-3" />
-                Tersembunyi dari Santri
-              </span>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+                Ujian Lisan Bab 1
+              </h1>
+              <p className="text-sm text-[#475569]">
+                Pilih kelompok Bina&apos;, tentukan mode latihan lisan, dan rekam bacaan tashrif untuk dinilai admin. Nilai otomatis masuk ke Ujian Utama Bab 1.
+              </p>
             </div>
-
-            {/* Category Header matching Ujian Utama style */}
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-              <h4 className="text-sm font-bold text-slate-800">
-                Tsulatsi Mujarrad · Reguler 2 (Ujian Lisan Tashrif Istilahi)
-              </h4>
-              <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                1 Bab Aktif (Draft Admin)
+            <aside className="bg-white border border-[#D6D3CD] rounded-md px-5 py-4 sm:px-7 sm:py-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 shrink-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded-full shrink-0">
+                Wazan Pokok
               </span>
-            </div>
-          </>
+              <div
+                dir="rtl"
+                lang="ar"
+                className="font-arabic text-3xl sm:text-4xl font-bold text-[#0F172A] leading-[1.9]"
+              >
+                فَعَلَ — يَفْعُلُ
+              </div>
+            </aside>
+          </div>
         )}
 
         {/* Bab 1 Main Ujian Lisan Workspace (Selaras dengan Stitch Kitab Cetak) */}
@@ -1297,7 +1300,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectBina('all')}
-                  className={`sm:col-span-2 rounded-lg bg-white p-4 text-left flex items-center justify-between gap-4 transition-colors ${
+                  className={`sm:col-span-2 rounded-md bg-white p-4 text-left flex items-center justify-between gap-4 transition-colors ${
                     selectedBina === 'all'
                       ? 'border-2 border-[#065F46] bg-emerald-50/30'
                       : 'border border-[#D6D3CD] hover:border-[#065F46]'
@@ -1340,7 +1343,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       key={modeId}
                       type="button"
                       onClick={() => handleSelectMode(modeId)}
-                      className={`w-full min-h-[56px] rounded-lg bg-white px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
+                      className={`w-full min-h-[56px] rounded-md bg-white px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
                         active
                           ? 'border-2 border-[#065F46] bg-emerald-50/30'
                           : 'border border-[#D6D3CD] hover:border-[#065F46]'
@@ -1394,7 +1397,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 })}
               </div>
 
-              <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] p-3.5 space-y-1">
+              <div className="rounded-md bg-[#FAF8F4] border border-[#D6D3CD] p-3.5 space-y-1">
                 <div className="text-xs font-bold text-slate-600">Deskripsi Jenis Terpilih</div>
                 <p className="text-xs text-slate-800 leading-relaxed">
                   {MODE_META[activeMode].description}

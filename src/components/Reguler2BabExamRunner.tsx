@@ -360,23 +360,6 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       <div className="space-y-6">
         {!lisanSessionActive && (
           <>
-            {/* Admin-only visibility notice */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#FDE68A] bg-[#FEF3C7]/70 px-4 py-3 text-xs text-[#78350F]">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#B45309] shrink-0" />
-                <span>
-                  <strong>Pratinjau Khusus Admin &amp; Akun Demo Reguler 2:</strong> Ujian Utama
-                  Reguler 2 ini baru ditampilkan untuk Superadmin, Admin Shorof, dan akun{' '}
-                  <strong>Demo Siswa Reguler 2</strong> (masih tersembunyi dari santri Reguler 2
-                  lainnya).
-                </span>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded bg-[#FEF3C7] border border-[#F59E0B]/40 px-2.5 py-0.5 text-xs font-bold text-[#92400E]">
-                <Lock className="w-3 h-3" />
-                Tersembunyi dari Santri
-              </span>
-            </div>
-
             {/* 1. Top Academic Header Bar (Stitch Agent Gemini 4 Kitab Cetak) */}
             <div className="bg-white border border-[#D6D3CD] rounded-md px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2.5">
@@ -385,7 +368,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     <BookOpen className="w-4 h-4" />
                   </span>
                   <span className="text-sm font-bold text-[#0F172A] truncate">
-                    KIAS REGULER · Reguler 2
+                    Shorof Istilahi · Reguler 2
                   </span>
                 </div>
                 <span className="hidden sm:inline-block h-4 w-px bg-[#D6D3CD]" aria-hidden="true" />
@@ -400,7 +383,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               <button
                 type="button"
                 onClick={() => setShowRefTable((v) => !v)}
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded bg-[#FAF8F4] sm:bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] hover:border-[#065F46] px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md bg-[#FAF8F4] sm:bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] hover:border-[#065F46] px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors"
               >
                 <BookOpen className="w-4 h-4 text-[#065F46]" />
                 <span>Tabel Kitab Hal. 12–13</span>
@@ -487,9 +470,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 <p className="text-xs font-bold uppercase tracking-wider text-[#065F46]">
                   Evaluasi Penguasaan Wazan
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
                   Ujian Utama Bab 1
-                </h2>
+                </h1>
                 <p className="text-sm text-[#475569]">
                   Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi (Tashrif Istilahi Hal. 12–13)
                 </p>
@@ -693,7 +676,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => setScope(item.id)}
-                        className={`rounded-lg bg-white p-4 text-left transition-colors ${
+                        className={`rounded-md bg-white p-4 text-left transition-colors ${
                           active
                             ? 'border-2 border-[#065F46] bg-emerald-50/30'
                             : 'border border-[#D6D3CD] hover:border-[#065F46]'
@@ -722,7 +705,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   <button
                     type="button"
                     onClick={() => setScope('all')}
-                    className={`sm:col-span-2 rounded-lg bg-white p-4 text-left flex items-center justify-between gap-4 transition-colors ${
+                    className={`sm:col-span-2 rounded-md bg-white p-4 text-left flex items-center justify-between gap-4 transition-colors ${
                       scope === 'all'
                         ? 'border-2 border-[#065F46] bg-emerald-50/30'
                         : 'border border-[#D6D3CD] hover:border-[#065F46]'
@@ -769,7 +752,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => setFormatFilter(item.id)}
-                        className={`w-full min-h-[56px] rounded-lg bg-white px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
+                        className={`w-full min-h-[56px] rounded-md bg-white px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
                           active
                             ? 'border-2 border-[#065F46] bg-emerald-50/30'
                             : 'border border-[#D6D3CD] hover:border-[#065F46]'
@@ -813,9 +796,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 </div>
 
                 {/* Deskripsi Format Terpilih */}
-                <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] p-3.5 space-y-1">
-                  <div className="text-xs font-bold text-slate-600">Deskripsi Format Terpilih</div>
-                  <p className="text-xs text-slate-800 leading-relaxed">
+                <div className="rounded-md bg-[#FAF8F4] border border-[#D6D3CD] p-3.5 space-y-1">
+                  <div className="text-xs font-bold text-[#475569]">Deskripsi Format Terpilih</div>
+                  <p className="text-xs text-[#0F172A] leading-relaxed">
                     {REGULER2_EXAM_FORMAT_META[formatFilter].description}
                   </p>
                 </div>
@@ -823,20 +806,20 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </div>
 
             {apiError && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+              <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]">
                 {apiError}
               </div>
             )}
 
             {!examOpen && actorRole === 'student' && (
-              <div className="flex items-center gap-2 rounded-lg border border-[#FDE68A] bg-[#FEF3C7]/70 px-4 py-3 text-xs font-medium text-[#92400E]">
+              <div className="flex items-center gap-2 rounded-md border border-[#FDE68A] bg-[#FEF3C7]/70 px-4 py-3 text-xs font-medium text-[#92400E]">
                 <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
                 <span>Akses Ujian Reguler 2 Bab 1 sedang ditutup oleh pengajar.</span>
               </div>
             )}
 
             {/* 6. Clean Bottom Launch Bar */}
-            <div className="bg-white border border-[#D6D3CD] rounded-lg px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="bg-white border border-[#D6D3CD] rounded-md px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
                 <span className="font-bold text-slate-900">Paket terpilih:</span>
                 <span>{REGULER2_QUESTIONS_PER_FORMAT} Soal</span>

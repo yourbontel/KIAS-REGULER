@@ -1131,7 +1131,7 @@ export default function App() {
   // Wait for initial roster fetch before redirecting a DB-only student session to LoginView
   if (session?.role === 'student' && !loggedInStudent && !initialDataLoaded) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center p-6">
         <div className="bg-white border border-slate-200 rounded-2xl px-6 py-8 text-center max-w-sm w-full space-y-2">
           <div className="text-sm font-bold text-slate-900">Memuat data siswa...</div>
           <div className="text-xs text-slate-500">
@@ -1271,11 +1271,18 @@ export default function App() {
   const concreteGender: StudentGender | undefined =
     filterGender === 'Semua' ? undefined : filterGender;
 
+  const isReguler2ExamSurface =
+    isShorof &&
+    canAccessReguler2Features &&
+    ((currentSection === 'practice' &&
+      (filterClass === 'Reguler 2' || loggedInStudent?.kelas === 'Reguler 2')) ||
+      currentSection === 'reguler2_lisan');
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
       {/* TOP BAR CONTRACT: Strictly 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 py-4">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#D6D3CD]">
+        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 py-3">
           {/* Zone 1: Single wordmark + active subject indicator */}
           <div className="flex items-center gap-2.5 shrink-0">
             <a
@@ -1286,7 +1293,7 @@ export default function App() {
                   isSuperadmin ? 'recap' : isShorof ? 'practice' : 'my_progress'
                 );
               }}
-              className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+              className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0"
             >
               KIAS Reguler
             </a>
@@ -1295,24 +1302,24 @@ export default function App() {
                 type="button"
                 onClick={handleBackToSubjectSelect}
                 title="Ganti mata pelajaran (Shorof / Nahwu)"
-                className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
+                className={`hidden sm:inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
                   isShorof
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                    : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] hover:bg-emerald-100'
+                    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-amber-100'
                 }`}
               >
-                <BookOpen className="w-3 h-3" />
+                <BookOpen className="w-3.5 h-3.5" />
                 Ganti Mapel
               </button>
             ) : (
               <span
-                className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${
                   isShorof
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
                 }`}
               >
-                <BookOpen className="w-3 h-3" />
+                <BookOpen className="w-3.5 h-3.5" />
                 Khusus {isShorof ? 'Shorof' : 'Nahwu'}
               </span>
             )}
@@ -1321,7 +1328,7 @@ export default function App() {
           {/* Zone 2: Navigation links */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#475569]"
           >
             {navItems.map((item) => (
               <button
@@ -1329,10 +1336,10 @@ export default function App() {
                 type="button"
                 aria-current={currentSection === item.id ? 'page' : undefined}
                 onClick={() => setActiveSection(item.id)}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                className={`min-h-[40px] py-2 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
                   currentSection === item.id
-                    ? 'text-slate-900 border-emerald-700 font-semibold'
-                    : 'border-transparent hover:text-slate-900'
+                    ? 'text-[#065F46] border-[#065F46] font-bold'
+                    : 'border-transparent hover:text-[#0F172A]'
                 }`}
               >
                 {item.label}
@@ -1342,11 +1349,11 @@ export default function App() {
 
           {/* Zone 3: User badge, password, and logout */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 max-w-[180px]">
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#F4F0EA] border border-[#D6D3CD] text-xs font-semibold text-[#0F172A] max-w-[190px]">
               {isSuperadmin ? (
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-900 shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
               ) : (
-                <GraduationCap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <GraduationCap className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
               )}
               <span className="truncate">
                 {isSuperadmin ? adminShortLabel : loggedInStudent?.name}
@@ -1358,9 +1365,9 @@ export default function App() {
               onClick={() => setShowAccountModal(true)}
               title="Ganti Password"
               aria-label="Ganti Password"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-md transition-colors whitespace-nowrap shrink-0"
             >
-              <KeyRound className="w-3.5 h-3.5" />
+              <KeyRound className="w-3.5 h-3.5 text-[#475569]" />
               <span className="hidden xl:inline">Password</span>
             </button>
 
@@ -1368,7 +1375,7 @@ export default function App() {
               type="button"
               onClick={() => setShowLogoutConfirm(true)}
               title="Keluar dari akun"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-rose-100 border border-[#FECACA] rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Keluar</span>
@@ -1380,15 +1387,15 @@ export default function App() {
       {/* Mobile Navigation Strip (visible only below md) */}
       <nav
         aria-label="Navigasi mobile"
-        className="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-2 overflow-x-auto"
+        className="md:hidden bg-white border-b border-[#D6D3CD] px-4 py-2 flex items-center gap-2 overflow-x-auto"
       >
         {canSwitchSubject && (
           <button
             type="button"
             onClick={handleBackToSubjectSelect}
-            className="px-2.5 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+            className="min-h-[40px] px-3 py-2 text-xs font-semibold rounded-md bg-[#F4F0EA] border border-[#D6D3CD] text-[#0F172A] hover:bg-slate-200 whitespace-nowrap shrink-0 inline-flex items-center gap-1"
           >
-            <ArrowLeft className="w-3 h-3" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             Mapel
           </button>
         )}
@@ -1398,10 +1405,10 @@ export default function App() {
             type="button"
             aria-current={currentSection === item.id ? 'page' : undefined}
             onClick={() => setActiveSection(item.id)}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
               currentSection === item.id
-                ? 'bg-slate-900 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#065F46] text-white'
+                : 'text-[#475569] hover:bg-[#F4F0EA]'
             }`}
           >
             {item.mobileLabel}
@@ -1410,36 +1417,36 @@ export default function App() {
       </nav>
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-8">
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {dbSyncError && (
           <div
             role="alert"
-            className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+            className="mb-6 rounded-md border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#92400E]"
           >
             Sinkronisasi database terganggu: {dbSyncError}
           </div>
         )}
 
         {/* Page Header & 4-Cohort Quick Switcher Strip */}
-        <section className="mb-8">
+        <section className={isReguler2ExamSurface ? 'mb-5' : 'mb-8'}>
           {canSwitchSubject ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/80">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#D6D3CD]">
               <button
                 type="button"
                 onClick={handleBackToSubjectSelect}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
+                className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Kembali ke Pilihan Mata Pelajaran
               </button>
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200">
+              <div className="inline-flex items-center gap-1 p-1 rounded-md bg-white border border-[#D6D3CD]">
                 <button
                   type="button"
                   onClick={() => handleSelectSubject('shorof')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                  className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
                     isShorof
-                      ? 'bg-emerald-700 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      ? 'bg-[#065F46] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA]'
                   }`}
                 >
                   Bagian Shorof
@@ -1447,10 +1454,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleSelectSubject('nahwu')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                  className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
                     !isShorof
-                      ? 'bg-amber-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      ? 'bg-[#B45309] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA]'
                   }`}
                 >
                   Bagian Nahwu
@@ -1458,12 +1465,12 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/80">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#D6D3CD]">
               <div
                 className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${
                   isShorof
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -1474,6 +1481,7 @@ export default function App() {
             </div>
           )}
 
+          {!isReguler2ExamSurface && (
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-6">
             <div>
               <div className="text-xs font-medium text-slate-500 mb-1">
@@ -1544,6 +1552,7 @@ export default function App() {
               )
             )}
           </div>
+          )}
 
           {/* 4-Cohort Selector Bar: Shown for Admin when in Shorof or shared Roster */}
           {isSuperadmin && (isShorof || currentSection === 'roster') && (
@@ -1809,8 +1818,8 @@ export default function App() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-16">
-        <div className="max-w-[1360px] mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <footer className="bg-white border-t border-[#D6D3CD] mt-16">
+        <div className="max-w-[1360px] mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#475569]">
           <div>
             KIAS Reguler · Bagian {isShorof ? 'Ilmu Shorof' : 'Ilmu Nahwu'} Kelas Reguler 1 &amp; Reguler 2
           </div>
@@ -1821,7 +1830,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveSection(item.id)}
-                  className="hover:text-slate-900 transition-colors"
+                  className="min-h-[36px] hover:text-[#065F46] transition-colors"
                 >
                   {item.label}
                 </button>
