@@ -375,9 +375,11 @@ export interface Reguler2Bab1ScoreSummary {
   tulisAvg: number | null;
   tulisCompleted: number;
   tulisTotal: number;
+  tulisComplete: boolean;
   lisanAvg: number | null;
   lisanCompleted: number;
   lisanTotal: number;
+  lisanComplete: boolean;
   finalScore: number | null;
   passed: boolean;
   hasBothComponents: boolean;
@@ -408,23 +410,23 @@ export function computeReguler2Bab1Summary(
       ? Math.round(lisanEntries.reduce((s, e) => s + e.score, 0) / lisanEntries.length)
       : null;
 
-  const hasBothComponents = tulisAvg !== null && lisanAvg !== null;
-  let finalScore: number | null = null;
-  if (hasBothComponents) {
-    finalScore = Math.round((tulisAvg + lisanAvg) / 2);
-  } else if (tulisAvg !== null) {
-    finalScore = tulisAvg;
-  } else if (lisanAvg !== null) {
-    finalScore = lisanAvg;
-  }
+  const tulisComplete = tulisEntries.length === ALL_TULIS_FORMATS.length;
+  const lisanComplete = lisanEntries.length === ALL_LISAN_MODES.length;
+  const hasBothComponents = tulisComplete && lisanComplete;
+  const finalScore =
+    hasBothComponents && tulisAvg !== null && lisanAvg !== null
+      ? Math.round((tulisAvg + lisanAvg) / 2)
+      : null;
 
   return {
     tulisAvg,
     tulisCompleted: tulisEntries.length,
     tulisTotal: ALL_TULIS_FORMATS.length,
+    tulisComplete,
     lisanAvg,
     lisanCompleted: lisanEntries.length,
     lisanTotal: ALL_LISAN_MODES.length,
+    lisanComplete,
     finalScore,
     passed: finalScore !== null && finalScore >= PASSING_SCORE,
     hasBothComponents,

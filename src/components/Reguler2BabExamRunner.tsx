@@ -545,6 +545,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   >
                     {combinedSummary.passed ? `Lulus · KKM ${PASSING_SCORE}` : `Belum Lulus · KKM ${PASSING_SCORE}`}
                   </span>
+                ) : combinedSummary.tulisCompleted > 0 || combinedSummary.lisanCompleted > 0 ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-[#475569] border border-[#D6D3CD] tabular-nums">
+                    Belum Lengkap · KKM {PASSING_SCORE}
+                  </span>
                 ) : (
                   <span className="text-xs font-semibold text-[#475569] tabular-nums">
                     KKM: {PASSING_SCORE}
@@ -594,10 +598,12 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         ? combinedSummary.passed
                           ? 'Memenuhi KKM'
                           : 'Perlu Remedial'
-                        : combinedSummary.tulisAvg !== null
+                        : combinedSummary.tulisComplete && !combinedSummary.lisanComplete
                         ? 'Tunggu Lisan'
-                        : combinedSummary.lisanAvg !== null
+                        : !combinedSummary.tulisComplete && combinedSummary.lisanComplete
                         ? 'Tunggu Tulis'
+                        : combinedSummary.tulisCompleted > 0 || combinedSummary.lisanCompleted > 0
+                        ? 'Belum lengkap'
                         : '50% + 50%'}
                     </div>
                   </div>
