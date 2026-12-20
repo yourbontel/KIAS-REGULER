@@ -33,6 +33,7 @@ export interface LisanRecordingMeta {
   ext: string;
   fileName: string;
   itemLabel: string;
+  gradingPrompt?: string;
   sizeBytes: number;
   updatedAt: string;
 }
@@ -148,6 +149,22 @@ export async function submitReguler2TulisSession(
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.error || `Gagal mengirim jawaban ujian (HTTP ${res.status}).`);
+  }
+  return data as SubmitReguler2TulisResponse;
+}
+
+export async function fetchReguler2TulisReviewFromServer(
+  scope: Reguler2ExamScope,
+  format: Reguler2ExamFormat
+): Promise<SubmitReguler2TulisResponse> {
+  const qs = new URLSearchParams({ action: 'tulis-review', scope, format });
+  const res = await fetch(`/api/reguler2-exam?${qs.toString()}`, {
+    method: 'GET',
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memuat kunci jawaban (HTTP ${res.status}).`);
   }
   return data as SubmitReguler2TulisResponse;
 }

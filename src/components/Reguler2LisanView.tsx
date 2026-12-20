@@ -69,6 +69,7 @@ interface RecordedAudioItem {
   fileName: string;
   label: string;
   recordedAt: string;
+  gradingPrompt?: string;
   uploadStatus?: 'pending' | 'uploading' | 'saved' | 'error';
   uploadError?: string;
 }
@@ -516,6 +517,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 fileName: meta.fileName,
                 label: meta.itemLabel || k,
                 recordedAt: meta.updatedAt,
+                gradingPrompt: meta.gradingPrompt || '',
                 uploadStatus: 'saved',
               };
             }
@@ -1700,6 +1702,131 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     handleStartSession();
   };
 
+  const [showSubmittedKey, setShowSubmittedKey] = useState(false);
+  const [expandedLobbyKeyMode, setExpandedLobbyKeyMode] = useState<LisanMode | null>(null);
+
+  const renderSubmittedAnswerKey = (modeId: LisanMode) => {
+    const key = `${selectedBina}:${modeId}`;
+    const rec = recordings[key];
+    const isSubmitted = rec?.uploadStatus === 'saved' || Boolean(lisanScores[key]);
+    if (!isSubmitted) return null;
+
+    const rawPrompt = rec?.gradingPrompt || '';
+    const promptBody = rawPrompt.split('Format output penilaian')[0] || '';
+    const promptLines = promptBody
+      ? promptBody
+          .split('\n')
+          .map((l) => l.trim())
+          .filter((l) => /^\d+\.\s+/.test(l))
+      : [];
+
+    return (
+      <div className="rounded-md border border-[#D6D3CD] bg-white p-4 text-left space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5E2DC]">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#065F46]">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>
+              Kunci Jawaban · {MODE_META[modeId].label} ({BINA_SCOPE_META[selectedBina].title})
+            </span>
+          </div>
+          <span className="text-[11px] font-semibold text-[#475569]">
+            Terbuka setelah submit
+          </span>
+        </div>
+
+        {promptLines.length > 0 ? (
+          <div className="space-y-2">
+            {promptLines.map((line, i) => (
+              <div
+                key={i}
+                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] leading-relaxed whitespace-pre-wrap"
+              >
+                {line}
+              </div>
+            ))}
+          </div>
+        ) : modeId === 'flashcard' ? (
+          <div className="space-y-2">
+            {fcDeck.map((c, i) => (
+              <div
+                key={c.id}
+                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] flex flex-wrap items-center justify-between gap-2"
+              >
+                <span>
+                  <strong>{i + 1}.</strong>{' '}
+                  <span dir="rtl" lang="ar" className="font-arabic text-sm font-bold">
+                    {c.promptAr}
+                  </span>{' '}
+                  → {c.shighatLabelId} ({c.shighatLabelAr})
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className="font-arabic text-base font-bold text-[#065F46]"
+                >
+                  {c.answerAr}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : modeId === 'sambung' ? (
+          <div className="space-y-2">
+            {filteredSambungItems.map((item, i) => (
+              <div
+                key={item.id}
+                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] space-y-1"
+              >
+                <div className="font-bold">
+                  {i + 1}. {item.title}
+                </div>
+                <div className="text-[#475569]">
+                  Bacaan awal:{' '}
+                  <span dir="rtl" lang="ar" className="font-arabic text-sm text-[#0F172A]">
+                    {item.promptItems.join(' — ')}
+                  </span>
+                </div>
+                <div className="text-[#065F46] font-semibold">
+                  Kunci sambungan:{' '}
+                  <span dir="rtl" lang="ar" className="font-arabic text-sm font-bold">
+                    {item.expectedReply.join(' — ')}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filteredKoreksiItems.map((item, i) => (
+              <div
+                key={item.id}
+                className="rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs text-[#0F172A] space-y-1"
+              >
+                <div className="font-bold">
+                  {i + 1}. {item.label}
+                </div>
+                <div dir="rtl" lang="ar" className="font-arabic text-sm text-[#475569]">
+                  {item.spokenSentence}
+                </div>
+                <div dir="rtl" lang="ar" className="font-arabic text-sm font-bold text-[#065F46]">
+                  {item.correctSentence}
+                </div>
+                <div className="text-[11px] text-[#334155]">
+                  {item.errors.map((err, ei) => (
+                    <span key={ei} className="inline-block mr-3">
+                      {err.shighatLabel}:{' '}
+                      <span className="line-through text-[#B91C1C]">{err.wrongWord}</span> →{' '}
+                      <strong className="text-[#065F46]">{err.correctWord}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderSubmittedLockStage = () => {
     const saved = lisanScores[scoreKey];
     return (
@@ -1742,6 +1869,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             )}
           </div>
         )}
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowSubmittedKey((v) => !v)}
+            className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded border border-[#065F46] bg-white hover:bg-[#D1FAE5] text-[#065F46] text-xs font-bold transition-colors"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>{showSubmittedKey ? 'Sembunyikan Kunci Jawaban' : 'Lihat Kunci Jawaban'}</span>
+            {showSubmittedKey ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+        {showSubmittedKey && <div className="max-w-2xl mx-auto pt-1">{renderSubmittedAnswerKey(activeMode)}</div>}
       </div>
     );
   };
@@ -2814,6 +2957,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         {entry.note}
                       </div>
                     )}
+                    {(rec?.uploadStatus === 'saved' || Boolean(entry)) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedLobbyKeyMode((prev) => (prev === modeId ? null : modeId))
+                        }
+                        className="w-full min-h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-[#065F46] bg-white hover:bg-[#ECFDF5] text-[#065F46] text-xs font-bold transition-colors"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>
+                          {expandedLobbyKeyMode === modeId
+                            ? 'Tutup Kunci Jawaban'
+                            : 'Lihat Kunci Jawaban'}
+                        </span>
+                      </button>
+                    )}
                     {rec && (
                       <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]/70">
                         <span
@@ -2845,6 +3004,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 );
               })}
             </div>
+            {expandedLobbyKeyMode && (
+              <div className="px-4 pb-4">
+                {renderSubmittedAnswerKey(expandedLobbyKeyMode)}
+              </div>
+            )}
           </div>
 
           {/* Launch Bar (Identical to Ujian Tulisan) */}

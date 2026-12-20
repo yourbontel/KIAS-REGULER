@@ -100,6 +100,10 @@ function ensureTables(db: Pool): Promise<void> {
         )
       `);
       await db.query(`
+        ALTER TABLE reguler2_exam_sessions
+        ADD COLUMN IF NOT EXISTS records_json JSONB
+      `);
+      await db.query(`
         CREATE INDEX IF NOT EXISTS idx_r2_sessions_actor
         ON reguler2_exam_sessions (actor_id, started_at DESC)
       `);
@@ -397,7 +401,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
       const recRes = await db.query(
-        'SELECT score_key, ext, duration_sec, file_name, item_label, octet_length(audio_data) AS size_bytes, updated_at FROM reguler2_lisan_recordings WHERE student_id = $1',
+        'SELECT score_key, ext, duration_sec, file_name, item_label, grading_prompt, octet_length(audio_data) AS size_bytes, updated_at FROM reguler2_lisan_recordings WHERE student_id = $1',
         [requestedStudentId]
       );
       const lisanRecordings: Record<string, unknown> = {};
@@ -407,6 +411,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ext: String(r.ext || 'webm'),
           fileName: String(r.file_name || ''),
           itemLabel: String(r.item_label || ''),
+          gradingPrompt: String(r.grading_prompt || ''),
           sizeBytes: Number(r.size_bytes ?? 0),
           updatedAt: formatTimeId(new Date(r.updated_at)),
         };
@@ -420,6 +425,58 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         actorId,
         actorRole,
         canGradeLisan: canAdminShorof,
+      });
+    }
+
+    if (req.query.action === 'tulis-review') {
+      const scope = String(req.query.scope || '').trim() as Reguler2ExamScope;
+      const format = String(req.query.format || '').trim() as Reguler2ExamFormat;
+      if (!VALID_SCOPES.has(scope) || !VALID_FORMATS.has(format)) {
+        return res.status(400).json({ error: 'Cakupan atau format ujian tidak valid.' });
+      }
+      const { rows } = await db.query(
+        `SELECT id, scope, format, question_ids, right_key_maps, submitted_at, score, correct_count, total_questions, verification_code, records_json
+         FROM reguler2_exam_sessions
+         WHERE actor_id = $1 AND scope = $2 AND format = $3 AND submitted_at IS NOT NULL
+         ORDER BY submitted_at DESC
+         LIMIT 1`,
+        [actorId, scope, format]
+      );
+      const sess = rows[0];
+      if (!sess) {
+        return res.status(403).json({
+          error: 'Kunci jawaban hanya dapat dibuka setelah Anda mengirimkan jawaban untuk paket ini.',
+        });
+      }
+      let records: GradedReguler2Record[] = [];
+      if (Array.isArray(sess.records_json) && sess.records_json.length > 0) {
+        records = sess.records_json as GradedReguler2Record[];
+      } else {
+        const questionIds: string[] = Array.isArray(sess.question_ids) ? sess.question_ids : [];
+        const rightKeyMaps: Record<string, Record<string, string>> =
+          sess.right_key_maps && typeof sess.right_key_maps === 'object' ? sess.right_key_maps : {};
+        for (const qid of questionIds) {
+          const q = QUESTION_BY_ID.get(qid);
+          if (!q) continue;
+          const graded = gradeOneAnswer(q, undefined, rightKeyMaps);
+          records.push({
+            ...graded,
+            userAnswerSummary: 'Lihat kunci jawaban resmi di bawah',
+          });
+        }
+      }
+      const submittedDate = new Date(sess.submitted_at);
+      const score = Number(sess.score ?? 0);
+      return res.status(200).json({
+        score,
+        correctCount: Number(sess.correct_count ?? 0),
+        total: Number(sess.total_questions ?? records.length),
+        passed: score >= PASSING_SCORE,
+        timedOut: false,
+        verificationCode: String(sess.verification_code || ''),
+        submittedAt: submittedDate.toISOString(),
+        updatedAt: formatTimeId(submittedDate),
+        records,
       });
     }
 
@@ -670,9 +727,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     await db.query(
       `UPDATE reguler2_exam_sessions
-       SET submitted_at = $2, score = $3, correct_count = $4, total_questions = $5, verification_code = $6
+       SET submitted_at = $2, score = $3, correct_count = $4, total_questions = $5, verification_code = $6, records_json = $7::jsonb
        WHERE id = $1`,
-      [sessionId, submittedIso, score, correctCount, total, verificationCode]
+      [sessionId, submittedIso, score, correctCount, total, verificationCode, JSON.stringify(records)]
     );
 
     await db.query(

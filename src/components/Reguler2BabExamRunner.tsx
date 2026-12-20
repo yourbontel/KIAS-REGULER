@@ -43,6 +43,7 @@ import {
   clearLegacyLocalReguler2Scores,
   computeReguler2Bab1Summary,
   fetchReguler2ScoresFromServer,
+  fetchReguler2TulisReviewFromServer,
   startReguler2TulisSession,
   submitReguler2TulisSession,
   type LisanScoreMap,
@@ -162,6 +163,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [collectedAnswers, setCollectedAnswers] = useState<ClientReguler2AnswerPayload[]>([]);
   const [gradedResult, setGradedResult] = useState<SubmitReguler2TulisResponse | null>(null);
+  const [isLoadingReview, setIsLoadingReview] = useState(false);
   const autoSubmitTriggeredRef = useRef(false);
 
   // Per-question draft states
@@ -255,6 +257,21 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       setApiError(err instanceof Error ? err.message : 'Gagal mengirim jawaban ke server.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleViewTulisReview = async () => {
+    if (isLoadingReview) return;
+    setIsLoadingReview(true);
+    setApiError(null);
+    try {
+      const data = await fetchReguler2TulisReviewFromServer(scope, formatFilter);
+      setGradedResult(data);
+      setPhase('result');
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Gagal memuat kunci jawaban.');
+    } finally {
+      setIsLoadingReview(false);
     }
   };
 
@@ -831,15 +848,28 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 <span className="font-semibold text-[#065F46]">Nilai terverifikasi server</span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void handleStartExam()}
-                disabled={isStarting || (!examOpen && actorRole === 'student')}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white px-5 py-2.5 text-sm font-bold transition-colors shrink-0"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>{isStarting ? 'Menyiapkan Soal...' : 'Mulai Ujian Tulisan Bab 1'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {tulisScores[`${scope}:${formatFilter}`] && (
+                  <button
+                    type="button"
+                    onClick={() => void handleViewTulisReview()}
+                    disabled={isLoadingReview}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded border border-[#065F46] bg-[#ECFDF5] hover:bg-[#D1FAE5] disabled:opacity-50 text-[#065F46] px-4 py-2.5 text-sm font-bold transition-colors"
+                  >
+                    <BookOpen className="w-4 h-4" />
+                    <span>{isLoadingReview ? 'Memuat Kunci...' : 'Lihat Kunci Jawaban'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleStartExam()}
+                  disabled={isStarting || (!examOpen && actorRole === 'student')}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white px-5 py-2.5 text-sm font-bold transition-colors"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>{isStarting ? 'Menyiapkan Soal...' : 'Mulai Ujian Tulisan Bab 1'}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
