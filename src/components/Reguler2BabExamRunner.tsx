@@ -628,7 +628,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div
               role="tablist"
               aria-label="Pilih Jenis Ujian Reguler 2 Bab 1"
-              className="flex items-center gap-6 sm:gap-8 border-b border-[#D6D3CD]"
+              className="flex items-center gap-5 sm:gap-8 border-b border-[#D6D3CD] overflow-x-auto whitespace-nowrap"
             >
               <button
                 type="button"
@@ -642,7 +642,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 }`}
               >
                 <BookOpen className="w-4 h-4 shrink-0" />
-                <span>Ujian Tulisan (4 Format)</span>
+                <span>
+                  Ujian Tulisan <span className="hidden sm:inline">(4 Format)</span>
+                </span>
                 <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
                   {combinedSummary.tulisAvg !== null
                     ? combinedSummary.tulisAvg
@@ -661,7 +663,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 }`}
               >
                 <Mic className="w-4 h-4 shrink-0" />
-                <span>Ujian Lisan (3 Mode + Audio)</span>
+                <span>
+                  Ujian Lisan <span className="hidden sm:inline">(3 Mode + Audio)</span>
+                </span>
                 <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
                   {combinedSummary.lisanAvg !== null
                     ? combinedSummary.lisanAvg
@@ -1139,9 +1143,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       modeLabel: REGULER2_EXAM_FORMAT_META[rec.format].label,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[11px] font-semibold text-[#475569] hover:text-[#92400E] transition-colors"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-xs font-semibold text-[#475569] hover:text-[#92400E] transition-colors"
                 >
-                  <Flag className="w-3 h-3" />
+                  <Flag className="w-3.5 h-3.5" />
                   Laporkan Masalah
                 </button>
               </div>
@@ -1258,13 +1262,13 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => setSelectedMcqId(opt.id)}
-                    className={`rounded-xl border p-4 text-left transition-all ${stateClass}`}
+                    className={`rounded-md border p-4 text-left transition-all ${stateClass}`}
                   >
                     {opt.labelAr && (
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-2xl font-bold text-slate-900 mb-1"
+                        className="font-arabic text-2xl font-bold text-slate-900 leading-[1.9] mb-1"
                       >
                         {opt.labelAr}
                       </div>
@@ -1282,7 +1286,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         {/* FORMAT 2: RAKIT KATA */}
         {currentQuestion.format === 'assemble' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-center gap-4 rounded-md border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3">
               <div className="text-center">
                 <div className="text-[11px] text-slate-500">Asal Fi&apos;il</div>
                 <div dir="rtl" lang="ar" className="font-arabic text-xl font-bold text-slate-900">
@@ -1570,13 +1574,13 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         )}
 
         {apiError && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+          <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
             {apiError}
           </div>
         )}
 
         {/* Footer Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E2E8F0]">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 pt-4 border-t border-[#E2E8F0]">
           <button
             type="button"
             onClick={() =>
@@ -1590,7 +1594,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 modeLabel: REGULER2_EXAM_FORMAT_META[currentQuestion.format].label,
               })
             }
-            className="min-h-[40px] inline-flex items-center gap-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[#475569] hover:text-[#92400E] px-3 py-2 text-xs font-semibold transition-colors"
+            className="min-h-[42px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[#475569] hover:text-[#92400E] px-3.5 py-2 text-xs font-semibold transition-colors"
           >
             <Flag className="w-3.5 h-3.5" />
             <span>Laporkan Masalah</span>
@@ -1599,7 +1603,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             type="button"
             disabled={!canSubmitCurrent}
             onClick={handleCommitAndAdvance}
-            className="min-h-[44px] inline-flex items-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
+            className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
           >
             <span>
               {isSubmitting
