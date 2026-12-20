@@ -19,6 +19,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Send,
   ShieldCheck,
   Sparkles,
   Square,
@@ -69,7 +70,7 @@ interface RecordedAudioItem {
   fileName: string;
   label: string;
   recordedAt: string;
-  uploadStatus?: 'uploading' | 'saved' | 'error';
+  uploadStatus?: 'pending' | 'uploading' | 'saved' | 'error';
   uploadError?: string;
 }
 
@@ -612,14 +613,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleDeleteRecording = (key: string) => {
+    const existing = recordingsRef.current[key];
+    const wasSavedOnServer = Boolean(
+      existing && (existing.uploadStatus === 'saved' || !existing.isBlobUrl)
+    );
     setRecordings((prev) => {
-      const existing = prev[key];
-      if (!existing) return prev;
-      if (existing.isBlobUrl) URL.revokeObjectURL(existing.url);
+      const curr = prev[key];
+      if (!curr) return prev;
+      if (curr.isBlobUrl) URL.revokeObjectURL(curr.url);
       const next = { ...prev };
       delete next[key];
       return next;
     });
+    if (!wasSavedOnServer) return;
     const [binaPart, modePart] = key.split(':');
     if (
       binaPart &&
@@ -738,21 +744,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               fileName,
               label: meta.label,
               recordedAt,
-              uploadStatus: 'uploading',
+              uploadStatus: 'pending',
             },
           };
-        });
-
-        void uploadRecordingToDatabase({
-          key: meta.key,
-          bina: meta.bina,
-          mode: meta.mode,
-          blob,
-          mimeType: mime,
-          ext,
-          durationSec,
-          fileName,
-          label: meta.label,
         });
       };
 
@@ -821,7 +815,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       if (isRecordingRef.current) {
         stopRecording();
       }
-      playWin();
+      playExamFinishedAudio(fcFallbackTimeoutRef);
       return;
     }
 
@@ -866,7 +860,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             if (isRecordingRef.current) {
               stopRecording();
             }
-            playWin();
+            playExamFinishedAudio(fcFallbackTimeoutRef);
           }
         } else {
           setFcSecLeft(localSec);
@@ -1143,6 +1137,27 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     runStep(0);
   };
 
+  const playExamFinishedAudio = (
+    fallbackTimerRef: React.MutableRefObject<number | null>
+  ) => {
+    playWin();
+    if (sfxMuted) return;
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    fallbackTimerRef.current = window.setTimeout(() => {
+      playGeminiAudioOrFallback(
+        'epilog-selesai',
+        'Alhamdulillah, ujian lisan telah selesai. Silakan dengarkan kembali hasil rekaman Anda, lalu konfirmasi apakah ingin langsung dikirim untuk dinilai, atau mengulang rekaman.',
+        14000,
+        fallbackTimerRef,
+        () => {},
+        'id-ID'
+      );
+    }, 350);
+  };
+
   // --- Sambung Suara runner (Full Otomatis 5 Soal) ---
   const runSambungAtIndex = (idx: number, sessionId: number) => {
     if (crSessionRef.current !== sessionId) return;
@@ -1162,7 +1177,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       if (isRecordingRef.current) {
         stopRecording();
       }
-      playWin();
+      playExamFinishedAudio(crFallbackTimeoutRef);
       return;
     }
 
@@ -1213,7 +1228,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             if (isRecordingRef.current) {
               stopRecording();
             }
-            playWin();
+            playExamFinishedAudio(crFallbackTimeoutRef);
           }
         } else {
           setCrSecLeft(sec);
@@ -1306,7 +1321,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       if (isRecordingRef.current) {
         stopRecording();
       }
-      playWin();
+      playExamFinishedAudio(crFallbackTimeoutRef);
     }
   };
 
@@ -1337,7 +1352,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       if (isRecordingRef.current) {
         stopRecording();
       }
-      playWin();
+      playExamFinishedAudio(ktFallbackTimeoutRef);
       return;
     }
 
@@ -1388,7 +1403,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             if (isRecordingRef.current) {
               stopRecording();
             }
-            playWin();
+            playExamFinishedAudio(ktFallbackTimeoutRef);
           }
         } else {
           setKtSecLeft(sec);
@@ -1473,7 +1488,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       if (isRecordingRef.current) {
         stopRecording();
       }
-      playWin();
+      playExamFinishedAudio(ktFallbackTimeoutRef);
     }
   };
 
@@ -1566,9 +1581,40 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     [recordings, selectedBina]
   );
 
+  const handleConfirmSubmitRecording = () => {
+    const rec = recordings[scoreKey];
+    if (!rec || !rec.blob) return;
+    void uploadRecordingToDatabase({
+      key: scoreKey,
+      bina: selectedBina,
+      mode: activeMode,
+      blob: rec.blob,
+      mimeType: rec.mimeType || 'audio/webm',
+      ext: rec.ext,
+      durationSec: rec.durationSec,
+      fileName: rec.fileName,
+      label: rec.label,
+    });
+  };
+
+  const handleRetryRecording = () => {
+    stopAllTimers();
+    stopRecording();
+    setRecordings((prev) => {
+      const curr = prev[scoreKey];
+      if (!curr) return prev;
+      if (curr.isBlobUrl) URL.revokeObjectURL(curr.url);
+      const next = { ...prev };
+      delete next[scoreKey];
+      return next;
+    });
+    handleStartSession();
+  };
+
   const renderModeRecorder = () => {
     const step1Done = Boolean(activeRecording) && !isRecording;
-    const step2Active = step1Done;
+    const isPendingConfirm = step1Done && activeRecording?.uploadStatus === 'pending';
+    const isSavedInDb = step1Done && activeRecording?.uploadStatus === 'saved';
     return (
       <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
         {/* Micro-stepper alur 3 langkah */}
@@ -1589,16 +1635,24 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <span className="text-[#475569]" aria-hidden="true">→</span>
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded border ${
-                step2Active
+                isSavedInDb
+                  ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                  : step1Done
+                    ? 'bg-[#B45309] border-[#B45309] text-white'
+                    : 'bg-white border-[#D6D3CD] text-[#475569]'
+              }`}
+            >
+              {isSavedInDb ? <Check className="w-3 h-3" /> : null}
+              2. Konfirmasi &amp; Kirim
+            </span>
+            <span className="text-[#475569]" aria-hidden="true">→</span>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded border ${
+                isSavedInDb
                   ? 'bg-[#065F46] border-[#065F46] text-white'
                   : 'bg-white border-[#D6D3CD] text-[#475569]'
               }`}
             >
-              {activeRecording?.uploadStatus === 'saved' ? <Check className="w-3 h-3" /> : null}
-              2. Tersimpan Otomatis di Database
-            </span>
-            <span className="text-[#475569]" aria-hidden="true">→</span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded border bg-white border-[#D6D3CD] text-[#475569]">
               3. Dinilai Pengajar
             </span>
           </div>
@@ -1616,9 +1670,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   ? 'bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] animate-pulse'
                   : isRecording && isRecordingPaused
                     ? 'bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309]'
-                    : activeRecording
-                      ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]'
-                      : 'bg-white border border-[#D6D3CD] text-[#475569]'
+                    : isPendingConfirm
+                      ? 'bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309]'
+                      : activeRecording
+                        ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]'
+                        : 'bg-white border border-[#D6D3CD] text-[#475569]'
               }`}
             >
               <Mic className="w-4 h-4" />
@@ -1645,9 +1701,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     Jeda · AI Berbicara
                   </span>
                 )}
+                {isPendingConfirm && (
+                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
+                    Menunggu Konfirmasi Kirim
+                  </span>
+                )}
                 {activeRecording && !isRecording && activeRecording.uploadStatus === 'uploading' && (
                   <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
-                    Menyimpan ke Database...
+                    Mengirim ke Database...
                   </span>
                 )}
                 {activeRecording && !isRecording && activeRecording.uploadStatus === 'error' && (
@@ -1655,15 +1716,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     Gagal Simpan ke Database
                   </span>
                 )}
-                {activeRecording &&
-                  !isRecording &&
-                  activeRecording.uploadStatus !== 'uploading' &&
-                  activeRecording.uploadStatus !== 'error' && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
-                      <Database className="w-3 h-3" />
-                      Tersimpan di Database · {activeRecording.recordedAt}
-                    </span>
-                  )}
+                {activeRecording && !isRecording && activeRecording.uploadStatus === 'saved' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
+                    <Database className="w-3 h-3" />
+                    Tersimpan di Database · {activeRecording.recordedAt}
+                  </span>
+                )}
               </div>
               <p
                 className={`text-xs mt-0.5 ${
@@ -1677,15 +1735,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   : isRecording && isRecordingPaused
                     ? 'Rekaman dijeda sejenak saat suara AI membacakan soal berikutnya...'
                     : isRecording
-                      ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]} secara otomatis — akan berhenti & tersimpan ke database saat sesi selesai.`
-                      : activeRecording?.uploadStatus === 'uploading'
-                        ? 'Sedang menyimpan rekaman suara ke database secara otomatis...'
-                        : activeRecording?.uploadStatus === 'error'
-                          ? activeRecording.uploadError ||
-                            'Gagal menyimpan rekaman ke database. Tekan Simpan Ulang.'
-                          : activeRecording
-                            ? `Rekaman ${MODE_LABEL_MAP[activeMode]} sudah tersimpan otomatis di database. Santri tidak perlu mengirim file ke pengajar.`
-                            : `Rekaman dimulai, berhenti, & tersimpan otomatis ke database mengikuti suara AI (${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}).`}
+                      ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]} secara otomatis — akan berhenti saat semua soal selesai.`
+                      : isPendingConfirm
+                        ? 'Dengarkan hasil rekaman Anda terlebih dahulu, lalu pilih lanjut kirim untuk dinilai atau ulangi rekaman.'
+                        : activeRecording?.uploadStatus === 'uploading'
+                          ? 'Sedang mengirim dan menyimpan rekaman suara ke database...'
+                          : activeRecording?.uploadStatus === 'error'
+                            ? activeRecording.uploadError ||
+                              'Gagal menyimpan rekaman ke database. Tekan Simpan Ulang.'
+                            : activeRecording
+                              ? `Rekaman ${MODE_LABEL_MAP[activeMode]} sudah terkirim & tersimpan di database untuk dinilai pengajar.`
+                              : `Rekaman dimulai & berhenti otomatis mengikuti suara AI (${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}).`}
               </p>
             </div>
           </div>
@@ -1707,38 +1767,61 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {activeRecording.uploadStatus === 'error' && activeRecording.blob && (
                   <button
                     type="button"
-                    onClick={() =>
-                      void uploadRecordingToDatabase({
-                        key: scoreKey,
-                        bina: selectedBina,
-                        mode: activeMode,
-                        blob: activeRecording.blob!,
-                        mimeType: activeRecording.mimeType || 'audio/webm',
-                        ext: activeRecording.ext,
-                        durationSec: activeRecording.durationSec,
-                        fileName: activeRecording.fileName,
-                        label: activeRecording.label,
-                      })
-                    }
+                    onClick={handleConfirmSubmitRecording}
                     className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] transition-colors"
                   >
                     <Database className="w-3.5 h-3.5" />
                     Simpan Ulang
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleDeleteRecording(scoreKey)}
-                  title={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
-                  aria-label={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
-                  className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {!isPendingConfirm && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteRecording(scoreKey)}
+                    title={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
+                    aria-label={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
+                    className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </>
             )}
           </div>
         </div>
+
+        {/* Konfirmasi kirim rekaman untuk dinilai atau ulangi */}
+        {isPendingConfirm && activeRecording?.blob && (
+          <div className="rounded-md border-2 border-[#F59E0B] bg-[#FFFBEB] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-xs font-bold text-[#92400E]">
+                Konfirmasi Pengiriman Rekaman
+              </div>
+              <p className="text-xs text-[#78350F] leading-relaxed">
+                Apakah rekaman <strong>{MODE_LABEL_MAP[activeMode]}</strong> ini lanjut dikirim ke
+                database untuk dinilai pengajar, atau mau mengulang rekaman?
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleRetryRecording}
+                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded border border-[#D6D3CD] bg-white hover:border-[#B45309] hover:text-[#B45309] text-xs font-bold text-[#0F172A] transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Ulangi Rekaman
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSubmitRecording}
+                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-[#065F46] hover:bg-[#004532] text-white text-xs font-bold transition-colors"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Lanjut Kirim untuk Dinilai
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -2180,7 +2263,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <span className="text-xs text-slate-600">
                   {canGradeLisan
                     ? 'Nilai yang disimpan otomatis masuk ke Nilai Akhir Ujian Utama Bab 1'
-                    : 'Rekam audio tiap jenis soal lalu unduh untuk dinilai Admin Shorof'}
+                    : 'Rekam audio tiap jenis soal lalu konfirmasi kirim ke database untuk dinilai Admin Shorof'}
                 </span>
               )}
             </div>
@@ -2219,9 +2302,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     </div>
                     {rec && (
                       <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]/70">
-                        <span className="min-h-[36px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
+                        <span
+                          className={`min-h-[36px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border ${
+                            rec.uploadStatus === 'pending'
+                              ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
+                              : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                          }`}
+                        >
                           <Database className="w-3.5 h-3.5" />
-                          Tersimpan di Database
+                          {rec.uploadStatus === 'pending'
+                            ? 'Belum Dikonfirmasi'
+                            : 'Tersimpan di Database'}
                         </span>
                         <button
                           type="button"
@@ -3363,10 +3454,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </>
         ) : (
           <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3 text-xs text-[#475569] leading-relaxed">
-            Rekaman suara Ujian Lisan otomatis tersimpan ke{' '}
-            <strong className="text-[#0F172A]">database</strong> saat sesi selesai — santri tidak
-            perlu mengunduh atau mengirimkan file ke pengajar. Penilaian Ujian Lisan dilakukan
-            langsung oleh <strong className="text-[#0F172A]">Superadmin</strong> dan{' '}
+            Setelah selesai merekam suara, dengarkan hasil rekaman lalu konfirmasi{' '}
+            <strong className="text-[#0F172A]">Lanjut Kirim untuk Dinilai</strong> agar tersimpan ke{' '}
+            <strong className="text-[#0F172A]">database</strong> (atau pilih{' '}
+            <strong className="text-[#0F172A]">Ulangi Rekaman</strong> jika ingin mengulang) —
+            santri tidak perlu mengunduh atau mengirimkan file ke pengajar. Penilaian Ujian Lisan
+            dilakukan oleh <strong className="text-[#0F172A]">Superadmin</strong> dan{' '}
             <strong className="text-[#0F172A]">Admin Shorof</strong>, dan nilainya otomatis masuk ke
             Ujian Utama Bab 1.
           </div>
