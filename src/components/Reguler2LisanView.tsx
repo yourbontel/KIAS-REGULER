@@ -2808,6 +2808,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         {entry ? entry.score : '—'}
                       </span>
                     </div>
+                    {entry?.note && (
+                      <div className="rounded bg-white border border-[#E5E2DC] px-2.5 py-2 text-[11px] text-slate-700 leading-relaxed">
+                        <span className="font-bold text-slate-900">Catatan: </span>
+                        {entry.note}
+                      </div>
+                    )}
                     {rec && (
                       <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]/70">
                         <span
