@@ -10,8 +10,6 @@ import {
   Database,
   Download,
   ExternalLink,
-  Eye,
-  EyeOff,
   Flame,
   Lock,
   Mic,
@@ -194,19 +192,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [fcFinished, setFcFinished] = useState(false);
   const [fcIndex, setFcIndex] = useState(0);
   const [fcSecLeft, setFcSecLeft] = useState(5);
-  const [fcShowKeys, setFcShowKeys] = useState(false);
 
   // --- Sambung Suara state ---
   const [crActiveId, setCrActiveId] = useState<string>('shahih-nashara');
   const [crPhase, setCrPhase] = useState<'idle' | 'prompting' | 'replying' | 'done'>('idle');
   const [crSecLeft, setCrSecLeft] = useState(12);
-  const [crReveal, setCrReveal] = useState(false);
 
   // --- Koreksi Tashrif (Audio) state ---
   const [ktActiveId, setKtActiveId] = useState<string>('kt-shahih-1');
   const [ktPhase, setKtPhase] = useState<'idle' | 'speaking' | 'replying' | 'done'>('idle');
   const [ktSecLeft, setKtSecLeft] = useState(12);
-  const [ktReveal, setKtReveal] = useState(false);
 
   // --- Per-Jenis-Soal Audio Recorder & Gemini Web Grading state ---
   const [isRecording, setIsRecording] = useState(false);
@@ -320,11 +315,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setFcIndex(0);
     setFcSecLeft(fcSpeedSec);
     setFcFinished(false);
-    setFcShowKeys(false);
     setCrPhase('idle');
-    setCrReveal(false);
     setKtPhase('idle');
-    setKtReveal(false);
     resampleSessionItems(nextBina);
   };
 
@@ -932,7 +924,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const sessionId = ++fcSessionRef.current;
     setFcRunning(true);
     setFcFinished(false);
-    setFcShowKeys(false);
     await prepareAutoMicStream();
     if (fcSessionRef.current !== sessionId) {
       releasePrewarmedStream();
@@ -1185,7 +1176,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrActiveId(item.id);
     setCrPhase('prompting');
     setCrSecLeft(item.replySeconds);
-    setCrReveal(false);
 
     if (idx > 0 && isRecordingRef.current) {
       pauseRecording();
@@ -1360,7 +1350,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setKtActiveId(item.id);
     setKtPhase('speaking');
     setKtSecLeft(item.replySeconds);
-    setKtReveal(false);
 
     if (idx > 0 && isRecordingRef.current) {
       pauseRecording();
@@ -1521,11 +1510,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setFcFinished(false);
     setFcIndex(0);
     setFcSecLeft(fcSpeedSec);
-    setFcShowKeys(false);
     setCrPhase('idle');
-    setCrReveal(false);
     setKtPhase('idle');
-    setKtReveal(false);
     setPhase('ready');
     onSessionChange?.(true);
     if (typeof window !== 'undefined') {
@@ -2662,18 +2648,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <div className="flex flex-wrap justify-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => setFcShowKeys((v) => !v)}
-                      className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded border border-[#065F46] bg-white text-[#065F46] text-xs font-bold hover:bg-[#ECFDF5] transition-colors"
-                    >
-                      {fcShowKeys ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      {fcShowKeys ? 'Sembunyikan Kunci' : 'Lihat Kunci Jawaban'}
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => {
                         stopAllTimers();
                         setFcFinished(false);
-                        setFcShowKeys(false);
                         setFcIndex(0);
                         setFcSecLeft(fcSpeedSec);
                       }}
@@ -2683,33 +2660,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       Ulangi Sesi
                     </button>
                   </div>
-
-                  {fcShowKeys && (
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 text-left">
-                      {fcDeck.map((card, idx) => (
-                        <div
-                          key={card.id}
-                          className={`rounded-md bg-white border border-[#D6D3CD] p-3 space-y-1 ${
-                            idx === fcDeck.length - 1 && fcDeck.length % 2 === 1
-                              ? 'col-span-2 sm:col-span-1'
-                              : ''
-                          }`}
-                        >
-                          <div className="text-xs text-[#475569] tabular-nums">
-                            #{idx + 1} · {card.shighatLabelId}
-                          </div>
-                          <div className="text-xs font-semibold text-[#0F172A]">{card.binaLabel}</div>
-                          <div
-                            dir="rtl"
-                            lang="ar"
-                            className="font-arabic text-2xl font-bold text-[#065F46] text-right leading-[1.9]"
-                          >
-                            {card.answerAr}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               ) : (
                 <>
@@ -2828,7 +2778,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     setCrActiveId(item.id);
                     setCrPhase('idle');
                     setCrSecLeft(item.replySeconds);
-                    setCrReveal(false);
                   }}
                   aria-label={`Soal ${idx + 1}`}
                   className={`min-h-[38px] min-w-[42px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
@@ -2922,24 +2871,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   </button>
                 )}
               </div>
-
-              {(crReveal || crPhase === 'done') && (
-                <div className="pt-4 border-t border-[#D6D3CD] space-y-2">
-                  <div className="text-xs font-bold text-[#065F46]">
-                    Target Sambungan ({activeCrItem.expectedReply.length} Shighat Lanjutan sampai Isim Alat):
-                  </div>
-                  <div dir="rtl" lang="ar" className="flex flex-wrap justify-center gap-2">
-                    {activeCrItem.expectedReply.map((w, idx) => (
-                      <span
-                        key={idx}
-                        className="px-3.5 py-1.5 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] font-arabic text-2xl font-bold text-[#065F46]"
-                      >
-                        {w}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
             {renderModeRecorder()}
@@ -2977,7 +2908,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       setKtActiveId(item.id);
                       setKtPhase('idle');
                       setKtSecLeft(item.replySeconds);
-                      setKtReveal(false);
                     }}
                     aria-label={`Soal ${idx + 1}`}
                     className={`min-h-[38px] min-w-[42px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
@@ -3072,63 +3002,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   </button>
                 )}
               </div>
-
-              {(ktReveal || ktPhase === 'done') && (
-                <div className="pt-4 border-t border-[#D6D3CD] space-y-3 text-left">
-                  <div className="text-xs font-bold text-[#065F46] text-center">
-                    Kunci Koreksi Tashrif ({activeKtItem.errors.length} Pembetulan):
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {activeKtItem.errors.map((err, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-md bg-white border border-[#D6D3CD] p-3.5 space-y-1.5"
-                      >
-                        <div className="text-xs font-bold text-[#475569] uppercase tracking-wider">
-                          {err.shighatLabel}
-                        </div>
-                        <div
-                          dir="rtl"
-                          lang="ar"
-                          className="flex flex-wrap items-center justify-end gap-2 font-arabic text-2xl font-bold"
-                        >
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C]">
-                            <span dir="ltr" className="font-sans text-[11px] font-bold uppercase tracking-wide text-[#991B1B]">
-                              Salah
-                            </span>
-                            <span className="line-through">{err.wrongWord}</span>
-                          </span>
-                          <span className="text-[#475569] text-base font-sans" aria-label="diperbaiki menjadi">
-                            ←
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]">
-                            <span dir="ltr" className="font-sans text-[11px] font-bold uppercase tracking-wide text-[#065F46]">
-                              Benar
-                            </span>
-                            <span>{err.correctWord}</span>
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#475569] leading-relaxed">{err.reasonId}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="rounded-md bg-[#ECFDF5] border border-[#A7F3D0] p-3.5 text-center space-y-2">
-                    <div className="text-[11px] font-bold text-[#065F46]">
-                      Kalimat yang Benar:
-                    </div>
-                    <div
-                      dir="rtl"
-                      lang="ar"
-                      className="font-arabic text-2xl font-bold text-[#0F172A] leading-loose"
-                    >
-                      {activeKtItem.correctSentence}
-                    </div>
-                    <p className="text-xs text-[#065F46] border-t border-[#A7F3D0] pt-2">
-                      {activeKtItem.artiId}
-                    </p>
-                  </div>
-                </div>
-              )}
             </div>
 
             {renderModeRecorder()}
