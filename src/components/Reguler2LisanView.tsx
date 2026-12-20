@@ -1671,7 +1671,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     [recordings, selectedBina]
   );
 
+  const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
+
   const handleConfirmSubmitRecording = () => {
+    setShowSubmitConfirmModal(false);
     const rec = recordings[scoreKey];
     if (!rec || !rec.blob) return;
     void uploadRecordingToDatabase({
@@ -2628,7 +2631,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={handleConfirmSubmitRecording}
+                onClick={() => setShowSubmitConfirmModal(true)}
                 className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-[#065F46] hover:bg-[#004532] text-white text-xs font-bold transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
@@ -4020,6 +4023,64 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   className="min-h-[42px] px-4 py-2 rounded bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-bold transition-colors"
                 >
                   Ya, Keluar &amp; Ulang dari Awal
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {showSubmitConfirmModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submit-lisan-modal-title"
+        >
+          <div className="w-full max-w-md rounded-lg bg-white border border-[#D6D3CD] shadow-xl overflow-hidden">
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2
+                    id="submit-lisan-modal-title"
+                    className="font-display text-base sm:text-lg font-bold text-[#0F172A]"
+                  >
+                    Kirim Jawaban Sekarang?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    Ujian lisan{' '}
+                    <strong>
+                      {MODE_LABEL_MAP[activeMode]} · {BINA_SCOPE_META[selectedBina].title}
+                    </strong>{' '}
+                    hanya dapat dikerjakan <strong className="text-[#B45309]">1 kali</strong>.
+                    Setelah rekaman dikirim ke database untuk dinilai pengajar, jawaban akan langsung
+                    terkunci dan{' '}
+                    <strong className="text-[#B91C1C]">tidak bisa diulang kembali</strong>.
+                  </p>
+                  <p className="text-xs text-[#64748B] leading-relaxed">
+                    Pastikan Anda sudah mendengarkan kembali hasil rekaman dengan baik sebelum
+                    mengirim.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitConfirmModal(false)}
+                  className="min-h-[42px] px-4 py-2 rounded border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-bold transition-colors"
+                >
+                  Batal, Cek Lagi
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmSubmitRecording}
+                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-[#065F46] hover:bg-[#004532] text-white text-xs sm:text-sm font-bold transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  Ya, Kirim untuk Dinilai
                 </button>
               </div>
             </div>
