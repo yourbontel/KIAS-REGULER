@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Award,
   BookOpen,
@@ -211,6 +212,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [recordings, setRecordings] = useState<Record<string, RecordedAudioItem>>({});
   const [promptCopied, setPromptCopied] = useState(false);
   const [showPromptPreview, setShowPromptPreview] = useState(false);
+  const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
   const [lisanScores, setLisanScores] = useState<LisanScoreMap>({});
   const [scoreInput, setScoreInput] = useState<string>('');
   const [noteInput, setNoteInput] = useState<string>('');
@@ -242,6 +244,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const recTimerRef = useRef<number | null>(null);
   const recSecondsRef = useRef<number>(0);
   const isRecordingRef = useRef<boolean>(false);
+  const discardRecordingOnStopRef = useRef<boolean>(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const prewarmedStreamRef = useRef<MediaStream | null>(null);
@@ -449,7 +452,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     }
   };
 
-  const stopRecording = () => {
+  const stopRecording = (discard = false) => {
+    if (discard) {
+      discardRecordingOnStopRef.current = true;
+    }
     if (recTimerRef.current !== null) {
       window.clearInterval(recTimerRef.current);
       recTimerRef.current = null;
@@ -707,6 +713,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         }
       };
       recorder.onstop = () => {
+        if (discardRecordingOnStopRef.current) {
+          discardRecordingOnStopRef.current = false;
+          audioChunksRef.current = [];
+          return;
+        }
         const meta = recordingTargetRef.current;
         if (!meta) return;
         const mime = recorder.mimeType || 'audio/webm';
@@ -742,6 +753,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         });
       };
 
+      discardRecordingOnStopRef.current = false;
       recorder.start();
       isRecordingRef.current = true;
       setIsRecordingPaused(false);
@@ -1533,13 +1545,48 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     }
   };
 
-  const handleExitToLobby = () => {
+  const isCurrentRecordingSaved = recordings[scoreKey]?.uploadStatus === 'saved';
+
+  const confirmExitToLobby = () => {
     stopAllTimers();
-    stopRecording();
+    stopRecording(true);
+    setRecordings((prev) => {
+      const curr = prev[scoreKey];
+      if (!curr || curr.uploadStatus === 'saved') return prev;
+      if (curr.isBlobUrl) URL.revokeObjectURL(curr.url);
+      const next = { ...prev };
+      delete next[scoreKey];
+      return next;
+    });
+    setFcRunning(false);
+    setFcFinished(false);
+    setFcIndex(0);
+    setFcSecLeft(fcSpeedSec);
+    setCrPhase('idle');
+    setKtPhase('idle');
     setRecError(null);
+    setShowExitConfirmModal(false);
     setPhase('lobby');
     onSessionChange?.(false);
   };
+
+  const handleExitToLobby = () => {
+    if (isCurrentRecordingSaved) {
+      confirmExitToLobby();
+      return;
+    }
+    setShowExitConfirmModal(true);
+  };
+
+  useEffect(() => {
+    if (phase !== 'session' || isCurrentRecordingSaved) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [phase, isCurrentRecordingSaved]);
 
   // Sync score input fields when switching bina or mode
   useEffect(() => {
@@ -3338,6 +3385,67 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Popup Peringatan Keluar Ujian Sebelum Kirim Rekaman */}
+      {showExitConfirmModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exit-lisan-modal-title"
+        >
+          <div className="w-full max-w-md rounded-lg bg-white border border-[#D6D3CD] shadow-xl overflow-hidden">
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2
+                    id="exit-lisan-modal-title"
+                    className="font-display text-base sm:text-lg font-bold text-[#0F172A]"
+                  >
+                    Keluar Sebelum Mengirim Rekaman?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    {recordings[scoreKey]?.uploadStatus === 'pending' ||
+                    recordings[scoreKey]?.uploadStatus === 'error' ? (
+                      <>
+                        Rekaman audio Anda <strong>belum dikirim ke database</strong> untuk dinilai.
+                        Jika keluar sekarang, rekaman sementara akan dihapus dan ujian lisan ini{' '}
+                        <strong className="text-[#B91C1C]">harus diulang dari awal</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Anda <strong>belum mengirimkan file rekaman</strong> ujian lisan ini. Jika
+                        keluar sekarang, progres sesi akan direset dan ujian{' '}
+                        <strong className="text-[#B91C1C]">harus diulang dari awal</strong>.
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setShowExitConfirmModal(false)}
+                  className="min-h-[42px] px-4 py-2 rounded border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-bold transition-colors"
+                >
+                  Batal, Tetap di Ujian
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmExitToLobby}
+                  className="min-h-[42px] px-4 py-2 rounded bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-bold transition-colors"
+                >
+                  Ya, Keluar &amp; Ulang dari Awal
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
