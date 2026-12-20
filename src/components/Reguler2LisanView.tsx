@@ -171,12 +171,14 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 interface Reguler2LisanViewProps {
   canGradeLisan?: boolean;
+  resultsOnly?: boolean;
   embedded?: boolean;
   onSessionChange?: (active: boolean) => void;
 }
 
 export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   canGradeLisan = false,
+  resultsOnly = false,
   embedded = false,
   onSessionChange,
 }) => {
@@ -2448,6 +2450,48 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       </div>
     </div>
   );
+
+  // =========================================================================
+  // RENDER: SUPERADMIN RESULTS-ONLY DASHBOARD (Tanpa Form Pengerjaan Ujian)
+  // =========================================================================
+  if (resultsOnly && canGradeLisan) {
+    const gradedCount = adminRecordings.filter((r) => r.score !== null).length;
+    const ungradedCount = adminRecordings.length - gradedCount;
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="rounded border border-[#D6D3CD] bg-white px-4 py-3">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              Total Rekaman
+            </div>
+            <div className="text-xl font-bold text-[#0F172A] tabular-nums mt-0.5">
+              {adminRecordings.length}
+            </div>
+          </div>
+          <div className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#065F46]">
+              Sudah Dinilai
+            </div>
+            <div className="text-xl font-bold text-[#065F46] tabular-nums mt-0.5">
+              {gradedCount}
+            </div>
+          </div>
+          <div className="rounded border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+              Belum Dinilai
+            </div>
+            <div className="text-xl font-bold text-[#B45309] tabular-nums mt-0.5">
+              {ungradedCount}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#D6D3CD] rounded p-4 sm:p-5">
+          {renderAdminGradingPanel()}
+        </div>
+      </div>
+    );
+  }
 
   // =========================================================================
   // RENDER: LOBBY (Selaras dengan tampilan Ujian Utama Bab 1)

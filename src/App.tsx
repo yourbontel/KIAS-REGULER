@@ -1228,14 +1228,9 @@ export default function App() {
           ...(canAccessReguler2Lisan
             ? [
                 {
-                  id: 'practice' as ActiveSection,
-                  label: 'Ujian Per Bab',
-                  mobileLabel: 'Ujian Bab',
-                },
-                {
                   id: 'reguler2_lisan' as ActiveSection,
-                  label: 'Ujian Lisan',
-                  mobileLabel: 'Lisan',
+                  label: 'Hasil Ujian Lisan',
+                  mobileLabel: 'Hasil Lisan',
                 },
               ]
             : []),
@@ -1279,6 +1274,7 @@ export default function App() {
     filterGender === 'Semua' ? undefined : filterGender;
 
   const isReguler2ExamSurface =
+    !isSuperadmin &&
     isShorof &&
     canAccessReguler2Features &&
     ((currentSection === 'practice' &&
@@ -1375,8 +1371,12 @@ export default function App() {
     }
     if (currentSection === 'reguler2_lisan') {
       return {
-        title: 'Ujian Lisan Shorof Reguler 2 · Bab 1',
-        subtitle: 'Tashrif Istilahi (فَعَلَ - يَفْعُلُ) · Audio AI & Rekap Rekaman Database',
+        title: isSuperadmin
+          ? 'Hasil & Rekaman Ujian Lisan · Reguler 2'
+          : 'Ujian Lisan Shorof Reguler 2 · Bab 1',
+        subtitle: isSuperadmin
+          ? 'Pantau rekaman audio santri tersimpan di database, putar/unduh, dan input nilai ujian lisan'
+          : 'Tashrif Istilahi (فَعَلَ - يَفْعُلُ) · Audio AI & Rekap Rekaman Database',
       };
     }
     if (currentSection === 'roster') {
@@ -1860,7 +1860,7 @@ export default function App() {
           />
         ) : (
           <>
-            {(!isSuperadmin || canAccessReguler2Lisan) && currentSection === 'practice' && (
+            {!isSuperadmin && currentSection === 'practice' && (
               <BabExamView
                 students={students}
                 selectedStudentId={selectedStudentId}
@@ -1890,7 +1890,10 @@ export default function App() {
             )}
 
             {canAccessReguler2Features && currentSection === 'reguler2_lisan' && (
-              <Reguler2LisanView canGradeLisan={canAccessReguler2Lisan} />
+              <Reguler2LisanView
+                canGradeLisan={canAccessReguler2Lisan}
+                resultsOnly={isSuperadmin}
+              />
             )}
 
             {isSuperadmin && currentSection === 'roster' && (
