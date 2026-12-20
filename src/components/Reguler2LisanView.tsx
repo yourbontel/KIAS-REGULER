@@ -203,6 +203,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [ktActiveId, setKtActiveId] = useState<string>('kt-shahih-1');
   const [ktPhase, setKtPhase] = useState<'idle' | 'speaking' | 'replying' | 'done'>('idle');
   const [ktSecLeft, setKtSecLeft] = useState(12);
+  const [ktPlayCount, setKtPlayCount] = useState(0);
 
   // --- Per-Jenis-Soal Audio Recorder & Gemini Web Grading state ---
   const [isRecording, setIsRecording] = useState(false);
@@ -1116,6 +1117,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       fallbackTimeoutMs: number;
       fallbackLang?: 'ar-SA' | 'id-ID';
       maxDurationSec?: number;
+      delayBeforeMs?: number;
+      onStart?: () => void;
     }>,
     fallbackTimerRef: React.MutableRefObject<number | null>,
     onComplete: () => void,
@@ -1132,15 +1135,24 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         onComplete();
         return;
       }
-      playGeminiAudioOrFallback(
-        step.audioId,
-        step.fallbackText,
-        step.fallbackTimeoutMs,
-        fallbackTimerRef,
-        () => runStep(stepIdx + 1),
-        step.fallbackLang ?? 'ar-SA',
-        step.maxDurationSec
-      );
+      const startNow = () => {
+        if (!isStillActive()) return;
+        step.onStart?.();
+        playGeminiAudioOrFallback(
+          step.audioId,
+          step.fallbackText,
+          step.fallbackTimeoutMs,
+          fallbackTimerRef,
+          () => runStep(stepIdx + 1),
+          step.fallbackLang ?? 'ar-SA',
+          step.maxDurationSec
+        );
+      };
+      if (step.delayBeforeMs && step.delayBeforeMs > 0 && !sfxMuted) {
+        fallbackTimerRef.current = window.setTimeout(startNow, step.delayBeforeMs);
+      } else {
+        startNow();
+      }
     };
     runStep(0);
   };
@@ -1370,6 +1382,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setKtActiveId(item.id);
     setKtPhase('speaking');
     setKtSecLeft(item.replySeconds);
+    setKtPlayCount(0);
 
     if (idx > 0 && isRecordingRef.current) {
       pauseRecording();
@@ -1428,6 +1441,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       fallbackText: string;
       fallbackTimeoutMs: number;
       fallbackLang?: 'ar-SA' | 'id-ID';
+      delayBeforeMs?: number;
+      onStart?: () => void;
     }> = [];
     if (idx === 0) {
       ktSteps.push({
@@ -1436,22 +1451,26 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           "Assalamu'alaikum. Ini adalah ujian lisan Koreksi Tashrif. Dengarkan kalimat bahasa Arab yang dibacakan, temukan kata yang salah tashrifnya, lalu setelah bunyi bip, sebutkan pembetulannya dengan lantang. Kita mulai.",
         fallbackTimeoutMs: 18000,
         fallbackLang: 'id-ID',
+        onStart: () => setKtPlayCount(0),
       });
     }
-    ktSteps.push(
-      {
-        audioId: `nomor-${idx + 1}`,
-        fallbackText: `Nomor ${idx + 1}.`,
-        fallbackTimeoutMs: 3000,
-        fallbackLang: 'id-ID',
-      },
-      {
+    ktSteps.push({
+      audioId: `nomor-${idx + 1}`,
+      fallbackText: `Nomor ${idx + 1}.`,
+      fallbackTimeoutMs: 3000,
+      fallbackLang: 'id-ID',
+      onStart: () => setKtPlayCount(0),
+    });
+    for (let rep = 1; rep <= 3; rep += 1) {
+      ktSteps.push({
         audioId: item.id,
         fallbackText: item.spokenSentence,
         fallbackTimeoutMs: 9000,
         fallbackLang: 'ar-SA',
-      }
-    );
+        delayBeforeMs: rep > 1 ? 650 : 0,
+        onStart: () => setKtPlayCount(rep),
+      });
+    }
     playAudioSequence(
       ktSteps,
       ktFallbackTimeoutRef,
@@ -3011,7 +3030,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 03 · Koreksi Tashrif · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
-                Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif, lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
+                Dengarkan kalimat Arab sehari-hari yang mengandung 1–2 kesalahan tashrif (diputar 3×), lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
@@ -3059,7 +3078,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
                 {ktPhase === 'speaking' && (
                   <span className="px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
-                    Audio Tashrif Sedang Dibacakan... Simak Bagian yang Salah!
+                    Audio Tashrif Sedang Dibacakan
+                    {ktPlayCount > 0 ? ` (Pemutaran ${ktPlayCount}/3)` : ''}... Simak Bagian yang Salah!
                   </span>
                 )}
                 {ktPhase === 'replying' && (
