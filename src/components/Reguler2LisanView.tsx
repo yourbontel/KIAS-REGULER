@@ -180,7 +180,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [ktActiveId, setKtActiveId] = useState<string>('kt-shahih-1');
   const [ktPhase, setKtPhase] = useState<'idle' | 'speaking' | 'replying' | 'done'>('idle');
   const [ktSecLeft, setKtSecLeft] = useState(12);
-  const [ktShowTranscript, setKtShowTranscript] = useState(false);
   const [ktReveal, setKtReveal] = useState(false);
 
   // --- Per-Jenis-Soal Audio Recorder & Gemini Web Grading state ---
@@ -287,7 +286,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrPhase('idle');
     setCrReveal(false);
     setKtPhase('idle');
-    setKtShowTranscript(false);
     setKtReveal(false);
     resampleSessionItems(nextBina);
   };
@@ -1134,7 +1132,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setKtActiveId(item.id);
     setKtPhase('speaking');
     setKtSecLeft(item.replySeconds);
-    setKtShowTranscript(false);
     setKtReveal(false);
 
     if (idx > 0 && isRecordingRef.current) {
@@ -1300,7 +1297,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setCrPhase('idle');
     setCrReveal(false);
     setKtPhase('idle');
-    setKtShowTranscript(false);
     setKtReveal(false);
     setPhase('ready');
     onSessionChange?.(true);
@@ -2397,16 +2393,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     />
                   </div>
 
-                  <div className="py-5">
-                    <div dir="rtl" lang="ar" className="font-arabic text-5xl sm:text-6xl font-bold text-[#0F172A] leading-[1.9]">
-                      {currentCard.promptAr}
+                  <div className="py-5 space-y-2">
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white border border-[#D6D3CD] text-[#065F46]">
+                      <Volume2 className={`w-7 h-7 ${fcSpeaking ? 'animate-pulse text-[#B45309]' : ''}`} />
                     </div>
-                    <div className="inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-md bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-sm font-bold">
-                      <span>Sebutkan: {currentCard.shighatLabelId}</span>
-                      <span dir="rtl" lang="ar" className="font-arabic text-lg font-bold">
-                        ({currentCard.shighatLabelAr})
-                      </span>
+                    <div className="text-sm font-bold text-[#0F172A]">
+                      Soal Audio #{fcIndex + 1}
                     </div>
+                    <p className="text-xs text-[#475569] max-w-md mx-auto">
+                      Dengarkan kata dan shighat yang dibacakan suara AI, lalu sebutkan jawabannya setelah bunyi <strong>TING</strong>.
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -2516,20 +2512,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
               </div>
 
-              <div className="rounded-md bg-white border border-[#D6D3CD] p-4 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#065F46]">
-                  Bacaan Awal (Halaman 12)
+              <div className="rounded-md bg-white border border-[#D6D3CD] p-5 space-y-2">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F4] border border-[#D6D3CD] text-[#065F46]">
+                  <Volume2 className={`w-6 h-6 ${crPhase === 'prompting' ? 'animate-pulse text-[#B45309]' : ''}`} />
                 </div>
-                <div
-                  dir="rtl"
-                  lang="ar"
-                  className="font-arabic text-3xl font-bold text-[#0F172A] flex flex-wrap justify-center gap-3 leading-[1.9]"
-                >
-                  {activeCrItem.promptItems.map((w, i) => (
-                    <span key={i}>{w}</span>
-                  ))}
+                <div className="text-xs font-bold uppercase tracking-wider text-[#065F46]">
+                  Soal Audio · Mode Menyimak
                 </div>
-                <div className="text-xs text-[#475569]">{activeCrItem.promptLatin}</div>
+                <p className="text-xs text-[#475569] max-w-md mx-auto">
+                  Dengarkan 4 shighat awal yang dibacakan suara AI, lalu setelah aba-aba dan bunyi <strong>BEEP</strong>, sambung 5 shighat lanjutannya sampai selesai.
+                </p>
               </div>
 
               <div className="flex flex-wrap justify-center gap-2.5">
@@ -2639,7 +2631,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       setKtActiveId(item.id);
                       setKtPhase('idle');
                       setKtSecLeft(item.replySeconds);
-                      setKtShowTranscript(false);
                       setKtReveal(false);
                     }}
                     aria-label={`Soal ${idx + 1}`}
@@ -2679,56 +2670,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
               </div>
 
-              <div className="rounded-md bg-white border border-[#D6D3CD] p-4 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
-                    Audio Soal ({activeKtItem.errors.length} Kesalahan Tersembunyi)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setKtShowTranscript((v) => !v)}
-                    className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
-                  >
-                    {ktShowTranscript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    {ktShowTranscript ? 'Sembunyikan Teks Audio' : 'Tampilkan Teks Audio'}
-                  </button>
+              <div className="rounded-md bg-white border border-[#D6D3CD] p-5 space-y-2">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F4] border border-[#D6D3CD] text-[#B45309]">
+                  <Volume2 className={`w-6 h-6 ${ktPhase === 'speaking' ? 'animate-pulse' : ''}`} />
                 </div>
-
-                {ktShowTranscript || ktReveal ? (
-                  <>
-                    <div
-                      dir="rtl"
-                      lang="ar"
-                      className="font-arabic text-2xl sm:text-3xl font-bold text-[#0F172A] leading-loose py-1"
-                    >
-                      {activeKtItem.spokenSentence.split(' ').map((token, i) => {
-                        const cleanToken = token.replace(/[،.؟!]/g, '');
-                        const isWrongWord = activeKtItem.errors.some(
-                          (e) => e.wrongWord === cleanToken
-                        );
-                        return (
-                          <span key={i}>
-                            <span
-                              className={
-                                ktReveal && isWrongWord
-                                  ? 'px-2 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] line-through'
-                                  : ''
-                              }
-                            >
-                              {token}
-                            </span>{' '}
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <div className="text-xs text-[#475569]">{activeKtItem.spokenLatin}</div>
-                  </>
-                ) : (
-                  <p className="text-xs text-[#475569] py-3">
-                    Klik <strong>Putar Audio Kalimat</strong> di bawah lalu simak kalimat sehari-harinya baik-baik.
-                    Temukan kata yang tashrifnya salah dan ucapkan pembetulannya setelah bunyi <strong>BEEP</strong>.
-                  </p>
-                )}
+                <div className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
+                  Audio Soal ({activeKtItem.errors.length} Kesalahan Tersembunyi)
+                </div>
+                <p className="text-xs text-[#475569] max-w-md mx-auto">
+                  Simak kalimat yang dibacakan suara AI baik-baik. Temukan kata yang tashrifnya salah dan ucapkan pembetulannya setelah bunyi <strong>BEEP</strong>.
+                </p>
               </div>
 
               <div className="flex flex-wrap justify-center gap-2.5">
