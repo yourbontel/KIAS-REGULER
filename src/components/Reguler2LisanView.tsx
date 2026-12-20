@@ -155,7 +155,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   embedded = false,
   onSessionChange,
 }) => {
-  const [phase, setPhase] = useState<'lobby' | 'session'>('lobby');
+  const [phase, setPhase] = useState<'lobby' | 'ready' | 'session'>('lobby');
   const [selectedBina, setSelectedBina] = useState<LisanBinaScope>('shahih');
   const [activeMode, setActiveMode] = useState<LisanMode>('sambung');
   const [sfxMuted, setSfxMuted] = useState(false);
@@ -844,8 +844,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setKtPhase('idle');
     setKtShowTranscript(false);
     setKtReveal(false);
-    setPhase('session');
+    setPhase('ready');
     onSessionChange?.(true);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleConfirmReady = () => {
+    setPhase('session');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleExitToLobby = () => {
@@ -1524,6 +1534,163 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <Play className="w-4 h-4 fill-current" />
               Mulai Ujian Lisan Bab 1
             </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // RENDER: PRE-EXAM READY CHECK (Peringatan Persiapan Sebelum Soal Terbuka)
+  // =========================================================================
+  if (phase === 'ready') {
+    return (
+      <div className="space-y-5">
+        {/* Top Session Bar */}
+        <div className="bg-white border border-[#D6D3CD] rounded-md px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleExitToLobby}
+              className="min-h-[38px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#065F46] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Kembali ke Lobi
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#065F46] text-white font-bold">
+                <Mic className="w-3 h-3" />
+                {MODE_META[activeMode].label}
+              </span>
+              <span className="px-2.5 py-1 rounded bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] font-semibold">
+                {BINA_SCOPE_META[selectedBina].title}
+              </span>
+              <span className="px-2.5 py-1 rounded bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD] font-medium">
+                Hal. 12–13
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Readiness Warning Card (Printed-Kitab) */}
+        <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+          <div className="px-5 py-4 sm:px-6 sm:py-5 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-[11px] font-bold uppercase tracking-wider">
+                <Volume2 className="w-3.5 h-3.5" />
+                Persiapan Sebelum Mulai
+              </span>
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
+                Sudah Siap Memulai Ujian Lisan?
+              </h1>
+              <p className="text-xs sm:text-sm text-[#475569]">
+                Paket: <strong className="text-[#0F172A]">{MODE_META[activeMode].label}</strong> ·{' '}
+                <strong className="text-[#0F172A]">{BINA_SCOPE_META[selectedBina].title}</strong> (Bab 1:{' '}
+                <span dir="rtl" lang="ar" className="font-arabic text-base font-bold text-[#0F172A]">
+                  فَعَلَ — يَفْعُلُ
+                </span>
+                )
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (sfxMuted) setSfxMuted(false);
+                playTing();
+              }}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-[#D6D3CD] bg-white text-xs font-bold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+            >
+              <Volume2 className="w-4 h-4 text-[#065F46]" />
+              Uji Bunyi Speaker
+            </button>
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center shrink-0 mt-0.5">
+                  <Volume2 className="w-4 h-4" />
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    Pastikan Volume Aktif &amp; Tidak Di-mute
+                  </div>
+                  <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                    Audio soal dan bunyi <strong>BEEP</strong> penanda giliran akan diputar otomatis.
+                    Tekan <em>Uji Bunyi Speaker</em> di atas untuk memastikan suara terdengar jelas.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center shrink-0 mt-0.5">
+                  <Mic className="w-4 h-4" />
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    Siapkan Mikrofon &amp; Tempat Tenang
+                  </div>
+                  <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                    Izinkan akses mikrofon browser dan usahakan berada di ruangan yang tenang agar
+                    rekaman bacaan tashrif Anda jernih.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] flex items-center justify-center shrink-0 mt-0.5">
+                  <BookOpen className="w-4 h-4" />
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    Fokus pada Harakat &amp; Kelancaran
+                  </div>
+                  <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                    Simak pemancing atau kartu dengan teliti, lalu lafalkan shighat tashrif dengan
+                    harakat yang tegas dan jelas.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] flex items-center justify-center shrink-0 mt-0.5">
+                  <Download className="w-4 h-4" />
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-[#0F172A]">
+                    Jangan Lupa Rekam &amp; Unduh Audio
+                  </div>
+                  <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                    Tekan <strong>Mulai Rekam</strong> sebelum menjawab soal, lalu unduh dan kirimkan
+                    file audio ke pengajar untuk dinilai.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#D6D3CD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs text-[#475569]">
+                Soal ujian lisan akan langsung terbuka setelah Anda menekan tombol <strong>Siap</strong>.
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleExitToLobby}
+                  className="min-h-[44px] px-4 py-2.5 rounded border border-[#D6D3CD] bg-white text-xs sm:text-sm font-bold text-[#475569] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmReady}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded bg-[#065F46] hover:bg-[#004532] text-white text-sm font-bold transition-colors"
+                >
+                  <Check className="w-4 h-4" />
+                  Saya Siap, Buka Soal
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
