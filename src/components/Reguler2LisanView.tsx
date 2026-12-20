@@ -1035,7 +1035,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
     try {
       const audioVersion =
-        audioId === 'prolog-koreksi' || audioId === 'epilog-selesai' ? '?v=2' : '';
+        audioId === 'prolog-koreksi' || audioId === 'epilog-selesai' ? '?v=3' : '';
       const audio = new Audio(
         `/audio/reguler2-lisan/${encodeURIComponent(audioId)}.mp3${audioVersion}`
       );
