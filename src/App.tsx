@@ -1239,15 +1239,6 @@ export default function App() {
         ]
       : [
           { id: 'practice', label: 'Ujian Per Bab', mobileLabel: 'Ujian Bab' },
-          ...(isDemoReguler2Student
-            ? [
-                {
-                  id: 'reguler2_lisan' as ActiveSection,
-                  label: 'Ujian Lisan',
-                  mobileLabel: 'Lisan',
-                },
-              ]
-            : []),
           { id: 'my_progress', label: 'Nilai Saya', mobileLabel: 'Nilai Saya' },
           { id: 'ranking', label: 'Peringkat Kelas', mobileLabel: 'Peringkat' },
         ]
