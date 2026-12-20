@@ -833,7 +833,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     fallbackTimeoutMs: number,
     fallbackTimerRef: React.MutableRefObject<number | null>,
     onComplete: () => void,
-    fallbackLang: 'ar-SA' | 'id-ID' = 'ar-SA'
+    fallbackLang: 'ar-SA' | 'id-ID' = 'ar-SA',
+    maxDurationSec?: number
   ) => {
     if (sfxMuted || typeof window === 'undefined') {
       fallbackTimerRef.current = window.setTimeout(onComplete, 1800);
@@ -864,9 +865,25 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       promptAudioRef.current = audio;
 
       let settled = false;
+      let cutTimer: number | null = null;
+      const clearCutTimer = () => {
+        if (cutTimer !== null) {
+          window.clearTimeout(cutTimer);
+          cutTimer = null;
+        }
+      };
+
       const finish = () => {
         if (settled) return;
         settled = true;
+        clearCutTimer();
+        audio.ontimeupdate = null;
+        audio.onplaying = null;
+        try {
+          if (!audio.paused) audio.pause();
+        } catch {
+          // ignore
+        }
         if (promptAudioRef.current === audio) {
           promptAudioRef.current = null;
         }
@@ -876,11 +893,34 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       const failToSpeech = () => {
         if (settled) return;
         settled = true;
+        clearCutTimer();
+        audio.ontimeupdate = null;
+        audio.onplaying = null;
         if (promptAudioRef.current === audio) {
           promptAudioRef.current = null;
         }
         speakFallback();
       };
+
+      if (typeof maxDurationSec === 'number' && maxDurationSec > 0) {
+        audio.ontimeupdate = () => {
+          if (promptAudioRef.current !== audio) {
+            clearCutTimer();
+            return;
+          }
+          if (audio.currentTime >= maxDurationSec) {
+            finish();
+          }
+        };
+        audio.onplaying = () => {
+          clearCutTimer();
+          const remainMs = Math.max(0, (maxDurationSec - audio.currentTime) * 1000);
+          cutTimer = window.setTimeout(() => {
+            if (settled || promptAudioRef.current !== audio) return;
+            finish();
+          }, remainMs + 40);
+        };
+      }
 
       audio.onended = finish;
       audio.onerror = failToSpeech;
@@ -904,6 +944,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       fallbackText: string;
       fallbackTimeoutMs: number;
       fallbackLang?: 'ar-SA' | 'id-ID';
+      maxDurationSec?: number;
     }>,
     fallbackTimerRef: React.MutableRefObject<number | null>,
     onComplete: () => void,
@@ -926,7 +967,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         step.fallbackTimeoutMs,
         fallbackTimerRef,
         () => runStep(stepIdx + 1),
-        step.fallbackLang ?? 'ar-SA'
+        step.fallbackLang ?? 'ar-SA',
+        step.maxDurationSec
       );
     };
     runStep(0);
@@ -1018,12 +1060,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       fallbackText: string;
       fallbackTimeoutMs: number;
       fallbackLang?: 'ar-SA' | 'id-ID';
+      maxDurationSec?: number;
     }> = [];
     if (idx === 0) {
       crSteps.push({
         audioId: 'prolog-sambung',
         fallbackText:
-          "Assalamu'alaikum. Ini adalah ujian lisan Sambung Suara. Dengarkan empat shighat awal yang dibacakan, lalu setelah bunyi bip, sambung lima shighat lanjutannya sampai selesai. Kita mulai.",
+          "Assalamu'alaikum. Ini adalah ujian lisan Sambung Suara. Dengarkan bacaan awal yang dibacakan, lalu setelah bunyi bip, sambung sisa shighat lanjutannya sampai selesai. Kita mulai.",
         fallbackTimeoutMs: 16000,
         fallbackLang: 'id-ID',
       });
@@ -1040,6 +1083,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         fallbackText: item.promptItems.join(' ، '),
         fallbackTimeoutMs: 5000,
         fallbackLang: 'ar-SA',
+        maxDurationSec: item.promptCutSec,
       },
       {
         audioId: 'cue-lengkapi',
@@ -1514,12 +1558,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       const list = filteredSambungItems
         .map(
           (item, i) =>
-            `${i + 1}. ${item.title} | Bacaan Awal: ${item.promptItems.join(' - ')} → Target Hal. 13: ${item.expectedReply.join(' - ')}`
+            `${i + 1}. ${item.title} | Bacaan Awal (${item.promptItems.length} shighat): ${item.promptItems.join(' - ')} → Target Sambungan (${item.expectedReply.length} shighat): ${item.expectedReply.join(' - ')}`
         )
         .join('\n');
       body = [
         `Mode: Sambung Suara (${BINA_SCOPE_META[selectedBina].title} · ${filteredSambungItems.length} Soal Otomatis)`,
-        `Daftar ${filteredSambungItems.length} Soal & Kunci Sambungan Halaman 13 (${Math.round(100 / Math.max(1, filteredSambungItems.length))} poin per soal = 100):`,
+        `Daftar ${filteredSambungItems.length} Soal & Kunci Sambungan (${Math.round(100 / Math.max(1, filteredSambungItems.length))} poin per soal = 100):`,
         list,
       ];
     } else {
@@ -2454,7 +2498,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 01 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
-                Dengarkan 4 shighat awal Halaman 12 (Madhi, Mudhari&apos;, Mashdar, Isim Fa&apos;il), lalu setelah aba-aba &ldquo;Silakan lengkapi sampai selesai&rdquo; dan bunyi BEEP sambung 5 shighat Halaman 13.
+                Dengarkan bacaan awal yang dibacakan suara AI (berhenti bervariasi: Madhi, Mudhari&apos;, Mashdar, atau Isim Fa&apos;il), lalu setelah aba-aba &ldquo;Silakan lengkapi sampai selesai&rdquo; dan bunyi BEEP sambung sisa shighat sampai selesai.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
@@ -2497,12 +2541,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
                 {crPhase === 'prompting' && (
                   <span className="px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
-                    Audio Soal Halaman 12 Sedang Diputar...
+                    Audio Bacaan Awal Sedang Diputar...
                   </span>
                 )}
                 {crPhase === 'replying' && (
                   <span className="px-3 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold tabular-nums">
-                    {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Menyambung Halaman 13 ({crSecLeft} dtk)
+                    {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Menyambung Sisa Shighat ({crSecLeft} dtk)
                   </span>
                 )}
                 {crPhase === 'done' && (
@@ -2520,7 +2564,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   Soal Audio · Mode Menyimak
                 </div>
                 <p className="text-xs text-[#475569] max-w-md mx-auto">
-                  Dengarkan 4 shighat awal yang dibacakan suara AI, lalu setelah aba-aba dan bunyi <strong>BEEP</strong>, sambung 5 shighat lanjutannya sampai selesai.
+                  Dengarkan bacaan awal dari suara AI (titik berhenti bervariasi di tiap soal), lalu setelah aba-aba dan bunyi <strong>BEEP</strong>, sambung seluruh sisa shighat lanjutannya sampai selesai.
                 </p>
               </div>
 
@@ -2572,7 +2616,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               {(crReveal || crPhase === 'done') && (
                 <div className="pt-4 border-t border-[#D6D3CD] space-y-2">
                   <div className="text-xs font-bold text-[#065F46]">
-                    Target Sambungan (Halaman 13 · Isim Maf&apos;ul s.d. Isim Alat):
+                    Target Sambungan ({activeCrItem.expectedReply.length} Shighat Lanjutan sampai Isim Alat):
                   </div>
                   <div dir="rtl" lang="ar" className="flex flex-wrap justify-center gap-2">
                     {activeCrItem.expectedReply.map((w, idx) => (

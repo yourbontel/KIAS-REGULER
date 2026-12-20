@@ -476,10 +476,11 @@ export interface SambungSuaraItem {
   binaId: Reguler2BinaId;
   title: string;
   binaLabel: string;
-  promptItems: string[]; // Halaman 12 (4 shighat)
+  promptItems: string[]; // Bacaan awal AI (bervariasi: 1 s.d. 4 shighat)
   promptLatin: string;
-  expectedReply: string[]; // Halaman 13 (5 shighat)
+  expectedReply: string[]; // Sisa shighat yang harus disambung santri sampai Isim Alat
   replySeconds: number;
+  promptCutSec?: number; // Detik potong audio MP3 jika AI berhenti sebelum 4 shighat
 }
 
 export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
@@ -1567,12 +1568,91 @@ export function sampleFlashcardsForFilter(
   });
 }
 
+// Titik jeda antar-kata (detik) pada MP3 Sambung Suara: [akhir Madhi, akhir Mudhari', akhir Mashdar]
+const SAMBUNG_CUT_POINTS: Record<string, readonly [number, number, number]> = {
+  'ajwaf-ada': [0.95, 2.92, 4.73],
+  'ajwaf-dama': [0.91, 2.8, 4.64],
+  'ajwaf-dara': [0.96, 2.66, 4.36],
+  'ajwaf-jaza': [1.11, 3.11, 5.01],
+  'ajwaf-qala': [0.83, 2.79, 4.55],
+  'ajwaf-shama': [0.86, 2.55, 4.13],
+  'ajwaf-shana': [0.94, 2.72, 4.67],
+  'ajwaf-taba': [0.77, 2.45, 4.06],
+  'ajwaf-zara': [0.91, 2.88, 4.75],
+  'mudhaaf-dalla': [0.94, 2.88, 4.78],
+  'mudhaaf-daqqa': [0.83, 2.67, 4.45],
+  'mudhaaf-dzamma': [0.88, 2.77, 4.54],
+  'mudhaaf-jarra': [0.91, 2.7, 4.41],
+  'mudhaaf-khaththa': [0.78, 2.39, 3.88],
+  'mudhaaf-madda': [0.98, 2.95, 4.85],
+  'mudhaaf-marra': [0.88, 2.69, 4.52],
+  'mudhaaf-radda': [0.82, 2.89, 4.91],
+  'mudhaaf-tabba': [0.71, 2.55, 4.26],
+  'naqish-ala': [0.84, 2.59, 4.38],
+  'naqish-bada': [0.9, 2.38, 4.14],
+  'naqish-daa': [0.98, 2.65, 4.38],
+  'naqish-ghaza': [0.81, 2.53, 4.22],
+  'naqish-naja': [0.96, 2.64, 4.36],
+  'naqish-raja': [1.06, 2.82, 4.57],
+  'naqish-tala': [0.7, 2.46, 4.38],
+  'shahih-dakhala': [0.92, 2.72, 4.68],
+  'shahih-darasa': [0.92, 2.78, 4.43],
+  'shahih-kanasa': [0.86, 2.8, 4.71],
+  'shahih-kataba': [0.74, 2.6, 4.29],
+  'shahih-kharaja': [0.95, 2.88, 4.68],
+  'shahih-nashara': [0.85, 2.75, 4.4],
+  'shahih-qatala': [0.79, 2.58, 4.26],
+  'shahih-raqada': [0.83, 2.53, 4.4],
+  'shahih-razaqa': [0.94, 2.91, 4.69],
+  'shahih-satara': [0.89, 2.72, 4.59],
+};
+
+function buildVariedSambungCutCounts(count: number): number[] {
+  const counts: number[] = [];
+  const base = [1, 2, 3, 4];
+  for (let i = 0; i < count; i++) {
+    if (i < base.length) {
+      counts.push(base[i]);
+    } else if (i === base.length) {
+      // Soal ke-5 acak berhenti di Mudhari' (2) atau Mashdar (3) agar variasi lebih terasa
+      counts.push(Math.random() < 0.5 ? 2 : 3);
+    } else {
+      counts.push(base[i % base.length]);
+    }
+  }
+  for (let i = counts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [counts[i], counts[j]] = [counts[j], counts[i]];
+  }
+  return counts;
+}
+
 export function sampleSambungForFilter(
   filter: Reguler2BinaId | 'all',
   count = 5
 ): SambungSuaraItem[] {
-  return sampleBalancedLisan(ALL_REGULER2_BAB1_SAMBUNG_SUARA, filter, count, {
+  const picked = sampleBalancedLisan(ALL_REGULER2_BAB1_SAMBUNG_SUARA, filter, count, {
     bucket: `ss:${filter}`,
+  });
+  const cutPlan = buildVariedSambungCutCounts(picked.length);
+  return picked.map((item, idx) => {
+    const cutPoints = SAMBUNG_CUT_POINTS[item.id];
+    const targetCount = cutPlan[idx] ?? item.promptItems.length;
+    const effectiveCount =
+      cutPoints && targetCount >= 1 && targetCount < 4 ? targetCount : item.promptItems.length;
+    const fullChain = [...item.promptItems, ...item.expectedReply];
+    const latinParts = item.promptLatin.split(' · ');
+    return {
+      ...item,
+      promptItems: fullChain.slice(0, effectiveCount),
+      promptLatin:
+        latinParts.length >= effectiveCount
+          ? latinParts.slice(0, effectiveCount).join(' · ')
+          : item.promptLatin,
+      expectedReply: fullChain.slice(effectiveCount),
+      replySeconds: item.replySeconds + Math.max(0, 4 - effectiveCount) * 2,
+      promptCutSec: effectiveCount < 4 && cutPoints ? cutPoints[effectiveCount - 1] : undefined,
+    };
   });
 }
 
