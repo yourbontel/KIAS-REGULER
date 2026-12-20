@@ -330,6 +330,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const playTing = () => playTone(880, 150, 'sine', 0.14);
   const playBeep = () => playTone(660, 240, 'square', 0.08);
+  const playCountdownTick = (secLeft: number) => {
+    if (secLeft <= 1) {
+      playTone(1180, 110, 'triangle', 0.16);
+    } else {
+      playTone(980, 90, 'triangle', 0.13);
+    }
+  };
+  const playTimeUp = () => {
+    playTone(520, 110, 'sine', 0.13);
+    window.setTimeout(() => playTone(390, 170, 'sine', 0.14), 115);
+  };
   const playWin = () => {
     playTone(587, 110, 'sine', 0.12);
     window.setTimeout(() => playTone(880, 200, 'sine', 0.14), 100);
@@ -678,6 +689,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             fcTimerRef.current = null;
           }
           if (idx < fcDeck.length - 1) {
+            playTimeUp();
             runFlashcardAtIndex(idx + 1, sessionId);
           } else {
             setFcRunning(false);
@@ -691,6 +703,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           }
         } else {
           setFcSecLeft(localSec);
+          if (localSec <= 2) {
+            playCountdownTick(localSec);
+          }
         }
       }, 1000);
     };
@@ -919,6 +934,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             crTimerRef.current = null;
           }
           if (idx < filteredSambungItems.length - 1) {
+            playTimeUp();
             runSambungAtIndex(idx + 1, sessionId);
           } else {
             setCrSecLeft(0);
@@ -930,6 +946,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           }
         } else {
           setCrSecLeft(sec);
+          if (sec <= 3) {
+            playCountdownTick(sec);
+          }
         }
       }, 1000);
     };
@@ -1071,6 +1090,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             ktTimerRef.current = null;
           }
           if (idx < filteredKoreksiItems.length - 1) {
+            playTimeUp();
             runKoreksiAtIndex(idx + 1, sessionId);
           } else {
             setKtSecLeft(0);
@@ -1082,6 +1102,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           }
         } else {
           setKtSecLeft(sec);
+          if (sec <= 3) {
+            playCountdownTick(sec);
+          }
         }
       }, 1000);
     };
