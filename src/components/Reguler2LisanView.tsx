@@ -1699,26 +1699,51 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     handleStartSession();
   };
 
-  const renderSubmittedLockStage = () => (
-    <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-6 text-center space-y-3">
-      <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white border border-[#A7F3D0] text-[#065F46]">
-        <Lock className="w-6 h-6" />
-      </div>
-      <div className="space-y-1">
-        <div className="text-sm sm:text-base font-bold text-[#065F46]">
-          Jawaban Ujian Lisan Sudah Dikirim
+  const renderSubmittedLockStage = () => {
+    const saved = lisanScores[scoreKey];
+    return (
+      <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-6 text-center space-y-3">
+        <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white border border-[#A7F3D0] text-[#065F46]">
+          <Lock className="w-6 h-6" />
         </div>
-        <p className="text-xs sm:text-sm text-[#047857] max-w-md mx-auto leading-relaxed">
-          Rekaman audio untuk paket{' '}
-          <strong>
-            {MODE_META[activeMode].label} · {BINA_SCOPE_META[selectedBina].title}
-          </strong>{' '}
-          sudah tersimpan di database untuk dinilai pengajar dan{' '}
-          <strong>tidak dapat diulang kembali</strong>.
-        </p>
+        <div className="space-y-1">
+          <div className="text-sm sm:text-base font-bold text-[#065F46]">
+            {saved ? 'Ujian Lisan Sudah Dinilai' : 'Jawaban Ujian Lisan Sudah Dikirim'}
+          </div>
+          <p className="text-xs sm:text-sm text-[#047857] max-w-md mx-auto leading-relaxed">
+            Rekaman audio untuk paket{' '}
+            <strong>
+              {MODE_META[activeMode].label} · {BINA_SCOPE_META[selectedBina].title}
+            </strong>{' '}
+            sudah tersimpan di database{saved ? '' : ' untuk dinilai pengajar'} dan{' '}
+            <strong>tidak dapat diulang kembali</strong>.
+          </p>
+        </div>
+        {saved && (
+          <div className="max-w-md mx-auto rounded-md border border-[#A7F3D0] bg-white px-4 py-3 text-left space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#475569]">Nilai Ujian Lisan</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums border ${
+                  saved.score >= PASSING_SCORE
+                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                }`}
+              >
+                {saved.score}/100 · {saved.score >= PASSING_SCORE ? 'Lulus' : 'Perlu Penguatan'}
+              </span>
+            </div>
+            {saved.note && (
+              <div className="pt-1.5 border-t border-[#E2E8F0] text-xs text-[#334155] leading-relaxed">
+                <span className="font-bold text-[#0F172A]">Catatan Pengajar: </span>
+                {saved.note}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderAdminGradingPanel = () => (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
@@ -1818,6 +1843,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           {rec.score !== null ? `Nilai: ${rec.score}` : 'Belum Dinilai'}
                         </span>
                       </div>
+                      {rec.note && (
+                        <div className="rounded bg-[#FAF8F4] border border-[#E5E2DC] px-2.5 py-1.5 text-[11px] text-[#334155] leading-relaxed">
+                          <span className="font-bold text-[#0F172A]">Catatan: </span>
+                          {rec.note}
+                        </div>
+                      )}
                       <div className="flex flex-wrap items-center gap-2">
                         <audio
                           controls
