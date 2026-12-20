@@ -185,6 +185,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   // --- Per-Jenis-Soal Audio Recorder & Gemini Web Grading state ---
   const [isRecording, setIsRecording] = useState(false);
+  const [autoRecordEnabled, setAutoRecordEnabled] = useState(true);
   const [recSeconds, setRecSeconds] = useState(0);
   const [recError, setRecError] = useState<string | null>(null);
   const [recordings, setRecordings] = useState<Record<string, RecordedAudioItem>>({});
@@ -203,12 +204,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const fcSessionRef = useRef<number>(0);
   const crTimerRef = useRef<number | null>(null);
   const crFallbackTimeoutRef = useRef<number | null>(null);
+  const crSessionRef = useRef<number>(0);
   const ktTimerRef = useRef<number | null>(null);
   const ktFallbackTimeoutRef = useRef<number | null>(null);
+  const ktSessionRef = useRef<number>(0);
   const recTimerRef = useRef<number | null>(null);
   const recSecondsRef = useRef<number>(0);
+  const isRecordingRef = useRef<boolean>(false);
+  const autoRecordEnabledRef = useRef<boolean>(true);
+  const autoRecordingActiveRef = useRef<boolean>(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const prewarmedStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingsRef = useRef<Record<string, RecordedAudioItem>>({});
   const recordingTargetRef = useRef<{
@@ -328,8 +335,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     window.setTimeout(() => playTone(880, 200, 'sine', 0.14), 100);
   };
 
+  const releasePrewarmedStream = () => {
+    if (prewarmedStreamRef.current) {
+      prewarmedStreamRef.current.getTracks().forEach((t) => t.stop());
+      prewarmedStreamRef.current = null;
+    }
+  };
+
   const stopAllTimers = () => {
     fcSessionRef.current += 1;
+    crSessionRef.current += 1;
+    ktSessionRef.current += 1;
+    releasePrewarmedStream();
     if (fcTimerRef.current !== null) {
       window.clearInterval(fcTimerRef.current);
       fcTimerRef.current = null;
@@ -388,8 +405,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       mediaStreamRef.current.getTracks().forEach((t) => t.stop());
       mediaStreamRef.current = null;
     }
+    releasePrewarmedStream();
+    isRecordingRef.current = false;
+    autoRecordingActiveRef.current = false;
     setIsRecording(false);
   };
+
+  useEffect(() => {
+    autoRecordEnabledRef.current = autoRecordEnabled;
+    if (!autoRecordEnabled) {
+      releasePrewarmedStream();
+    }
+  }, [autoRecordEnabled]);
 
   useEffect(() => {
     recordingsRef.current = recordings;
@@ -441,7 +468,31 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     });
   };
 
-  const handleStartRecording = async () => {
+  const prepareAutoMicStream = async (): Promise<boolean> => {
+    if (!autoRecordEnabledRef.current || isRecordingRef.current) return false;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setRecError('Browser ini tidak mendukung rekaman mikrofon.');
+      return false;
+    }
+    if (
+      prewarmedStreamRef.current &&
+      prewarmedStreamRef.current.getTracks().some((t) => t.readyState === 'live')
+    ) {
+      return true;
+    }
+    releasePrewarmedStream();
+    try {
+      setRecError(null);
+      prewarmedStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      return true;
+    } catch {
+      setRecError('Izin mikrofon ditolak atau tidak tersedia.');
+      return false;
+    }
+  };
+
+  const handleStartRecording = async (triggeredByAuto = false) => {
+    if (isRecordingRef.current) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setRecError('Browser ini tidak mendukung rekaman mikrofon.');
       return;
@@ -457,7 +508,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
     try {
       setRecError(null);
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      let stream: MediaStream | null = null;
+      if (
+        prewarmedStreamRef.current &&
+        prewarmedStreamRef.current.getTracks().some((t) => t.readyState === 'live')
+      ) {
+        stream = prewarmedStreamRef.current;
+        prewarmedStreamRef.current = null;
+      } else {
+        releasePrewarmedStream();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
       mediaStreamRef.current = stream;
       audioChunksRef.current = [];
       recordingTargetRef.current = {
@@ -508,6 +569,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       };
 
       recorder.start();
+      isRecordingRef.current = true;
+      autoRecordingActiveRef.current = triggeredByAuto;
       setIsRecording(true);
       recTimerRef.current = window.setInterval(() => {
         recSecondsRef.current += 1;
@@ -536,6 +599,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       setFcSpeaking(false);
       setFcFinished(true);
       setFcSecLeft(0);
+      if (autoRecordingActiveRef.current && isRecordingRef.current) {
+        stopRecording();
+      }
       playWin();
       return;
     }
@@ -551,6 +617,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
       setFcSpeaking(false);
       playTing();
+      if (idx === 0 && autoRecordEnabledRef.current && !isRecordingRef.current) {
+        void handleStartRecording(true);
+      }
 
       let localSec = fcSpeedSec;
       setFcSecLeft(localSec);
@@ -576,6 +645,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             setFcSpeaking(false);
             setFcFinished(true);
             setFcSecLeft(0);
+            if (autoRecordingActiveRef.current && isRecordingRef.current) {
+              stopRecording();
+            }
             playWin();
           }
         } else {
@@ -599,9 +671,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     );
   };
 
-  const handleToggleFlashcard = () => {
+  const handleToggleFlashcard = async () => {
     if (fcRunning) {
       stopAllTimers();
+      if (autoRecordingActiveRef.current && isRecordingRef.current) {
+        stopRecording();
+      }
       return;
     }
     stopAllTimers();
@@ -609,6 +684,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setFcRunning(true);
     setFcFinished(false);
     setFcShowKeys(false);
+    if (autoRecordEnabledRef.current && !isRecordingRef.current) {
+      await prepareAutoMicStream();
+      if (fcSessionRef.current !== sessionId) {
+        releasePrewarmedStream();
+        return;
+      }
+    }
     runFlashcardAtIndex(0, sessionId);
   };
 
@@ -733,14 +815,23 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   // --- Sambung Suara runner ---
-  const handleStartSambung = () => {
+  const handleStartSambung = async () => {
     stopAllTimers();
+    const sessionId = ++crSessionRef.current;
     setCrPhase('prompting');
     setCrSecLeft(activeCrItem.replySeconds);
 
+    if (autoRecordEnabledRef.current && !isRecordingRef.current) {
+      await prepareAutoMicStream();
+      if (crSessionRef.current !== sessionId) {
+        releasePrewarmedStream();
+        return;
+      }
+    }
+
     let startedReply = false;
     const beginReply = () => {
-      if (startedReply) return;
+      if (startedReply || crSessionRef.current !== sessionId) return;
       startedReply = true;
       if (crFallbackTimeoutRef.current !== null) {
         window.clearTimeout(crFallbackTimeoutRef.current);
@@ -748,9 +839,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
       playBeep();
       setCrPhase('replying');
+      if (autoRecordEnabledRef.current && !isRecordingRef.current) {
+        void handleStartRecording(true);
+      }
 
       let sec = activeCrItem.replySeconds;
       crTimerRef.current = window.setInterval(() => {
+        if (crSessionRef.current !== sessionId) {
+          if (crTimerRef.current !== null) {
+            window.clearInterval(crTimerRef.current);
+            crTimerRef.current = null;
+          }
+          return;
+        }
         sec -= 1;
         if (sec <= 0) {
           if (crTimerRef.current !== null) {
@@ -759,6 +860,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           }
           setCrSecLeft(0);
           setCrPhase('done');
+          if (autoRecordingActiveRef.current && isRecordingRef.current) {
+            stopRecording();
+          }
           playWin();
         } else {
           setCrSecLeft(sec);
@@ -767,7 +871,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     };
 
     const playCueThenReply = () => {
-      if (startedReply) return;
+      if (startedReply || crSessionRef.current !== sessionId) return;
       if (crFallbackTimeoutRef.current !== null) {
         window.clearTimeout(crFallbackTimeoutRef.current);
         crFallbackTimeoutRef.current = null;
@@ -792,14 +896,23 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   // --- Koreksi Tashrif (Audio) runner ---
-  const handleStartKoreksi = () => {
+  const handleStartKoreksi = async () => {
     stopAllTimers();
+    const sessionId = ++ktSessionRef.current;
     setKtPhase('speaking');
     setKtSecLeft(activeKtItem.replySeconds);
 
+    if (autoRecordEnabledRef.current && !isRecordingRef.current) {
+      await prepareAutoMicStream();
+      if (ktSessionRef.current !== sessionId) {
+        releasePrewarmedStream();
+        return;
+      }
+    }
+
     let startedReply = false;
     const beginReply = () => {
-      if (startedReply) return;
+      if (startedReply || ktSessionRef.current !== sessionId) return;
       startedReply = true;
       if (ktFallbackTimeoutRef.current !== null) {
         window.clearTimeout(ktFallbackTimeoutRef.current);
@@ -807,9 +920,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
       playBeep();
       setKtPhase('replying');
+      if (autoRecordEnabledRef.current && !isRecordingRef.current) {
+        void handleStartRecording(true);
+      }
 
       let sec = activeKtItem.replySeconds;
       ktTimerRef.current = window.setInterval(() => {
+        if (ktSessionRef.current !== sessionId) {
+          if (ktTimerRef.current !== null) {
+            window.clearInterval(ktTimerRef.current);
+            ktTimerRef.current = null;
+          }
+          return;
+        }
         sec -= 1;
         if (sec <= 0) {
           if (ktTimerRef.current !== null) {
@@ -818,6 +941,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           }
           setKtSecLeft(0);
           setKtPhase('done');
+          if (autoRecordingActiveRef.current && isRecordingRef.current) {
+            stopRecording();
+          }
           playWin();
         } else {
           setKtSecLeft(sec);
@@ -915,33 +1041,48 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     return (
       <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
         {/* Micro-stepper alur 3 langkah */}
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold border-b border-[#D6D3CD] pb-2.5">
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded border ${
-              isRecording
-                ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
-                : step1Done
-                  ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                  : 'bg-[#065F46] border-[#065F46] text-white'
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold border-b border-[#D6D3CD] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded border ${
+                isRecording
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                  : step1Done
+                    ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                    : 'bg-[#065F46] border-[#065F46] text-white'
+              }`}
+            >
+              {step1Done ? <Check className="w-3 h-3" /> : null}
+              1. Rekam Suara
+            </span>
+            <span className="text-[#475569]" aria-hidden="true">→</span>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded border ${
+                step2Active
+                  ? 'bg-[#065F46] border-[#065F46] text-white'
+                  : 'bg-white border-[#D6D3CD] text-[#475569]'
+              }`}
+            >
+              2. Cek &amp; Unduh Audio
+            </span>
+            <span className="text-[#475569]" aria-hidden="true">→</span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded border bg-white border-[#D6D3CD] text-[#475569]">
+              3. Kirim ke Admin
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAutoRecordEnabled((v) => !v)}
+            className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-bold transition-colors ${
+              autoRecordEnabled
+                ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                : 'bg-white border-[#D6D3CD] text-[#475569] hover:border-[#065F46]'
             }`}
+            title="Mulai rekam otomatis begitu suara AI selesai"
           >
-            {step1Done ? <Check className="w-3 h-3" /> : null}
-            1. Rekam Suara
-          </span>
-          <span className="text-[#475569]" aria-hidden="true">→</span>
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded border ${
-              step2Active
-                ? 'bg-[#065F46] border-[#065F46] text-white'
-                : 'bg-white border-[#D6D3CD] text-[#475569]'
-            }`}
-          >
-            2. Cek &amp; Unduh Audio
-          </span>
-          <span className="text-[#475569]" aria-hidden="true">→</span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded border bg-white border-[#D6D3CD] text-[#475569]">
-            3. Kirim ke Admin
-          </span>
+            <Mic className="w-3 h-3" />
+            <span>Rekam Otomatis: {autoRecordEnabled ? 'Aktif' : 'Manual'}</span>
+          </button>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -979,10 +1120,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {recError
                   ? recError
                   : isRecording
-                    ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]}... tekan Stop Rekam saat selesai.`
+                    ? `Sedang merekam ${MODE_LABEL_MAP[activeMode]}... berhenti otomatis saat waktu habis, atau tekan Stop Rekam.`
                     : activeRecording
                       ? `Audio ${MODE_LABEL_MAP[activeMode]} siap diputar atau diunduh terpisah dari jenis soal lain.`
-                      : `Rekam suara khusus untuk ${MODE_LABEL_MAP[activeMode]} (${BINA_SCOPE_META[selectedBina].title}).`}
+                      : autoRecordEnabled
+                        ? `Rekaman otomatis aktif setelah suara AI selesai (${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}).`
+                        : `Rekam suara khusus untuk ${MODE_LABEL_MAP[activeMode]} (${BINA_SCOPE_META[selectedBina].title}).`}
               </p>
             </div>
           </div>
@@ -991,7 +1134,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             {!isRecording ? (
               <button
                 type="button"
-                onClick={handleStartRecording}
+                onClick={() => void handleStartRecording(false)}
                 className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] transition-colors"
               >
                 <Mic className="w-3.5 h-3.5" />
@@ -1676,11 +1819,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </span>
                 <div>
                   <div className="text-sm font-bold text-[#0F172A]">
-                    Jangan Lupa Rekam &amp; Unduh Audio
+                    Rekam Otomatis &amp; Unduh Audio
                   </div>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed">
-                    Tekan <strong>Mulai Rekam</strong> sebelum menjawab soal, lalu unduh dan kirimkan
-                    file audio ke pengajar untuk dinilai.
+                    Rekaman suara aktif <strong>otomatis</strong> setelah suara AI selesai. Setelah
+                    waktu jawab berakhir, unduh dan kirimkan file audio ke pengajar untuk dinilai.
                   </p>
                 </div>
               </div>
@@ -2046,7 +2189,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
                 {crPhase === 'replying' && (
                   <span className="px-3 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold tabular-nums">
-                    BEEP! Giliran Menyambung Halaman 13 ({crSecLeft} dtk)
+                    {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Menyambung Halaman 13 ({crSecLeft} dtk)
                   </span>
                 )}
                 {crPhase === 'done' && (
@@ -2174,7 +2317,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
                 {ktPhase === 'replying' && (
                   <span className="px-3 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold tabular-nums">
-                    BEEP! Giliran Membenarkan Tashrif ({ktSecLeft} dtk)
+                    {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Membenarkan Tashrif ({ktSecLeft} dtk)
                   </span>
                 )}
                 {ktPhase === 'done' && (
