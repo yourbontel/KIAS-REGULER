@@ -1,5 +1,5 @@
-import { Reguler2BinaId } from './reguler2LisanData';
-import { REGULER2_BAB1_EXTRA_EXAM_QUESTIONS } from './reguler2Bab1ExtraBank';
+import type { Reguler2BinaId } from './reguler2ExamMeta.js';
+import { REGULER2_BAB1_EXTRA_EXAM_QUESTIONS } from './reguler2Bab1ExtraBank.js';
 
 export type Reguler2ExamFormat = 'mcq' | 'assemble' | 'matching' | 'tap_word';
 

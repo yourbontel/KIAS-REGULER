@@ -1,11 +1,11 @@
-import type { Reguler2BinaId } from './reguler2LisanData';
+import type { Reguler2BinaId } from './reguler2ExamMeta.js';
 import type {
   Reguler2AssembleQuestion,
   Reguler2ExamQuestion,
   Reguler2MatchingQuestion,
   Reguler2McqQuestion,
   Reguler2TapWordQuestion,
-} from './reguler2ExamData';
+} from './reguler2ExamData.js';
 
 interface Bab1VerbParadigm {
   id: string;
