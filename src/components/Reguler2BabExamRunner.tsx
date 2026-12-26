@@ -1040,7 +1040,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             </div>
             <div
               className={`rounded-md border p-3.5 ${
-                combinedSummary.passed
+                combinedSummary.finalScore === null
+                  ? 'border-[#D6D3CD] bg-[#FAF8F4] text-[#0F172A]'
+                  : combinedSummary.passed
                   ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
                   : 'border-[#FDE68A] bg-[#FEF3C7] text-[#B45309]'
               }`}
@@ -1049,11 +1051,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 Nilai Akhir Ujian Utama ({SCOPE_LABELS[scope]})
               </div>
               <div className="mt-1.5 font-display text-lg font-extrabold tabular-nums">
-                {combinedSummary.finalScore ?? score}{' '}
+                {combinedSummary.finalScore ?? '—'}{' '}
                 <span className="font-sans text-xs font-semibold opacity-85">
                   {combinedSummary.hasBothComponents
                     ? '(50% Tulis + 50% Lisan)'
-                    : '(Menunggu Ujian Lisan)'}
+                    : combinedSummary.tulisComplete && !combinedSummary.lisanComplete
+                    ? '(Menunggu Ujian Lisan)'
+                    : !combinedSummary.tulisComplete && combinedSummary.lisanComplete
+                    ? `(Menunggu Tulis ${combinedSummary.tulisCompleted}/${combinedSummary.tulisTotal})`
+                    : `(Tulis ${combinedSummary.tulisCompleted}/${combinedSummary.tulisTotal} · Lisan ${combinedSummary.lisanCompleted}/${combinedSummary.lisanTotal})`}
                 </span>
               </div>
             </div>
@@ -1262,20 +1268,26 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => setSelectedMcqId(opt.id)}
-                    className={`rounded-md border p-4 text-left transition-all ${stateClass}`}
+                    className={`rounded-md border p-4 transition-all ${
+                      opt.labelAr && !opt.labelText ? 'text-center' : 'text-left'
+                    } ${stateClass}`}
                   >
                     {opt.labelAr && (
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-2xl font-bold text-slate-900 leading-[1.9] mb-1"
+                        className={`font-arabic text-2xl font-bold text-slate-900 leading-[1.9] ${
+                          opt.labelText ? 'mb-1' : ''
+                        }`}
                       >
                         {opt.labelAr}
                       </div>
                     )}
-                    <div className="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
-                      {opt.labelText}
-                    </div>
+                    {opt.labelText && (
+                      <div className="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
+                        {opt.labelText}
+                      </div>
+                    )}
                   </button>
                 );
               })}

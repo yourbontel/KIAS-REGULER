@@ -111,6 +111,10 @@ function ensureTables(db: Pool): Promise<void> {
         ADD COLUMN IF NOT EXISTS records_json JSONB
       `);
       await db.query(`
+        ALTER TABLE reguler2_exam_sessions
+        ADD COLUMN IF NOT EXISTS assemble_tile_orders JSONB NOT NULL DEFAULT '{}'::jsonb
+      `);
+      await db.query(`
         CREATE INDEX IF NOT EXISTS idx_r2_sessions_actor
         ON reguler2_exam_sessions (actor_id, started_at DESC)
       `);
@@ -219,7 +223,7 @@ function formatTimeId(date: Date): string {
 async function isReguler2Bab1Open(db: Pool): Promise<boolean> {
   try {
     const { rows } = await db.query(
-      "SELECT config FROM exam_access_config WHERE id = 'default' LIMIT 1"
+      "SELECT config FROM exam_access_config WHERE id = 'global' LIMIT 1"
     );
     const cfg = rows[0]?.config;
     if (cfg && typeof cfg === 'object' && cfg.babs && typeof cfg.babs === 'object') {
@@ -233,7 +237,8 @@ async function isReguler2Bab1Open(db: Pool): Promise<boolean> {
 
 function sanitizeQuestionForClient(
   q: Reguler2ExamQuestion,
-  rightKeyMaps: Record<string, Record<string, string>>
+  rightKeyMaps: Record<string, Record<string, string>>,
+  assembleTileOrders: Record<string, string[]>
 ): ClientReguler2ExamQuestion {
   const base = {
     id: q.id,
@@ -253,20 +258,22 @@ function sanitizeQuestionForClient(
       arabicCue: mcq.arabicCue,
       options: mcq.options.map((o) => ({
         id: o.id,
-        labelAr: o.labelAr,
-        labelText: o.labelText,
+        ...(o.labelAr ? { labelAr: o.labelAr } : {}),
+        ...(o.labelText ? { labelText: o.labelText } : {}),
       })),
     };
   }
 
   if (q.format === 'assemble') {
     const asm = q as Reguler2AssembleQuestion;
+    const shuffledTiles = [...asm.availableTiles];
+    assembleTileOrders[q.id] = shuffledTiles;
     return {
       ...base,
       format: 'assemble',
       rootCue: asm.rootCue,
       wazanCue: asm.wazanCue,
-      availableTiles: [...asm.availableTiles],
+      availableTiles: shuffledTiles,
       joinWithSpace: asm.joinWithSpace,
     };
   }
@@ -301,10 +308,17 @@ function sanitizeQuestionForClient(
   };
 }
 
+function formatMcqOptionSummary(opt?: { labelAr?: string; labelText?: string }): string {
+  if (!opt) return '-';
+  if (opt.labelAr && opt.labelText) return `${opt.labelAr} (${opt.labelText})`;
+  return opt.labelAr || opt.labelText || '-';
+}
+
 function gradeOneAnswer(
   q: Reguler2ExamQuestion,
   ans: ClientReguler2AnswerPayload | undefined,
-  rightKeyMaps: Record<string, Record<string, string>>
+  rightKeyMaps: Record<string, Record<string, string>>,
+  assembleTileOrders: Record<string, string[]> = {}
 ): GradedReguler2Record {
   let isCorrect = false;
   let userAnswerSummary = 'Tidak dijawab';
@@ -313,24 +327,28 @@ function gradeOneAnswer(
   if (q.format === 'mcq') {
     const mcq = q as Reguler2McqQuestion;
     const correct = mcq.options.find((o) => o.id === mcq.correctOptionId);
-    correctAnswerSummary = correct?.labelAr
-      ? `${correct.labelAr} (${correct.labelText})`
-      : correct?.labelText || '-';
+    correctAnswerSummary = formatMcqOptionSummary(correct);
     if (ans && ans.format === 'mcq') {
       const chosen = mcq.options.find((o) => o.id === ans.selectedOptionId);
       isCorrect = ans.selectedOptionId === mcq.correctOptionId;
-      userAnswerSummary = chosen?.labelAr
-        ? `${chosen.labelAr} (${chosen.labelText})`
-        : chosen?.labelText || '-';
+      userAnswerSummary = formatMcqOptionSummary(chosen);
     }
   } else if (q.format === 'assemble') {
     const asm = q as Reguler2AssembleQuestion;
     correctAnswerSummary = asm.targetAr;
+    const sessionTiles = assembleTileOrders[q.id];
+    const tilePool =
+      Array.isArray(sessionTiles) && sessionTiles.length > 0 ? sessionTiles : asm.availableTiles;
     if (ans && ans.format === 'assemble' && Array.isArray(ans.selectedTileIndices)) {
-      const validIndices = ans.selectedTileIndices.filter(
-        (idx) => Number.isInteger(idx) && idx >= 0 && idx < asm.availableTiles.length
-      );
-      const assembledTiles = validIndices.map((idx) => asm.availableTiles[idx]);
+      const seenIdx = new Set<number>();
+      const validIndices: number[] = [];
+      for (const idx of ans.selectedTileIndices) {
+        if (Number.isInteger(idx) && idx >= 0 && idx < tilePool.length && !seenIdx.has(idx)) {
+          seenIdx.add(idx);
+          validIndices.push(idx);
+        }
+      }
+      const assembledTiles = validIndices.map((idx) => tilePool[idx]);
       const joined = asm.joinWithSpace ? assembledTiles.join(' ') : assembledTiles.join('');
       userAnswerSummary = joined || 'Tidak dijawab';
       isCorrect =
@@ -465,7 +483,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'Cakupan atau format ujian tidak valid.' });
       }
       const { rows } = await db.query(
-        `SELECT id, scope, format, question_ids, right_key_maps, submitted_at, score, correct_count, total_questions, verification_code, records_json
+        `SELECT id, scope, format, question_ids, right_key_maps, assemble_tile_orders, submitted_at, score, correct_count, total_questions, verification_code, records_json
          FROM reguler2_exam_sessions
          WHERE actor_id = $1 AND scope = $2 AND format = $3 AND submitted_at IS NOT NULL
          ORDER BY submitted_at DESC
@@ -485,10 +503,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const questionIds: string[] = Array.isArray(sess.question_ids) ? sess.question_ids : [];
         const rightKeyMaps: Record<string, Record<string, string>> =
           sess.right_key_maps && typeof sess.right_key_maps === 'object' ? sess.right_key_maps : {};
+        const assembleTileOrders: Record<string, string[]> =
+          sess.assemble_tile_orders && typeof sess.assemble_tile_orders === 'object'
+            ? sess.assemble_tile_orders
+            : {};
         for (const qid of questionIds) {
           const q = QUESTION_BY_ID.get(qid);
           if (!q) continue;
-          const graded = gradeOneAnswer(q, undefined, rightKeyMaps);
+          const graded = gradeOneAnswer(q, undefined, rightKeyMaps, assembleTileOrders);
           records.push({
             ...graded,
             userAnswerSummary: 'Lihat kunci jawaban resmi di bawah',
@@ -703,29 +725,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    // Sample questions server-side, preferring unseen DB questions
-    const fullPool = ALL_REGULER2_BAB1_EXAM_QUESTIONS.filter(
-      (q) => q.format === format && (scope === 'all' || q.bina === scope || q.bina === 'campuran')
+    // Sample questions server-side using per-actor DB history (no shared in-memory state, no scope leak)
+    const sampled = sampleReguler2Bab1ExamQuestions(
+      scope,
+      format,
+      REGULER2_QUESTIONS_PER_FORMAT,
+      seenIds
     );
-    const unseen = fullPool.filter((q) => !seenIds.has(q.id));
-    let sampled: Reguler2ExamQuestion[];
-    if (unseen.length >= REGULER2_QUESTIONS_PER_FORMAT) {
-      // Use standard sampler first, then swap any seen items with unseen items
-      const base = sampleReguler2Bab1ExamQuestions(scope, format, REGULER2_QUESTIONS_PER_FORMAT);
-      const chosenIds = new Set(base.map((q) => q.id));
-      const extraUnseen = unseen.filter((q) => !chosenIds.has(q.id));
-      sampled = base.map((q) => {
-        if (seenIds.has(q.id) && extraUnseen.length > 0) {
-          return extraUnseen.shift()!;
-        }
-        return q;
-      });
-    } else {
-      sampled = sampleReguler2Bab1ExamQuestions(scope, format, REGULER2_QUESTIONS_PER_FORMAT);
-    }
 
     const rightKeyMaps: Record<string, Record<string, string>> = {};
-    const clientQuestions = sampled.map((q) => sanitizeQuestionForClient(q, rightKeyMaps));
+    const assembleTileOrders: Record<string, string[]> = {};
+    const clientQuestions = sampled.map((q) =>
+      sanitizeQuestionForClient(q, rightKeyMaps, assembleTileOrders)
+    );
 
     const sessionId = randomUUID();
     const startedAt = new Date();
@@ -733,8 +745,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     await db.query(
       `INSERT INTO reguler2_exam_sessions
-        (id, actor_id, actor_role, scope, format, question_ids, right_key_maps, started_at, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9)`,
+        (id, actor_id, actor_role, scope, format, question_ids, right_key_maps, assemble_tile_orders, started_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9, $10)`,
       [
         sessionId,
         actorId,
@@ -743,6 +755,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         format,
         JSON.stringify(sampled.map((q) => q.id)),
         JSON.stringify(rightKeyMaps),
+        JSON.stringify(assembleTileOrders),
         startedAt.toISOString(),
         expiresAt.toISOString(),
       ]
@@ -787,15 +800,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const questionIds: string[] = Array.isArray(sess.question_ids) ? sess.question_ids : [];
     const rightKeyMaps: Record<string, Record<string, string>> =
       sess.right_key_maps && typeof sess.right_key_maps === 'object' ? sess.right_key_maps : {};
-    const answerById = new Map<string, ClientReguler2AnswerPayload>(
-      answers.map((a) => [a.questionId, a])
-    );
+    const assembleTileOrders: Record<string, string[]> =
+      sess.assemble_tile_orders && typeof sess.assemble_tile_orders === 'object'
+        ? sess.assemble_tile_orders
+        : {};
+    const answerById = new Map<string, ClientReguler2AnswerPayload>();
+    for (const a of answers) {
+      if (a && typeof a === 'object' && typeof a.questionId === 'string') {
+        answerById.set(a.questionId, a);
+      }
+    }
 
     const records: GradedReguler2Record[] = [];
     for (const qid of questionIds) {
       const q = QUESTION_BY_ID.get(qid);
       if (!q) continue;
-      records.push(gradeOneAnswer(q, answerById.get(qid), rightKeyMaps));
+      records.push(gradeOneAnswer(q, answerById.get(qid), rightKeyMaps, assembleTileOrders));
     }
 
     const total = records.length;

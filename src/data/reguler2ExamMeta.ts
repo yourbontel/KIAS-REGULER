@@ -52,7 +52,7 @@ export interface ClientReguler2McqQuestion extends BaseClientQuestion {
   options: {
     id: string;
     labelAr?: string;
-    labelText: string;
+    labelText?: string;
   }[];
 }
 

@@ -22,7 +22,7 @@ export interface Reguler2McqQuestion extends BaseReguler2Question {
   options: {
     id: string;
     labelAr?: string;
-    labelText: string;
+    labelText?: string;
   }[];
   correctOptionId: string;
 }
@@ -114,12 +114,12 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     shighatTag: 'اسم الآلة',
     prompt:
       "Pada Fi'il Shahih نَصَرَ - يَنْصُرُ, bentuk Isim Alat mengikuti wazan مِفْعَلٌ. Manakah bentuk Isim Alat yang tepat?",
-    arabicCue: 'نَصَرَ — يَنْصُرُ (وِزَانُ اسْمِ الْآلَةِ: مِفْعَلٌ)',
+    arabicCue: 'نَصَرَ — يَنْصُرُ (وَزْنُ اسْمِ الْآلَةِ: مِفْعَلٌ)',
     options: [
-      { id: 'a', labelAr: 'مَنْصَرٌ', labelText: 'Mim berharakat fathah' },
-      { id: 'b', labelAr: 'مِنْصَرٌ', labelText: 'Mim berharakat kasrah' },
-      { id: 'c', labelAr: 'مَنْصُوْرٌ', labelText: 'Dengan wawu sebelum akhir' },
-      { id: 'd', labelAr: 'نَاصِرٌ', labelText: 'Alif setelah huruf pertama' },
+      { id: 'a', labelAr: 'مَنْصَرٌ' },
+      { id: 'b', labelAr: 'مِنْصَرٌ' },
+      { id: 'c', labelAr: 'مَنْصُوْرٌ' },
+      { id: 'd', labelAr: 'نَاصِرٌ' },
     ],
     correctOptionId: 'b',
     explanation:
@@ -168,10 +168,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Manakah pasangan Isim Makan (tempat masuk & tempat keluar) dari دَخَلَ - يَدْخُلُ dan خَرَجَ - يَخْرُجُ sesuai wazan مَفْعَلٌ?",
     arabicCue: 'دَخَلَ (دُخُوْلًا)  ·  خَرَجَ (خُرُوْجًا)',
     options: [
-      { id: 'a', labelAr: 'مَدْخَلٌ  ·  مَخْرَجٌ', labelText: 'Mim fathah (wazan مَفْعَلٌ)' },
-      { id: 'b', labelAr: 'مِدْخَلٌ  ·  مِخْرَجٌ', labelText: 'Mim kasrah (wazan مِفْعَلٌ)' },
-      { id: 'c', labelAr: 'دَاخِلٌ  ·  خَارِجٌ', labelText: "Wazan فَاعِلٌ (Isim Fa'il)" },
-      { id: 'd', labelAr: 'مَدْخُوْلٌ  ·  مَخْرُوْجٌ', labelText: "Wazan مَفْعُوْلٌ (Isim Maf'ul)" },
+      { id: 'a', labelAr: 'مَدْخَلٌ  ·  مَخْرَجٌ' },
+      { id: 'b', labelAr: 'مِدْخَلٌ  ·  مِخْرَجٌ' },
+      { id: 'c', labelAr: 'دَاخِلٌ  ·  خَارِجٌ' },
+      { id: 'd', labelAr: 'مَدْخُوْلٌ  ·  مَخْرُوْجٌ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -188,26 +188,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Pada daftar contoh kitab Bab 1, manakah bentuk Fi'il Mudhari' dan Mashdar yang tepat untuk Fi'il Shahih كَفَرَ?",
     arabicCue: 'كَفَرَ (فَعَلَ — يَفْعُلُ)',
     options: [
-      {
-        id: 'a',
-        labelAr: 'يَكْفُرُ  ·  كُفْرًا وَكُفُوْرًا وَكُفْرَانًا',
-        labelText: "'Ain dhammah dengan 3 bentuk mashdar kitab",
-      },
-      {
-        id: 'b',
-        labelAr: 'يَكْفِرُ  ·  كَفْرًا وَكِفَارَةً',
-        labelText: "'Ain kasrah (Bab 2)",
-      },
-      {
-        id: 'c',
-        labelAr: 'يَكْفَرُ  ·  كُفُوْرًا فَقَطْ',
-        labelText: "'Ain fathah (Bab 3)",
-      },
-      {
-        id: 'd',
-        labelAr: 'يُكْفِرُ  ·  إِكْفَارًا',
-        labelText: 'Wazan Tsulatsi Mazid',
-      },
+      { id: 'a', labelAr: 'يَكْفُرُ  ·  كُفْرًا وَكُفُوْرًا وَكُفْرَانًا' },
+      { id: 'b', labelAr: 'يَكْفِرُ  ·  كَفْرًا وَكِفَارَةً' },
+      { id: 'c', labelAr: 'يَكْفَرُ  ·  كُفُوْرًا فَقَطْ' },
+      { id: 'd', labelAr: 'يُكْفِرُ  ·  إِكْفَارًا' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -224,10 +208,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Manakah pasangan Isim Alat (alat penutup & alat penyapu) dari Fi'il Shahih سَتَرَ dan كَنَسَ sesuai wazan مِفْعَلٌ?",
     arabicCue: 'سَتَرَ — يَسْتُرُ  ·  كَنَسَ — يَكْنُسُ',
     options: [
-      { id: 'a', labelAr: 'مِسْتَرٌ  ·  مِكْنَسٌ', labelText: 'Mim kasrah (wazan مِفْعَلٌ)' },
-      { id: 'b', labelAr: 'مَسْتَرٌ  ·  مَكْنَسٌ', labelText: 'Mim fathah (Isim Zaman/Makan/Mim)' },
-      { id: 'c', labelAr: 'مَسْتُوْرٌ  ·  مَكْنُوْسٌ', labelText: "Wazan مَفْعُوْلٌ (Isim Maf'ul)" },
-      { id: 'd', labelAr: 'سَاتِرٌ  ·  كَانِسٌ', labelText: "Wazan فَاعِلٌ (Isim Fa'il)" },
+      { id: 'a', labelAr: 'مِسْتَرٌ  ·  مِكْنَسٌ' },
+      { id: 'b', labelAr: 'مَسْتَرٌ  ·  مَكْنَسٌ' },
+      { id: 'c', labelAr: 'مَسْتُوْرٌ  ·  مَكْنُوْسٌ' },
+      { id: 'd', labelAr: 'سَاتِرٌ  ·  كَانِسٌ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -268,10 +252,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Jika mengikuti pola مَدَّ - يَمُدُّ, manakah pasangan Isim Fa'il dan Isim Maf'ul yang tepat dari Fi'il Mudha'af رَدَّ - يَرُدُّ?",
     arabicCue: 'رَدَّ — يَرُدُّ — رَدًّا',
     options: [
-      { id: 'a', labelAr: 'رَادٌّ  ·  مَرْدُوْدٌ', labelText: "Isim Fa'il diidgham, Isim Maf'ul terurai" },
-      { id: 'b', labelAr: 'رَادِدٌ  ·  مَرَدٌّ', labelText: "Isim Fa'il terurai, Isim Maf'ul diidgham" },
-      { id: 'c', labelAr: 'رَائِدٌ  ·  مَرُوْدٌ', labelText: 'Mengikuti pola Ajwaf Wawi' },
-      { id: 'd', labelAr: 'رَادٍ  ·  مَرْدُوٌّ', labelText: 'Mengikuti pola Naqish Wawi' },
+      { id: 'a', labelAr: 'رَادٌّ  ·  مَرْدُوْدٌ' },
+      { id: 'b', labelAr: 'رَدِيْدٌ  ·  مَرَدٌّ' },
+      { id: 'c', labelAr: 'رَائِدٌ  ·  مَرُوْدٌ' },
+      { id: 'd', labelAr: 'رَادٍ  ·  مَرْدُوٌّ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -300,8 +284,8 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       },
       {
         id: 'c',
-        labelAr: 'مَمْدَدٌ (Zaman/Makan/Mim) · مِمْدَدٌ (Alat)',
-        labelText: 'Keduanya tidak diidghamkan',
+        labelAr: 'مَمَدٌّ (Zaman/Makan/Mim) · مَمَدٌّ (Alat)',
+        labelText: 'Keduanya memakai mim fathah yang sama',
       },
       {
         id: 'd',
@@ -357,10 +341,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Mengikuti pola مَدَّ → مَمْدُوْدٌ, manakah pasangan Isim Maf'ul yang tepat dari Fi'il Mudha'af ذَمَّ dan خَطَّ?",
     arabicCue: 'ذَمَّ (ذَمًّا)  ·  خَطَّ (خَطًّا)',
     options: [
-      { id: 'a', labelAr: 'مَذْمُوْمٌ  ·  مَخْطُوْطٌ', labelText: 'Dua huruf kembar terpisah wawu' },
-      { id: 'b', labelAr: 'مَذَمٌّ  ·  مَخَطٌّ', labelText: 'Wazan مَفْعَلٌ (Zaman/Makan/Mim)' },
-      { id: 'c', labelAr: 'ذَامٌّ  ·  خَاطٌّ', labelText: "Wazan فَاعِلٌ (Isim Fa'il)" },
-      { id: 'd', labelAr: 'مِذَمٌّ  ·  مِخَطٌّ', labelText: 'Wazan مِفْعَلٌ (Isim Alat)' },
+      { id: 'a', labelAr: 'مَذْمُوْمٌ  ·  مَخْطُوْطٌ' },
+      { id: 'b', labelAr: 'مَذَمٌّ  ·  مَخَطٌّ' },
+      { id: 'c', labelAr: 'ذَامٌّ  ·  خَاطٌّ' },
+      { id: 'd', labelAr: 'مِذَمٌّ  ·  مِخَطٌّ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -448,10 +432,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Mengikuti pola صَانَ (صَائِنٌ · مَصَانٌ), manakah pasangan Isim Fa'il dari تَابَ dan Isim Makan dari زَارَ yang tepat?",
     arabicCue: 'تَابَ (اسم الفاعل)  ·  زَارَ (اسم المكان)',
     options: [
-      { id: 'a', labelAr: 'تَائِبٌ  ·  مَزَارٌ', labelText: 'Hamzah kasrah & alif setelah fathah' },
-      { id: 'b', labelAr: 'تَاوِبٌ  ·  مَزْوَرٌ', labelText: 'Wawu tetap utuh pada keduanya' },
-      { id: 'c', labelAr: 'تَابٌّ  ·  مَزَرٌّ', labelText: 'Mengikuti pola Mudha\'af' },
-      { id: 'd', labelAr: 'تَائِبٌ  ·  مِزْوَرٌ', labelText: 'Mim kasrah (Isim Alat)' },
+      { id: 'a', labelAr: 'تَائِبٌ  ·  مَزَارٌ' },
+      { id: 'b', labelAr: 'تَاوِبٌ  ·  مَزْوَرٌ' },
+      { id: 'c', labelAr: 'تَابٌّ  ·  مَزَرٌّ' },
+      { id: 'd', labelAr: 'تَائِبٌ  ·  مِزْوَرٌ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -468,10 +452,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Mengikuti pola صَانَ - يَصُوْنُ - صُنْ, manakah pasangan Fi'il Mudhari' dan Fi'il Amr yang benar dari دَارَ dan عَادَ?",
     arabicCue: 'دَارَ (دَوْرًا)  ·  عَادَ (عَوْدًا وَعَوْدَةً)',
     options: [
-      { id: 'a', labelAr: 'يَدُوْرُ · دُرْ   |   يَعُوْدُ · عُدْ', labelText: 'Wawu tampak di Mudhari\', gugur di Amr' },
-      { id: 'b', labelAr: 'يَدَارُ · دَارْ   |   يَعَادُ · عَادْ', labelText: 'Alif tetap dipertahankan' },
-      { id: 'c', labelAr: 'يَدِيْرُ · دِرْ   |   يَعِيْدُ · عِدْ', labelText: 'Mengikuti pola Ajwaf Ya\'i' },
-      { id: 'd', labelAr: 'يَدُوْرُ · اُدُوْرْ   |   يَعُوْدُ · اُعُوْدْ', labelText: 'Memakai hamzah washal & wawu utuh' },
+      { id: 'a', labelAr: 'يَدُوْرُ · دُرْ   |   يَعُوْدُ · عُدْ' },
+      { id: 'b', labelAr: 'يَدَارُ · دَارْ   |   يَعَادُ · عَادْ' },
+      { id: 'c', labelAr: 'يَدِيْرُ · دِرْ   |   يَعِيْدُ · عِدْ' },
+      { id: 'd', labelAr: 'يَدُوْرُ · اُدُوْرْ   |   يَعُوْدُ · اُعُوْدْ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -488,26 +472,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Sesuai daftar contoh Ajwaf Wawi Bab 1 di kitab, manakah pasangan Mashdar yang tepat untuk دَامَ dan جَازَ?",
     arabicCue: 'دَامَ — يَدُوْمُ  ·  جَازَ — يَجُوْزُ',
     options: [
-      {
-        id: 'a',
-        labelAr: 'دَوْمًا وَدَوَامًا   ·   جَوْزًا وَجَوَازًا',
-        labelText: 'Akar wawu tampak utuh pada mashdar',
-      },
-      {
-        id: 'b',
-        labelAr: 'دَامًا وَدِيَامًا   ·   جَازًا وَجِيَازًا',
-        labelText: 'Menggunakan alif dan ya\'',
-      },
-      {
-        id: 'c',
-        labelAr: 'دَائِمًا   ·   جَائِزًا',
-        labelText: "Bentuk Isim Fa'il manshub",
-      },
-      {
-        id: 'd',
-        labelAr: 'مَدَامًا   ·   مَجَازًا',
-        labelText: 'Bentuk Mashdar Mim manshub',
-      },
+      { id: 'a', labelAr: 'دَوْمًا وَدَوَامًا   ·   جَوْزًا وَجَوَازًا' },
+      { id: 'b', labelAr: 'دَامًا وَدِيَامًا   ·   جَازًا وَجِيَازًا' },
+      { id: 'c', labelAr: 'دَائِمًا   ·   جَائِزًا' },
+      { id: 'd', labelAr: 'مَدَامًا   ·   مَجَازًا' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -528,10 +496,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Mengikuti pola غَزَا - يَغْزُوْ (اُغْزُ · لَا تَغْزُ), manakah pasangan Fi'il Amr dan Fi'il Nahyi yang tepat dari Naqish Wawi دَعَا - يَدْعُوْ?",
     arabicCue: 'دَعَا — يَدْعُوْ (فعل الأمر + الفعل الناهي)',
     options: [
-      { id: 'a', labelAr: 'اُدْعُ  ·  لَا تَدْعُ', labelText: 'Wawu gugur, menyisakan dhammah' },
-      { id: 'b', labelAr: 'اُدْعُوْ  ·  لَا تَدْعُوْ', labelText: 'Wawu tetap ada' },
-      { id: 'c', labelAr: 'دُعْ  ·  لَا تَدُعْ', labelText: 'Tanpa hamzah washal' },
-      { id: 'd', labelAr: 'اُدْعِ  ·  لَا تَدْعِ', labelText: 'Diakhiri kasrah' },
+      { id: 'a', labelAr: 'اُدْعُ  ·  لَا تَدْعُ' },
+      { id: 'b', labelAr: 'اُدْعُوْ  ·  لَا تَدْعُوْ' },
+      { id: 'c', labelAr: 'دُعْ  ·  لَا تَدُعْ' },
+      { id: 'd', labelAr: 'اُدْعِ  ·  لَا تَدْعِ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -581,26 +549,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Pada tabel Kitab Hal. 13 untuk Naqish Wawi غَزَا, manakah pasangan Isim Zaman/Makan/Mim dan Isim Alat yang benar?",
     arabicCue: 'غَزَا — يَغْزُوْ (الزمان والمكان  ·  اسم الآلة)',
     options: [
-      {
-        id: 'a',
-        labelAr: 'مَغْزًى  ·  مِغْزًى',
-        labelText: 'Mim fathah (Zaman/Makan/Mim) & mim kasrah (Alat), keduanya berakhir alif maqshurah',
-      },
-      {
-        id: 'b',
-        labelAr: 'مَغْزَوٌ  ·  مِغْزَوٌ',
-        labelText: 'Wawu tetap tampak utuh di akhir',
-      },
-      {
-        id: 'c',
-        labelAr: 'مَغْزُوٌّ  ·  مِغْزُوٌّ',
-        labelText: 'Berakhir wawu bertasydid',
-      },
-      {
-        id: 'd',
-        labelAr: 'مَغْزٍ  ·  مِغْزٍ',
-        labelText: 'Berakhir kasratain seperti Isim Fa\'il',
-      },
+      { id: 'a', labelAr: 'مَغْزًى  ·  مِغْزًى' },
+      { id: 'b', labelAr: 'مَغْزَوٌ  ·  مِغْزَوٌ' },
+      { id: 'c', labelAr: 'مَغْزُوٌّ  ·  مِغْزُوٌّ' },
+      { id: 'd', labelAr: 'مَغْزٍ  ·  مِغْزٍ' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -650,10 +602,10 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "Mengikuti pola غَزَا → مَغْزُوٌّ, manakah pasangan Isim Maf'ul yang tepat dari Naqish Wawi تَلَا dan رَجَا?",
     arabicCue: 'تَلَا — يَتْلُوْ  ·  رَجَا — يَرْجُوْ',
     options: [
-      { id: 'a', labelAr: 'مَتْلُوٌّ  ·  مَرْجُوٌّ', labelText: 'Dua wawu diidghamkan (tasydid)' },
-      { id: 'b', labelAr: 'مَتْلُوْ  ·  مَرْجُوْ', labelText: 'Tanpa tasydid dan tanwin' },
-      { id: 'c', labelAr: 'تَالٍ  ·  رَاجٍ', labelText: "Wazan فَاعِلٌ (Isim Fa'il)" },
-      { id: 'd', labelAr: 'مَتْلًى  ·  مَرْجًى', labelText: 'Wazan مَفْعَلٌ (Zaman/Makan/Mim)' },
+      { id: 'a', labelAr: 'مَتْلُوٌّ  ·  مَرْجُوٌّ' },
+      { id: 'b', labelAr: 'مَتْلُوْ  ·  مَرْجُوْ' },
+      { id: 'c', labelAr: 'تَالٍ  ·  رَاجٍ' },
+      { id: 'd', labelAr: 'مَتْلًى  ·  مَرْجًى' },
     ],
     correctOptionId: 'a',
     explanation:
@@ -1748,7 +1700,7 @@ export const REGULER2_BAB1_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     halaman: 'Hal. 13',
     shighatTag: 'اسم المفعول',
     prompt: "Ketuk kata yang merupakan Isim Maf'ul dari دَعَا dalam kalimat berikut!",
-    tokens: ['الضَّيْفُ', 'مَدْعُوٌّ', 'إِلَى', 'الوَلِيْمَةِ', 'المَسَاءَ'],
+    tokens: ['الضَّيْفُ', 'مَدْعُوٌّ', 'إِلَى', 'الوَلِيْمَةِ', 'مَسَاءً'],
     correctTokenIndex: 1,
     sentenceTranslation: 'Tamu itu diundang ke acara jamuan malam ini.',
     explanation:
@@ -1903,14 +1855,16 @@ function isAlatOrZamanQuestion(q: Reguler2ExamQuestion): boolean {
 function pickAntiRepeatTulis(
   pool: readonly Reguler2ExamQuestion[],
   bucket: string,
-  count: number
+  count: number,
+  externalSeenIds?: ReadonlySet<string>
 ): Reguler2ExamQuestion[] {
   if (pool.length <= count) {
     return shuffleArray(pool).map(randomizeQuestionInternals);
   }
-  const recent = loadTulisRecent(bucket);
-  const recentSet = new Set(recent);
-  const lastSessionSet = new Set(recent.slice(-count));
+  const useExternal = externalSeenIds !== undefined;
+  const recent = useExternal ? [] : loadTulisRecent(bucket);
+  const recentSet = useExternal ? externalSeenIds : new Set(recent);
+  const lastSessionSet = useExternal ? new Set<string>() : new Set(recent.slice(-count));
 
   const unseen = shuffleArray(pool.filter((q) => !recentSet.has(q.id)));
   const seenNotLast = shuffleArray(
@@ -1936,11 +1890,13 @@ function pickAntiRepeatTulis(
     usedIds.add(q.id);
   }
 
-  const nextRecent =
-    unseen.length < count
-      ? picked.map((q) => q.id)
-      : [...recent, ...picked.map((q) => q.id)];
-  saveTulisRecent(bucket, nextRecent, Math.max(pool.length - 1, count));
+  if (!useExternal) {
+    const nextRecent =
+      unseen.length < count
+        ? picked.map((q) => q.id)
+        : [...recent, ...picked.map((q) => q.id)];
+    saveTulisRecent(bucket, nextRecent, Math.max(pool.length - 1, count));
+  }
 
   return shuffleArray(picked).map(randomizeQuestionInternals);
 }
@@ -1948,19 +1904,21 @@ function pickAntiRepeatTulis(
 export function sampleReguler2Bab1ExamQuestions(
   scope: Reguler2ExamScope,
   formatFilter: Reguler2ExamFormat,
-  count: number = REGULER2_QUESTIONS_PER_FORMAT
+  count: number = REGULER2_QUESTIONS_PER_FORMAT,
+  externalSeenIds?: ReadonlySet<string>
 ): Reguler2ExamQuestion[] {
   const formatPool = ALL_REGULER2_BAB1_EXAM_QUESTIONS.filter((q) => q.format === formatFilter);
   const bucket = `${scope}:${formatFilter}`;
 
   if (scope !== 'all') {
     const binaPool = formatPool.filter((q) => q.bina === scope);
-    return pickAntiRepeatTulis(binaPool, bucket, count);
+    return pickAntiRepeatTulis(binaPool, bucket, count, externalSeenIds);
   }
 
   // Untuk "Semua Bina' Hal. 12–13": prioritaskan soal belum keluar, pastikan tiap bina' terwakili & ada Isim Alat/Zaman-Makan
-  const recent = loadTulisRecent(bucket);
-  const recentSet = new Set(recent);
+  const useExternal = externalSeenIds !== undefined;
+  const recent = useExternal ? [] : loadTulisRecent(bucket);
+  const recentSet = useExternal ? externalSeenIds : new Set(recent);
   const picked: Reguler2ExamQuestion[] = [];
   const usedIds = new Set<string>();
 
@@ -1995,12 +1953,14 @@ export function sampleReguler2Bab1ExamQuestions(
     usedIds.add(q.id);
   }
 
-  const totalUnseen = formatPool.filter((q) => !recentSet.has(q.id)).length;
-  const nextRecent =
-    totalUnseen < count
-      ? picked.map((q) => q.id)
-      : [...recent, ...picked.map((q) => q.id)];
-  saveTulisRecent(bucket, nextRecent, Math.max(formatPool.length - 1, count));
+  if (!useExternal) {
+    const totalUnseen = formatPool.filter((q) => !recentSet.has(q.id)).length;
+    const nextRecent =
+      totalUnseen < count
+        ? picked.map((q) => q.id)
+        : [...recent, ...picked.map((q) => q.id)];
+    saveTulisRecent(bucket, nextRecent, Math.max(formatPool.length - 1, count));
+  }
 
   return shuffleArray(picked).map(randomizeQuestionInternals);
 }
