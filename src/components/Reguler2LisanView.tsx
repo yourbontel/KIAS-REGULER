@@ -178,12 +178,6 @@ const BINA_SCOPE_META: Record<
   },
 };
 
-const SHARED_INDONESIAN_AUDIO_IDS = new Set([
-  'prolog-koreksi',
-  'epilog-selesai',
-  'cue-lengkapi',
-]);
-
 const ALL_BINA_SAMBUNG_IDS = new Set([
   'shahih-nashara',
   'mudhaaf-madda',
@@ -1149,11 +1143,6 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
       fallbackTimerRef.current = window.setTimeout(onComplete, 1800);
     };
-
-    if (babId === 'r2-bab-2' && !SHARED_INDONESIAN_AUDIO_IDS.has(audioId)) {
-      speakFallback();
-      return;
-    }
 
     try {
       const audioVersion =
