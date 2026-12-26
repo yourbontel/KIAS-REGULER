@@ -46,6 +46,7 @@ import {
 import {
   ALL_REGULER2_BAB2_KOREKSI_TASHRIF,
   ALL_REGULER2_BAB2_SAMBUNG_SUARA,
+  REGULER2_BAB2_BINA_ORDER,
   REGULER2_BAB2_ENTRIES,
   REGULER2_BAB2_WAZAN,
   getReguler2Bab2LisanBankSizes,
@@ -56,6 +57,7 @@ import {
 import {
   REGULER2_BAB_META,
   makeReguler2ScoreKey,
+  type Reguler2Bab2BinaId,
   type Reguler2BabId,
 } from '../data/reguler2ExamMeta';
 import {
@@ -272,6 +274,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [adminRecLoading, setAdminRecLoading] = useState(false);
   const [adminRecError, setAdminRecError] = useState<string | null>(null);
   const [adminRecFilterAll, setAdminRecFilterAll] = useState(true);
+  const [adminRecBabFilter, setAdminRecBabFilter] = useState<'all' | Reguler2BabId>(() =>
+    resultsOnly ? babId : 'all'
+  );
   const [gradingTarget, setGradingTarget] = useState<{
     babId: Reguler2BabId;
     studentId: string;
@@ -326,10 +331,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       : sampleKoreksiForFilter('shahih', 5)
   );
 
+  const toBab2BinaScope = (scope: LisanBinaScope): Reguler2Bab2BinaId | 'all' =>
+    scope === 'all' || REGULER2_BAB2_BINA_ORDER.includes(scope as Reguler2Bab2BinaId)
+      ? (scope as Reguler2Bab2BinaId | 'all')
+      : 'shahih';
+
   const lisanBankSizes = useMemo(
     () =>
       babId === 'r2-bab-2'
-        ? getReguler2Bab2LisanBankSizes(selectedBina)
+        ? getReguler2Bab2LisanBankSizes(toBab2BinaScope(selectedBina))
         : getReguler2LisanBankSizes(selectedBina),
     [babId, selectedBina]
   );
@@ -365,17 +375,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     targetBina: LisanBinaScope,
     targetBab: Reguler2BabId = babId
   ) => {
+    const bab2Bina = toBab2BinaScope(targetBina);
     const nextFc =
       targetBab === 'r2-bab-2'
-        ? sampleBab2FlashcardsForFilter(targetBina, 5)
+        ? sampleBab2FlashcardsForFilter(bab2Bina, 5)
         : sampleFlashcardsForFilter(targetBina, 5);
     const nextCrList =
       targetBab === 'r2-bab-2'
-        ? sampleBab2SambungForFilter(targetBina, 5)
+        ? sampleBab2SambungForFilter(bab2Bina, 5)
         : sampleSambungForFilter(targetBina, 5);
     const nextKtList =
       targetBab === 'r2-bab-2'
-        ? sampleBab2KoreksiForFilter(targetBina, 5)
+        ? sampleBab2KoreksiForFilter(bab2Bina, 5)
         : sampleKoreksiForFilter(targetBina, 5);
 
     setFcDeck(nextFc);
@@ -639,9 +650,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   }, [canGradeLisan]);
 
   useEffect(() => {
+    if (resultsOnly) {
+      setAdminRecBabFilter(babId);
+    }
+  }, [babId, resultsOnly]);
+
+  useEffect(() => {
     return () => {
       stopAllTimers();
-      stopRecording();
+      stopRecording(true);
       if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
         void audioCtxRef.current.close().catch(() => {});
         audioCtxRef.current = null;
@@ -654,6 +671,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   }, []);
 
   const uploadRecordingToDatabase = async (params: {
+    babId: Reguler2BabId;
     key: string;
     bina: LisanBinaScope;
     mode: LisanMode;
@@ -675,7 +693,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     try {
       const audioBase64 = await blobToBase64(params.blob);
       const res = await saveReguler2LisanRecordingToServer({
-        babId,
+        babId: params.babId,
         bina: params.bina,
         mode: params.mode,
         audioBase64,
@@ -773,6 +791,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const handleStartRecording = async () => {
     if (isRecordingRef.current) return;
+    if (promptAudioRef.current) {
+      try {
+        promptAudioRef.current.pause();
+        promptAudioRef.current.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      promptAudioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setRecError('Browser ini tidak mendukung rekaman mikrofon.');
       return;
@@ -1142,8 +1176,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     };
 
     try {
-      const audioVersion =
-        audioId === 'prolog-koreksi' || audioId === 'epilog-selesai' ? '?v=3' : '';
+      const audioVersion = '?v=3';
       const audio = new Audio(
         `/audio/reguler2-lisan/${encodeURIComponent(audioId)}.mp3${audioVersion}`
       );
@@ -1165,6 +1198,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         clearCutTimer();
         audio.ontimeupdate = null;
         audio.onplaying = null;
+        audio.onloadedmetadata = null;
         try {
           if (!audio.paused) audio.pause();
         } catch {
@@ -1176,15 +1210,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         onComplete();
       };
 
-      const failToSpeech = () => {
+      const failToSpeech = (err?: unknown) => {
         if (settled) return;
         settled = true;
         clearCutTimer();
         audio.ontimeupdate = null;
         audio.onplaying = null;
+        audio.onloadedmetadata = null;
         if (promptAudioRef.current === audio) {
           promptAudioRef.current = null;
         }
+        console.warn('[lisan-audio] fallback ke Web Speech:', audioId, err);
         speakFallback();
       };
 
@@ -1208,6 +1244,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         };
       }
 
+      audio.onloadedmetadata = () => {
+        if (settled || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        if (fallbackTimerRef.current !== null) {
+          window.clearTimeout(fallbackTimerRef.current);
+        }
+        const safeMs = Math.max(
+          Math.ceil(audio.duration * 1000) + 5000,
+          fallbackTimeoutMs + 6000
+        );
+        fallbackTimerRef.current = window.setTimeout(finish, safeMs);
+      };
+
       audio.onended = finish;
       audio.onerror = failToSpeech;
       fallbackTimerRef.current = window.setTimeout(
@@ -1219,7 +1267,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(failToSpeech);
       }
-    } catch {
+    } catch (err) {
+      console.warn('[lisan-audio] gagal inisialisasi Audio, fallback ke Web Speech:', audioId, err);
       speakFallback();
     }
   };
@@ -1662,12 +1711,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       questionLabel = `Koreksi Tashrif · ${ktActiveId} (${BINA_SCOPE_META[selectedBina].title})`;
     }
     setReportTarget({
+      babId,
       kind: 'lisan',
       scope: selectedBina,
       modeOrFormat: activeMode,
       questionId,
       questionLabel,
-      scopeLabel: BINA_SCOPE_META[selectedBina].title,
+      scopeLabel: `${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} · ${BINA_SCOPE_META[selectedBina].title}`,
       modeLabel: MODE_META[activeMode].label,
     });
   };
@@ -1775,23 +1825,27 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [phase, isActiveModeSubmitted, sessionSubmitted]);
 
-  // Sync score input fields when switching bina or mode
+  // Sync score input fields when switching bina or mode (do not overwrite when grading a selected student)
   useEffect(() => {
+    if (gradingTarget) return;
     const existing = lisanScores[scoreKey];
     setScoreInput(existing ? String(existing.score) : '');
     setNoteInput(existing ? existing.note : '');
     setScoreSavedToast(false);
-  }, [scoreKey, lisanScores]);
+  }, [scoreKey, lisanScores, gradingTarget]);
 
   const activeItemSummary = useMemo(() => {
+    const activeBabId = gradingTarget?.babId ?? babId;
+    const activeBabMeta = REGULER2_BAB_META[activeBabId];
+    const babPrefix = activeBabId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1';
     if (activeMode === 'flashcard') {
-      return `Flashcard Kilat · ${babMeta.binaLabels[selectedBina] ?? BINA_SCOPE_META[selectedBina].title}`;
+      return `${babPrefix} · Flashcard Kilat · ${activeBabMeta.binaLabels[selectedBina] ?? BINA_SCOPE_META[selectedBina].title}`;
     }
     if (activeMode === 'sambung') {
-      return `Sambung Suara · ${activeCrItem.title}`;
+      return `${babPrefix} · Sambung Suara · ${activeCrItem.title}`;
     }
-    return `Koreksi Tashrif · ${activeKtItem.label}`;
-  }, [activeMode, selectedBina, babMeta.binaLabels, activeCrItem, activeKtItem]);
+    return `${babPrefix} · Koreksi Tashrif · ${activeKtItem.label}`;
+  }, [activeMode, selectedBina, babId, gradingTarget?.babId, activeCrItem, activeKtItem]);
 
   const recordedCountForBina = useMemo(
     () =>
@@ -1808,6 +1862,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const rec = recordings[scoreKey];
     if (!rec || !rec.blob) return;
     void uploadRecordingToDatabase({
+      babId,
       key: scoreKey,
       bina: selectedBina,
       mode: activeMode,
@@ -2022,12 +2077,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       type="button"
                       onClick={() =>
                         setReportTarget({
+                          babId,
                           kind: 'lisan',
                           scope: selectedBina,
                           modeOrFormat: 'flashcard',
-                          questionId: `lisan:${selectedBina}:flashcard:${row.num}`,
+                          questionId: `lisan:${babId}:${selectedBina}:flashcard:${row.num}`,
                           questionLabel: `Flashcard #${row.num}: ${row.promptAr} · ${row.target} → ${row.answerAr}`,
-                          scopeLabel: BINA_SCOPE_META[selectedBina].title,
+                          scopeLabel: `${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} · ${BINA_SCOPE_META[selectedBina].title}`,
                           modeLabel: MODE_META.flashcard.label,
                         })
                       }
@@ -2061,12 +2117,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       type="button"
                       onClick={() =>
                         setReportTarget({
+                          babId,
                           kind: 'lisan',
                           scope: selectedBina,
                           modeOrFormat: 'sambung',
-                          questionId: `lisan:${selectedBina}:sambung:${row.num}`,
+                          questionId: `lisan:${babId}:${selectedBina}:sambung:${row.num}`,
                           questionLabel: `Sambung Suara #${row.num}: ${row.title}`,
-                          scopeLabel: BINA_SCOPE_META[selectedBina].title,
+                          scopeLabel: `${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} · ${BINA_SCOPE_META[selectedBina].title}`,
                           modeLabel: MODE_META.sambung.label,
                         })
                       }
@@ -2145,12 +2202,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         type="button"
                         onClick={() =>
                           setReportTarget({
+                            babId,
                             kind: 'lisan',
                             scope: selectedBina,
                             modeOrFormat: 'gundul',
-                            questionId: `lisan:${selectedBina}:gundul:${row.num}`,
+                            questionId: `lisan:${babId}:${selectedBina}:gundul:${row.num}`,
                             questionLabel: `Koreksi Tashrif #${row.num}: ${row.label}`,
-                            scopeLabel: BINA_SCOPE_META[selectedBina].title,
+                            scopeLabel: `${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} · ${BINA_SCOPE_META[selectedBina].title}`,
                             modeLabel: MODE_META.gundul.label,
                           })
                         }
@@ -2289,7 +2347,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     );
   };
 
-  const renderAdminGradingPanel = () => (
+  const renderAdminGradingPanel = () => {
+    const getRecBabId = (r: AdminLisanRecordingItem): Reguler2BabId =>
+      r.babId ?? (r.scoreKey.startsWith('r2-bab-2:') ? 'r2-bab-2' : 'r2-bab-1');
+    const visibleRecs = adminRecordings.filter((r) => {
+      const recBab = getRecBabId(r);
+      if (adminRecBabFilter !== 'all' && recBab !== adminRecBabFilter) return false;
+      if (!adminRecFilterAll && r.scoreKey !== scoreKey) return false;
+      return true;
+    });
+
+    return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
       {/* Kolom Kiri (7/12): Daftar Rekaman Santri Tersimpan di Database */}
       <div className="xl:col-span-7 rounded border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden">
@@ -2297,14 +2365,35 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
               <Database className="w-3.5 h-3.5 text-[#065F46]" />
-              Rekaman Santri di Database (
-              {adminRecordings.filter((r) => adminRecFilterAll || r.scoreKey === scoreKey).length})
+              Rekaman Santri di Database ({visibleRecs.length})
             </div>
             <p className="text-[11px] text-[#475569] mt-0.5">
               Putar langsung, unduh, salin prompt kunci, atau pilih santri untuk dinilai.
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex rounded border border-[#D6D3CD] bg-white p-0.5 text-[11px]">
+              {(
+                [
+                  { id: 'all', label: 'Semua Bab' },
+                  { id: 'r2-bab-1', label: 'Bab 1' },
+                  { id: 'r2-bab-2', label: 'Bab 2' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAdminRecBabFilter(opt.id)}
+                  className={`min-h-[30px] px-2 py-1 rounded font-semibold transition-colors ${
+                    adminRecBabFilter === opt.id
+                      ? 'bg-[#065F46] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => setAdminRecFilterAll((v) => !v)}
@@ -2331,143 +2420,141 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </div>
           )}
 
-          {(() => {
-            const visibleRecs = adminRecordings.filter(
-              (r) => adminRecFilterAll || r.scoreKey === scoreKey
-            );
-            if (visibleRecs.length === 0) {
-              return (
-                <div className="rounded border border-dashed border-[#D6D3CD] bg-white px-4 py-6 text-center text-xs text-[#475569]">
-                  {adminRecLoading
-                    ? 'Memuat rekaman dari database...'
-                    : 'Belum ada rekaman santri tersimpan di database untuk filter ini.'}
-                </div>
-              );
-            }
-            return (
-              <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
-                {visibleRecs.map((rec) => {
-                  const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
-                  const isSelected =
-                    gradingTarget?.studentId === rec.studentId &&
-                    rec.scoreKey ===
-                      makeReguler2ScoreKey(gradingTarget.babId, selectedBina, activeMode);
-                  return (
-                    <div
-                      key={recUniqueKey}
-                      className={`rounded border p-3 bg-white flex flex-col gap-2.5 transition-colors ${
-                        isSelected
-                          ? 'border-[#065F46] bg-[#ECFDF5]/40'
-                          : 'border-[#D6D3CD] hover:border-[#065F46]/50'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-[#0F172A] truncate">
-                            {rec.studentName}
-                            {rec.studentKelas ? (
-                              <span className="font-normal text-[#475569]">
-                                {' '}
-                                · {rec.studentKelas} {rec.studentGender}
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="text-[11px] text-[#475569] tabular-nums mt-0.5">
-                            {MODE_LABEL_MAP[rec.mode] ?? rec.mode} · {rec.bina} ·{' '}
-                            {formatTimer(rec.durationSec)} · {rec.updatedAt}
-                          </div>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-xs text-[11px] font-bold tabular-nums shrink-0 border ${
-                            rec.score !== null
-                              ? rec.score >= PASSING_SCORE
-                                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                                : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
-                              : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
-                          }`}
-                        >
-                          {rec.score !== null ? `Nilai: ${rec.score}` : 'Belum Dinilai'}
-                        </span>
-                      </div>
-                      {rec.note && (
-                        <div className="rounded bg-[#FAF8F4] border border-[#E5E2DC] px-2.5 py-1.5 text-[11px] text-[#334155] leading-relaxed">
-                          <span className="font-bold text-[#0F172A]">Catatan: </span>
-                          {rec.note}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <audio
-                          controls
-                          preload="none"
-                          src={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId)}
-                          className="h-9 max-w-[220px]"
-                        />
-                        <a
-                          href={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId, true)}
-                          download={rec.fileName}
-                          className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          Unduh
-                        </a>
-                        {rec.gradingPrompt && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(rec.gradingPrompt);
-                                setCopiedRecKey(recUniqueKey);
-                                window.setTimeout(() => setCopiedRecKey(null), 2000);
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                            className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5] transition-colors"
+          {visibleRecs.length === 0 ? (
+            <div className="rounded border border-dashed border-[#D6D3CD] bg-white px-4 py-6 text-center text-xs text-[#475569]">
+              {adminRecLoading
+                ? 'Memuat rekaman dari database...'
+                : 'Belum ada rekaman santri tersimpan di database untuk filter ini.'}
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+              {visibleRecs.map((rec) => {
+                const recBabId = getRecBabId(rec);
+                const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
+                const isSelected =
+                  gradingTarget?.studentId === rec.studentId &&
+                  rec.scoreKey ===
+                    makeReguler2ScoreKey(gradingTarget.babId, selectedBina, activeMode);
+                return (
+                  <div
+                    key={recUniqueKey}
+                    className={`rounded border p-3 bg-white flex flex-col gap-2.5 transition-colors ${
+                      isSelected
+                        ? 'border-[#065F46] bg-[#ECFDF5]/40'
+                        : 'border-[#D6D3CD] hover:border-[#065F46]/50'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+                          <span className="truncate">{rec.studentName}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                              recBabId === 'r2-bab-2'
+                                ? 'bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]'
+                                : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
+                            }`}
                           >
-                            {copiedRecKey === recUniqueKey ? (
-                              <>
-                                <Check className="w-3.5 h-3.5" />
-                                Tersalin
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" />
-                                Salin Prompt
-                              </>
-                            )}
-                          </button>
-                        )}
+                            {recBabId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}
+                          </span>
+                          {rec.studentKelas ? (
+                            <span className="font-normal text-[#475569]">
+                              · {rec.studentKelas} {rec.studentGender}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="text-[11px] text-[#475569] tabular-nums mt-0.5">
+                          {MODE_LABEL_MAP[rec.mode] ?? rec.mode} · {rec.bina} ·{' '}
+                          {formatTimer(rec.durationSec)} · {rec.updatedAt}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-xs text-[11px] font-bold tabular-nums shrink-0 border ${
+                          rec.score !== null
+                            ? rec.score >= PASSING_SCORE
+                              ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                              : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                            : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
+                        }`}
+                      >
+                        {rec.score !== null ? `Nilai: ${rec.score}` : 'Belum Dinilai'}
+                      </span>
+                    </div>
+                    {rec.note && (
+                      <div className="rounded bg-[#FAF8F4] border border-[#E5E2DC] px-2.5 py-1.5 text-[11px] text-[#334155] leading-relaxed">
+                        <span className="font-bold text-[#0F172A]">Catatan: </span>
+                        {rec.note}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <audio
+                        controls
+                        preload="none"
+                        src={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId)}
+                        className="h-9 max-w-[220px]"
+                      />
+                      <a
+                        href={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId, true)}
+                        download={rec.fileName}
+                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Unduh
+                      </a>
+                      {rec.gradingPrompt && (
                         <button
                           type="button"
-                          onClick={() => {
-                            const recBabId: Reguler2BabId = rec.scoreKey.startsWith('r2-bab-2:')
-                              ? 'r2-bab-2'
-                              : 'r2-bab-1';
-                            setSelectedBina(rec.bina as LisanBinaScope);
-                            setActiveMode(rec.mode);
-                            setGradingTarget({
-                              babId: recBabId,
-                              studentId: rec.studentId,
-                              studentName: rec.studentName,
-                            });
-                            setScoreInput(rec.score !== null ? String(rec.score) : '');
-                            setNoteInput(rec.note || '');
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(rec.gradingPrompt);
+                              setCopiedRecKey(recUniqueKey);
+                              window.setTimeout(() => setCopiedRecKey(null), 2000);
+                            } catch {
+                              // ignore
+                            }
                           }}
-                          className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
-                            isSelected
-                              ? 'bg-[#0F172A] text-white'
-                              : 'bg-[#065F46] text-white hover:bg-[#004532]'
-                          }`}
+                          className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5] transition-colors"
                         >
-                          {isSelected ? 'Sedang Dinilai' : 'Nilai Santri Ini'}
+                          {copiedRecKey === recUniqueKey ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              Tersalin
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              Salin Prompt
+                            </>
+                          )}
                         </button>
-                      </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedBina(rec.bina as LisanBinaScope);
+                          setActiveMode(rec.mode);
+                          setGradingTarget({
+                            babId: recBabId,
+                            studentId: rec.studentId,
+                            studentName: rec.studentName,
+                          });
+                          setScoreInput(rec.score !== null ? String(rec.score) : '');
+                          setNoteInput(rec.note || '');
+                        }}
+                        className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                          isSelected
+                            ? 'bg-[#0F172A] text-white'
+                            : 'bg-[#065F46] text-white hover:bg-[#004532]'
+                        }`}
+                      >
+                        {isSelected ? 'Sedang Dinilai' : 'Nilai Santri Ini'}
+                      </button>
                     </div>
-                  );
-                })}
-              </div>
-            );
-          })()}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -2624,7 +2711,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   const renderModeRecorder = () => {
     const step1Done = Boolean(activeRecording) && !isRecording;
@@ -3678,11 +3766,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   if (next) {
                     if (promptAudioRef.current) {
                       const activeAudio = promptAudioRef.current;
-                      promptAudioRef.current = null;
                       try {
+                        activeAudio.muted = true;
                         activeAudio.pause();
-                        activeAudio.currentTime = 0;
-                        activeAudio.onended?.call(activeAudio, new Event('ended'));
                       } catch {
                         // ignore
                       }
@@ -3693,6 +3779,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       } catch {
                         // ignore
                       }
+                    }
+                  } else if (promptAudioRef.current) {
+                    try {
+                      promptAudioRef.current.muted = false;
+                      void promptAudioRef.current.play().catch(() => {});
+                    } catch {
+                      // ignore
                     }
                   }
                   return next;
@@ -3921,6 +4014,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   type="button"
                   onClick={() => {
                     stopAllTimers();
+                    pauseRecording();
                     setCrActiveId(item.id);
                     setCrPhase('idle');
                     setCrSecLeft(item.replySeconds);
@@ -4057,6 +4151,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     type="button"
                     onClick={() => {
                       stopAllTimers();
+                      pauseRecording();
                       setKtActiveId(item.id);
                       setKtPhase('idle');
                       setKtSecLeft(item.replySeconds);

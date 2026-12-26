@@ -100,7 +100,7 @@ interface ReviewModalState {
 interface Reguler2ScoresMonitorViewProps {
   students: Student[];
   selectedGender?: 'Semua' | StudentGender;
-  onOpenLisanResults?: () => void;
+  onOpenLisanResults?: (babId?: Reguler2BabId) => void;
 }
 
 export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps> = ({
@@ -662,7 +662,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
             {onOpenLisanResults && (
               <button
                 type="button"
-                onClick={onOpenLisanResults}
+                onClick={() => onOpenLisanResults(babTab)}
                 className="font-bold text-[#065F46] hover:underline"
               >
                 Nilai Lisan →
@@ -1167,7 +1167,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                               ) : hasRecording ? (
                                 <button
                                   type="button"
-                                  onClick={onOpenLisanResults}
+                                  onClick={() => onOpenLisanResults?.(babTab)}
                                   title="Santri sudah mengirim rekaman audio — klik untuk menilai di Hasil Ujian Lisan"
                                   className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold hover:bg-amber-200/70 transition-colors"
                                 >
@@ -1533,7 +1533,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                     type="button"
                                     onClick={() => {
                                       setDetailStudentId(null);
-                                      onOpenLisanResults?.();
+                                      onOpenLisanResults?.(babTab);
                                     }}
                                     className="px-2 py-1 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold hover:bg-amber-200/70 shrink-0"
                                   >

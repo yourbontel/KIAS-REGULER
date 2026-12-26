@@ -47,6 +47,7 @@ export interface AdminLisanRecordingItem {
   studentName: string;
   studentKelas: string;
   studentGender: string;
+  babId?: Reguler2BabId;
   scoreKey: string;
   bina: Reguler2ExamScope;
   mode: LisanMode;
@@ -351,6 +352,7 @@ export type Reguler2QuestionReportCategory =
   | 'lainnya';
 
 export interface Reguler2ReportTarget {
+  babId?: Reguler2BabId;
   kind: 'tulis' | 'lisan';
   scope: Reguler2ExamScope;
   modeOrFormat: Reguler2ExamFormat | LisanMode;
@@ -365,6 +367,7 @@ export interface Reguler2QuestionReportItem {
   studentId: string;
   studentName: string;
   studentKelas: string;
+  babId?: Reguler2BabId;
   kind: 'tulis' | 'lisan';
   scope: Reguler2ExamScope;
   modeOrFormat: string;
@@ -380,6 +383,7 @@ export interface Reguler2QuestionReportItem {
 }
 
 export async function submitReguler2QuestionReport(params: {
+  babId?: Reguler2BabId;
   kind: 'tulis' | 'lisan';
   scope: Reguler2ExamScope;
   modeOrFormat: Reguler2ExamFormat | LisanMode;

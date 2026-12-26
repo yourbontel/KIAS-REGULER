@@ -116,6 +116,7 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
     setErrorMsg(null);
     try {
       await submitReguler2QuestionReport({
+        babId: target.babId,
         kind: target.kind,
         scope: target.scope,
         modeOrFormat: target.modeOrFormat,
@@ -429,6 +430,9 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
                     </span>
                     <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#B45309]">
                       {REPORT_CATEGORY_LABEL[item.category] || item.category}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#0F172A]">
+                      {item.babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#065F46]">
                       {item.kind === 'lisan' ? 'Lisan' : 'Tulisan'} ·{' '}

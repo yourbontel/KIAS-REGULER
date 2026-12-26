@@ -204,6 +204,7 @@ function ensureTables(db: Pool): Promise<void> {
           id TEXT PRIMARY KEY,
           student_id TEXT NOT NULL,
           student_name TEXT NOT NULL DEFAULT '',
+          bab_id TEXT NOT NULL DEFAULT 'r2-bab-1',
           kind TEXT NOT NULL,
           scope TEXT NOT NULL,
           mode_or_format TEXT NOT NULL,
@@ -217,6 +218,10 @@ function ensureTables(db: Pool): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
+      `);
+      await db.query(`
+        ALTER TABLE reguler2_question_reports
+        ADD COLUMN IF NOT EXISTS bab_id TEXT NOT NULL DEFAULT 'r2-bab-1'
       `);
       await db.query(`
         CREATE INDEX IF NOT EXISTS idx_r2_reports_status_created
@@ -511,7 +516,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           updatedAt: formatTimeId(new Date(r.updated_at)),
         };
       }
-      const examOpen = await isReguler2Bab1Open(db);
+      const requestedBabId = resolveBabId(req.query.babId);
+      const examOpen = await isReguler2BabOpen(db, requestedBabId);
       return res.status(200).json({
         tulisScores,
         lisanScores,
@@ -749,6 +755,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         studentName: String(r.student_name || r.student_id),
         studentKelas: String(r.student_kelas || ''),
         studentGender: String(r.student_gender || ''),
+        babId: String(r.score_key).startsWith('r2-bab-2:') ? 'r2-bab-2' : 'r2-bab-1',
         scoreKey: String(r.score_key),
         bina: String(r.bina),
         mode: String(r.mode),
@@ -806,6 +813,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           rp.student_id,
           COALESCE(NULLIF(sr.name, ''), NULLIF(rp.student_name, ''), rp.student_id) AS student_name,
           COALESCE(sr.kelas, '') AS student_kelas,
+          rp.bab_id,
           rp.kind,
           rp.scope,
           rp.mode_or_format,
@@ -828,6 +836,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         studentId: String(r.student_id),
         studentName: String(r.student_name || r.student_id),
         studentKelas: String(r.student_kelas || ''),
+        babId: resolveBabId(r.bab_id),
         kind: String(r.kind) === 'lisan' ? 'lisan' : 'tulis',
         scope: String(r.scope),
         modeOrFormat: String(r.mode_or_format),
@@ -1073,7 +1082,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const gradingPrompt =
       typeof req.body?.gradingPrompt === 'string' ? req.body.gradingPrompt.slice(0, 12000) : '';
 
-    if (!VALID_SCOPES.has(bina) || !VALID_LISAN_MODES.has(mode) || !audioBase64) {
+    if (!isValidScopeForBab(babId, bina) || !VALID_LISAN_MODES.has(mode) || !audioBase64) {
       return res.status(400).json({ error: 'Data rekaman audio tidak valid.' });
     }
 
@@ -1156,7 +1165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       canAdminShorof && typeof req.body?.studentId === 'string' && req.body.studentId.trim()
         ? req.body.studentId.trim().slice(0, 128)
         : actorId;
-    if (!VALID_SCOPES.has(bina) || !VALID_LISAN_MODES.has(mode)) {
+    if (!isValidScopeForBab(babId, bina) || !VALID_LISAN_MODES.has(mode)) {
       return res.status(400).json({ error: 'Parameter rekaman tidak valid.' });
     }
     await db.query(
@@ -1185,7 +1194,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         : actorId;
 
     if (
-      !VALID_SCOPES.has(bina) ||
+      !isValidScopeForBab(babId, bina) ||
       !VALID_LISAN_MODES.has(mode) ||
       !Number.isFinite(scoreNum) ||
       scoreNum < 0 ||
@@ -1234,7 +1243,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       typeof req.body?.studentId === 'string' && req.body.studentId.trim()
         ? req.body.studentId.trim().slice(0, 128)
         : actorId;
-    if (!VALID_SCOPES.has(bina) || !VALID_LISAN_MODES.has(mode)) {
+    if (!isValidScopeForBab(babId, bina) || !VALID_LISAN_MODES.has(mode)) {
       return res.status(400).json({ error: 'Parameter tidak valid.' });
     }
     await db.query(
@@ -1286,6 +1295,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         error: 'Terlalu banyak laporan dalam waktu singkat. Coba lagi beberapa menit lagi.',
       });
     }
+    const babId = resolveBabId(req.body?.babId);
     const kind = req.body?.kind === 'lisan' ? 'lisan' : req.body?.kind === 'tulis' ? 'tulis' : '';
     const scope = req.body?.scope as Reguler2ExamScope;
     const modeOrFormat =
@@ -1305,7 +1315,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (
       !kind ||
-      !VALID_SCOPES.has(scope) ||
+      !isValidScopeForBab(babId, scope) ||
       !modeOrFormat ||
       !questionId ||
       (kind === 'tulis' && !VALID_FORMATS.has(modeOrFormat as Reguler2ExamFormat)) ||
@@ -1338,12 +1348,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const now = new Date().toISOString();
     await db.query(
       `INSERT INTO reguler2_question_reports
-        (id, student_id, student_name, kind, scope, mode_or_format, question_id, question_label, category, description, status, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'open', $11, $11)`,
+        (id, student_id, student_name, bab_id, kind, scope, mode_or_format, question_id, question_label, category, description, status, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'open', $12, $12)`,
       [
         id,
         actorId,
         studentName,
+        babId,
         kind,
         scope,
         modeOrFormat,

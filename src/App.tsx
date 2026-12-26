@@ -44,6 +44,7 @@ import { NahwuStudentProgressView } from './components/NahwuStudentProgressView'
 import { NahwuRankingView } from './components/NahwuRankingView';
 import { Reguler2LisanView } from './components/Reguler2LisanView';
 import { Reguler2ScoresMonitorView } from './components/Reguler2ScoresMonitorView';
+import type { Reguler2BabId } from './data/reguler2ExamMeta';
 import {
   getAttemptSubject,
   loadSavedSubject,
@@ -174,6 +175,7 @@ export default function App() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [requestedBabId, setRequestedBabId] = useState<string | null>(null);
+  const [lisanResultsBabId, setLisanResultsBabId] = useState<Reguler2BabId>('r2-bab-1');
   const [selectedSubject, setSelectedSubject] = useState<SubjectId | null>(() => {
     const initialSession = getInitialSession();
     if (!initialSession) return null;
@@ -1900,12 +1902,16 @@ export default function App() {
               <Reguler2ScoresMonitorView
                 students={students}
                 selectedGender={filterGender}
-                onOpenLisanResults={() => setActiveSection('reguler2_lisan')}
+                onOpenLisanResults={(targetBabId) => {
+                  if (targetBabId) setLisanResultsBabId(targetBabId);
+                  setActiveSection('reguler2_lisan');
+                }}
               />
             )}
 
             {canAccessReguler2Features && currentSection === 'reguler2_lisan' && (
               <Reguler2LisanView
+                babId={lisanResultsBabId}
                 canGradeLisan={canAccessReguler2Lisan}
                 resultsOnly={isSuperadmin}
               />

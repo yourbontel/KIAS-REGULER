@@ -91,7 +91,7 @@ export const REGULER2_BAB2_ENTRIES: Reguler2IstilahiRow[] = [
     "fiilNahyi": "لَا تُحَوِّلْ",
     "isimZamanMakanMim": "مُحَوَّلٌ",
     "isimAlat": "—",
-    "catatanIlaal": "Ajwaf Bab 2 mempertahankan wawu 'ain fi'il karena bertasydid, tidak berubah menjadi alif (يُحَوِّلُ, تَحْوِيْلًا, حَوِّلْ)."
+    "catatanIlaal": "Ajwaf Bab 2 mempertahankan wawu/ya' 'ain fi'il karena bertasydid, tidak berubah menjadi alif (يُحَوِّلُ, تَحْوِيْلًا, حَوِّلْ)."
   },
   {
     "id": "naqish",
@@ -1240,7 +1240,7 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
   {
     "id": "kt-b2-shahih-4",
     "binaId": "shahih",
-    "label": "Shahih 4 · Memotong Buah (قَطَّعَ)",
+    "label": "Shahih 4 · Memotong Kertas & Roti (قَطَّعَ)",
     "binaLabel": "صَحِيْح (Bab 2)",
     "spokenSentence": "لَا تُقَطَّعِ الْوَرَقَةَ بِلَا إِذْنٍ، فَالْخُبْزُ مُقَطِّعٌ عَلَى الطَّاوِلَةِ.",
     "spokenLatin": "Lā tuqaththa‘il-waraqata bilā idznin, fal-khubzu muqaththi‘un ‘alath-thāwilati.",
@@ -1518,7 +1518,7 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "label": "Mitsal 5 · Menjaga Tauhid (وَحَّدَ · يَسَّرَ)",
     "binaLabel": "مِثَال (Bab 2)",
     "spokenSentence": "حِّدْ رَبَّكَ دَائِمًا، فَالدِّيْنُ مُيَسِّرٌ عَلَى النَّاسِ.",
-    "spokenLatin": "Hidd rabbaka dā’iman, fad-dīnu muyassirun ‘alan-nāsi.",
+    "spokenLatin": "Hidd [bentuk salah sengaja tanpa wawu] rabbaka dā’iman, fad-dīnu muyassirun ‘alan-nāsi.",
     "correctSentence": "وَحِّدْ رَبَّكَ دَائِمًا، فَالدِّيْنُ مُيَسَّرٌ عَلَى النَّاسِ.",
     "artiId": "Esakanlah Tuhanmu selalu, karena agama ini dimudahkan bagi manusia.",
     "errors": [
@@ -1773,16 +1773,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Seorang muslim sedang shalat di tempat shalat (mushalla) yang bersih.",
     "errors": [
       {
-        "shighatLabel": "Isim Makan",
-        "wrongWord": "مُصَلٍّ",
-        "correctWord": "مُصَلًّى",
-        "reasonId": "Isim Makan Naqish berwazan isim maqshur: مُصَلًّى."
-      },
-      {
         "shighatLabel": "Isim Fa'il",
         "wrongWord": "مُصَلِّيٌ",
         "correctWord": "مُصَلٍّ",
         "reasonId": "Isim Fa'il nakirah Naqish adalah مُصَلٍّ."
+      },
+      {
+        "shighatLabel": "Isim Makan",
+        "wrongWord": "مُصَلٍّ",
+        "correctWord": "مُصَلًّى",
+        "reasonId": "Isim Makan Naqish berwazan isim maqshur: مُصَلًّى."
       }
     ],
     "replySeconds": 14
@@ -1823,16 +1823,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Penjahit itu menghias pakaian sehingga baju itu dihiasi dengan sutra.",
     "errors": [
       {
-        "shighatLabel": "Isim Maf'ul",
-        "wrongWord": "مُوَشٍّ",
-        "correctWord": "مُوَشًّى",
-        "reasonId": "Isim Maf'ul Lafif Mafruq adalah مُوَشًّى (isim maqshur)."
-      },
-      {
         "shighatLabel": "Isim Fa'il",
         "wrongWord": "مُوَشِّيٌ",
         "correctWord": "مُوَشٍّ",
         "reasonId": "Isim Fa'il nakirah Lafif Mafruq adalah مُوَشٍّ."
+      },
+      {
+        "shighatLabel": "Isim Maf'ul",
+        "wrongWord": "مُوَشٍّ",
+        "correctWord": "مُوَشًّى",
+        "reasonId": "Isim Maf'ul Lafif Mafruq adalah مُوَشًّى (isim maqshur)."
       }
     ],
     "replySeconds": 14
@@ -1898,16 +1898,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Ustadz itu berwasiat kepada murid-muridnya, dan amanah itu diwasiatkan.",
     "errors": [
       {
-        "shighatLabel": "Isim Maf'ul",
-        "wrongWord": "مُوَصٍّ",
-        "correctWord": "مُوَصًّى",
-        "reasonId": "Isim Maf'ul adalah مُوَصًّى (isim maqshur)."
-      },
-      {
         "shighatLabel": "Isim Fa'il",
         "wrongWord": "مُوَصِّيٌ",
         "correctWord": "مُوَصٍّ",
         "reasonId": "Isim Fa'il nakirah adalah مُوَصٍّ."
+      },
+      {
+        "shighatLabel": "Isim Maf'ul",
+        "wrongWord": "مُوَصٍّ",
+        "correctWord": "مُوَصًّى",
+        "reasonId": "Isim Maf'ul adalah مُوَصًّى (isim maqshur)."
       }
     ],
     "replySeconds": 14
@@ -1945,7 +1945,7 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "spokenSentence": "لَا تُلَوِّيْ لِسَانَكَ عِنْدَ تَلْوِيْيِ الْكَلَامِ.",
     "spokenLatin": "Lā tulawwī lisānaka ‘inda talwīyil-kalāmi.",
     "correctSentence": "لَا تُلَوِّ لِسَانَكَ عِنْدَ تَلْوِيَةِ الْكَلَامِ.",
-    "artiId": "Janganlah engkau memutarbalikkan lisanmu saat menyampaikan perkataan.",
+    "artiId": "Janganlah engkau memutarbalikkan lisanmu saat memutarbalikkan perkataan.",
     "errors": [
       {
         "shighatLabel": "Fi'il Nahyi",
@@ -2023,16 +2023,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Ilmu menguatkan iman, sehingga hati dikuatkan dengannya.",
     "errors": [
       {
-        "shighatLabel": "Isim Maf'ul",
-        "wrongWord": "مُقَوٍّ",
-        "correctWord": "مُقَوًّى",
-        "reasonId": "Isim Maf'ul adalah مُقَوًّى (isim maqshur)."
-      },
-      {
         "shighatLabel": "Isim Fa'il",
         "wrongWord": "مُقَوِّيٌ",
         "correctWord": "مُقَوٍّ",
         "reasonId": "Isim Fa'il nakirah adalah مُقَوٍّ."
+      },
+      {
+        "shighatLabel": "Isim Maf'ul",
+        "wrongWord": "مُقَوٍّ",
+        "correctWord": "مُقَوًّى",
+        "reasonId": "Isim Maf'ul adalah مُقَوًّى (isim maqshur)."
       }
     ],
     "replySeconds": 14
@@ -2050,16 +2050,17 @@ function shuffleArray<T>(arr: readonly T[]): T[] {
 
 function sampleBalancedBab2<T extends { id: string; binaId: Reguler2BinaId }>(
   allItems: readonly T[],
-  filter: Reguler2BinaId | 'all',
+  filter: Reguler2Bab2BinaId | 'all',
   count = 5
 ): T[] {
+  const safeCount = Math.max(0, count);
   if (filter !== 'all') {
-    return shuffleArray(allItems.filter((x) => x.binaId === filter)).slice(0, count);
+    return shuffleArray(allItems.filter((x) => x.binaId === filter)).slice(0, safeCount);
   }
   const picked: T[] = [];
   const usedIds = new Set<string>();
   for (const b of shuffleArray(REGULER2_BAB2_BINA_ORDER)) {
-    if (picked.length >= count) break;
+    if (picked.length >= safeCount) break;
     const pool = shuffleArray(allItems.filter((x) => x.binaId === b));
     if (pool[0]) {
       picked.push(pool[0]);
@@ -2067,34 +2068,34 @@ function sampleBalancedBab2<T extends { id: string; binaId: Reguler2BinaId }>(
     }
   }
   for (const item of shuffleArray(allItems.filter((x) => !usedIds.has(x.id)))) {
-    if (picked.length >= count) break;
+    if (picked.length >= safeCount) break;
     picked.push(item);
   }
   return shuffleArray(picked);
 }
 
 export function sampleBab2FlashcardsForFilter(
-  filter: Reguler2BinaId | 'all',
+  filter: Reguler2Bab2BinaId | 'all',
   count = 5
 ): FlashcardItem[] {
   return sampleBalancedBab2(ALL_REGULER2_BAB2_FLASHCARDS, filter, count);
 }
 
 export function sampleBab2SambungForFilter(
-  filter: Reguler2BinaId | 'all',
+  filter: Reguler2Bab2BinaId | 'all',
   count = 5
 ): SambungSuaraItem[] {
   return sampleBalancedBab2(ALL_REGULER2_BAB2_SAMBUNG_SUARA, filter, count);
 }
 
 export function sampleBab2KoreksiForFilter(
-  filter: Reguler2BinaId | 'all',
+  filter: Reguler2Bab2BinaId | 'all',
   count = 5
 ): KoreksiTashrifItem[] {
   return sampleBalancedBab2(ALL_REGULER2_BAB2_KOREKSI_TASHRIF, filter, count);
 }
 
-export function getReguler2Bab2LisanBankSizes(filter: Reguler2BinaId | 'all') {
+export function getReguler2Bab2LisanBankSizes(filter: Reguler2Bab2BinaId | 'all') {
   const countIn = <T extends { binaId: Reguler2BinaId }>(arr: readonly T[]) =>
     filter === 'all' ? arr.length : arr.filter((x) => x.binaId === filter).length;
   const flashcard = countIn(ALL_REGULER2_BAB2_FLASHCARDS);

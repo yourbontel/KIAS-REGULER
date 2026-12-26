@@ -1189,6 +1189,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   type="button"
                   onClick={() =>
                     setReportTarget({
+                      babId,
                       kind: 'tulis',
                       scope,
                       modeOrFormat: rec.format,
@@ -1646,6 +1647,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             type="button"
             onClick={() =>
               setReportTarget({
+                babId,
                 kind: 'tulis',
                 scope,
                 modeOrFormat: currentQuestion.format,
