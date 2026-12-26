@@ -547,7 +547,7 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     label: 'Shahih 9 · Menulis Surat (كَتَبَ & خَرَجَ)',
     binaLabel: 'صحيح (Variasi Kitab)',
     spokenSentence: 'أَخِي كَتِيْبٌ لِرِسَالَةٍ طَوِيلَةٍ، وَلَا تَخْرُوْجْ قَبْلَ انْتِهَاءِ الدَّرْسِ.',
-    spokenLatin: 'Akhī katībun lirisālatin ṭawīlatin, wa lā takhrūj qablan-tihā-id-dars.',
+    spokenLatin: 'Akhī katībun lirisālatin ṭawīlatin, wa lā takhrūj qabla intihā-id-dars.',
     correctSentence: 'أَخِي كَاتِبٌ لِرِسَالَةٍ طَوِيلَةٍ، وَلَا تَخْرُجْ قَبْلَ انْتِهَاءِ الدَّرْسِ.',
     artiId: 'Saudaraku sedang menulis surat yang panjang, dan janganlah keluar sebelum pelajaran selesai.',
     errors: [
@@ -584,8 +584,8 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
       },
       {
         shighatLabel: "Fi'il Amr",
-        wrongWord: 'اُنْصُوْرْ',
-        correctWord: 'اُنْصُرْ',
+        wrongWord: 'وَاُنْصُوْرْ',
+        correctWord: 'وَانْصُرْ',
         reasonId: "Fi'il Amr dari نَصَرَ adalah اُنْصُرْ (pola اُفْعُلْ dengan hamzah washal tanpa mad wawu; setelah وَ dibaca وَانْصُرْ).",
       },
     ],
@@ -674,7 +674,7 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     label: "Mudha'af 9 · Menulis Catatan Rapi (خَطَّ)",
     binaLabel: 'مضاعف (Variasi Kitab)',
     spokenSentence: 'يَا أَخِي، اُخْطُطِ المُلَخَّصَ بِخَطٍّ وَاضِحٍ، فَالْمَعْنَى مَخُطٌّ فِي الدَّفْتَرِ.',
-    spokenLatin: 'Yā akhī, ukhṭuṭil-mulakhkhaṣa bikhaṭṭin wāḍiḥin, fal-ma‘nā makhuththun fid-daftar.',
+    spokenLatin: 'Yā akhī, ukhṭuṭil-mulakhkhaṣa bikhaṭṭin wāḍiḥin, fal-ma‘nā makhuṭṭun fid-daftar.',
     correctSentence: 'يَا أَخِي، خُطَّ المُلَخَّصَ بِخَطٍّ وَاضِحٍ، فَالْمَعْنَى مَخْطُوْطٌ فِي الدَّفْتَرِ.',
     artiId: 'Wahai saudaraku, tulislah ringkasan dengan tulisan jelas, karena maknanya tertulis di buku.',
     errors: [
@@ -1026,7 +1026,7 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     id: 'kt-ajwaf-11',
     binaId: 'ajwaf_wawi',
     label: 'Ajwaf Wawi 11 · Waktu Taubat & Lemari Pakaian (تَابَ & صَانَ)',
-    binaLabel: 'أجواف واوي (Isim Zaman & Alat)',
+    binaLabel: 'أجوف واوي (Isim Zaman & Alat)',
     spokenSentence: 'شَهْرُ رَمَضَانَ مَتْوَبٌ كَرِيْمٌ، وَهَذَا مَصْوُوْنٌ جَدِيْدٌ لِلثِّيَابِ.',
     spokenLatin: 'Syahru Ramaḍāna matwabun karīmun, wa hādzā maṣwūnun jadīdun lits-tsiyābi.',
     correctSentence: 'شَهْرُ رَمَضَانَ مَتَابٌ كَرِيْمٌ، وَهَذَا مِصْوَنٌ جَدِيْدٌ لِلثِّيَابِ.',

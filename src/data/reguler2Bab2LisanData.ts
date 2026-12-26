@@ -1342,9 +1342,9 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "binaId": "mudhaaf",
     "label": "Mudha'af 3 · Mengurangi Bicara (قَلَّلَ)",
     "binaLabel": "مُضَاعَف (Bab 2)",
-    "spokenSentence": "قَلَّلِ الْكَلَامَ الْفَارِغَ، فَالْعَاقِلُ مُقَلَّلٌ لِلُّغْوِ.",
+    "spokenSentence": "قَلَّلِ الْكَلَامَ الْفَارِغَ، فَالْعَاقِلُ مُقَلَّلٌ لِلَّغْوِ.",
     "spokenLatin": "Qallalil-kalāmal-fārigha, fal-‘āqilu muqallalun lil-laghwi.",
-    "correctSentence": "قَلِّلِ الْكَلَامَ الْفَارِغَ، فَالْعَاقِلُ مُقَلِّلٌ لِلُّغْوِ.",
+    "correctSentence": "قَلِّلِ الْكَلَامَ الْفَارِغَ، فَالْعَاقِلُ مُقَلِّلٌ لِلَّغْوِ.",
     "artiId": "Kurangilah pembicaraan yang sia-sia, karena orang berakal selalu mengurangi perkataan sia-sia.",
     "errors": [
       {
@@ -1617,9 +1617,9 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "binaId": "ajwaf",
     "label": "Ajwaf 4 · Jangan Berpanjang Lebar (طَوَّلَ)",
     "binaLabel": "أَجْوَف (Bab 2)",
-    "spokenSentence": "لَا تُطَوَّلْ فِي الْخُطْبَةِ، فَالكَلَامُ مُطَوِّلٌ جِدًّا.",
+    "spokenSentence": "لَا تُطَوَّلْ فِي الْخُطْبَةِ، فَالْكَلَامُ مُطَوِّلٌ جِدًّا.",
     "spokenLatin": "Lā tuthawwal fil-khuthbati, fal-kalāmu muthawwilun jiddan.",
-    "correctSentence": "لَا تُطَوِّلْ فِي الْخُطْبَةِ، فَالكَلَامُ مُطَوَّلٌ جِدًّا.",
+    "correctSentence": "لَا تُطَوِّلْ فِي الْخُطْبَةِ، فَالْكَلَامُ مُطَوَّلٌ جِدًّا.",
     "artiId": "Janganlah engkau memanjangkan khutbah, karena pembicaraan itu sangat dipanjangkan.",
     "errors": [
       {
@@ -1773,16 +1773,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Seorang muslim sedang shalat di tempat shalat (mushalla) yang bersih.",
     "errors": [
       {
-        "shighatLabel": "Isim Fa'il",
-        "wrongWord": "مُصَلِّيٌ",
-        "correctWord": "مُصَلٍّ",
-        "reasonId": "Isim Fa'il nakirah Naqish adalah مُصَلٍّ."
-      },
-      {
         "shighatLabel": "Isim Makan",
         "wrongWord": "مُصَلٍّ",
         "correctWord": "مُصَلًّى",
         "reasonId": "Isim Makan Naqish berwazan isim maqshur: مُصَلًّى."
+      },
+      {
+        "shighatLabel": "Isim Fa'il",
+        "wrongWord": "مُصَلِّيٌ",
+        "correctWord": "مُصَلٍّ",
+        "reasonId": "Isim Fa'il nakirah Naqish adalah مُصَلٍّ."
       }
     ],
     "replySeconds": 14
@@ -1823,16 +1823,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Penjahit itu menghias pakaian sehingga baju itu dihiasi dengan sutra.",
     "errors": [
       {
-        "shighatLabel": "Isim Fa'il",
-        "wrongWord": "مُوَشِّيٌ",
-        "correctWord": "مُوَشٍّ",
-        "reasonId": "Isim Fa'il nakirah Lafif Mafruq adalah مُوَشٍّ."
-      },
-      {
         "shighatLabel": "Isim Maf'ul",
         "wrongWord": "مُوَشٍّ",
         "correctWord": "مُوَشًّى",
         "reasonId": "Isim Maf'ul Lafif Mafruq adalah مُوَشًّى (isim maqshur)."
+      },
+      {
+        "shighatLabel": "Isim Fa'il",
+        "wrongWord": "مُوَشِّيٌ",
+        "correctWord": "مُوَشٍّ",
+        "reasonId": "Isim Fa'il nakirah Lafif Mafruq adalah مُوَشٍّ."
       }
     ],
     "replySeconds": 14
@@ -1898,16 +1898,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Ustadz itu berwasiat kepada murid-muridnya, dan amanah itu diwasiatkan.",
     "errors": [
       {
-        "shighatLabel": "Isim Fa'il",
-        "wrongWord": "مُوَصِّيٌ",
-        "correctWord": "مُوَصٍّ",
-        "reasonId": "Isim Fa'il nakirah adalah مُوَصٍّ."
-      },
-      {
         "shighatLabel": "Isim Maf'ul",
         "wrongWord": "مُوَصٍّ",
         "correctWord": "مُوَصًّى",
         "reasonId": "Isim Maf'ul adalah مُوَصًّى (isim maqshur)."
+      },
+      {
+        "shighatLabel": "Isim Fa'il",
+        "wrongWord": "مُوَصِّيٌ",
+        "correctWord": "مُوَصٍّ",
+        "reasonId": "Isim Fa'il nakirah adalah مُوَصٍّ."
       }
     ],
     "replySeconds": 14
@@ -2023,16 +2023,16 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "artiId": "Ilmu menguatkan iman, sehingga hati dikuatkan dengannya.",
     "errors": [
       {
-        "shighatLabel": "Isim Fa'il",
-        "wrongWord": "مُقَوِّيٌ",
-        "correctWord": "مُقَوٍّ",
-        "reasonId": "Isim Fa'il nakirah adalah مُقَوٍّ."
-      },
-      {
         "shighatLabel": "Isim Maf'ul",
         "wrongWord": "مُقَوٍّ",
         "correctWord": "مُقَوًّى",
         "reasonId": "Isim Maf'ul adalah مُقَوًّى (isim maqshur)."
+      },
+      {
+        "shighatLabel": "Isim Fa'il",
+        "wrongWord": "مُقَوِّيٌ",
+        "correctWord": "مُقَوٍّ",
+        "reasonId": "Isim Fa'il nakirah adalah مُقَوٍّ."
       }
     ],
     "replySeconds": 14

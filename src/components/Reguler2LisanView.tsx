@@ -178,22 +178,6 @@ const BINA_SCOPE_META: Record<
   },
 };
 
-const ALL_BINA_SAMBUNG_IDS = new Set([
-  'shahih-nashara',
-  'mudhaaf-madda',
-  'ajwaf-shana',
-  'ajwaf-qala',
-  'naqish-ghaza',
-]);
-
-const ALL_BINA_KOREKSI_IDS = new Set([
-  'kt-shahih-1',
-  'kt-mudhaaf-1',
-  'kt-ajwaf-1',
-  'kt-ajwaf-4',
-  'kt-naqish-1',
-]);
-
 function formatTimer(sec: number): string {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
   const s = String(sec % 60).padStart(2, '0');
@@ -289,6 +273,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [adminRecError, setAdminRecError] = useState<string | null>(null);
   const [adminRecFilterAll, setAdminRecFilterAll] = useState(true);
   const [gradingTarget, setGradingTarget] = useState<{
+    babId: Reguler2BabId;
     studentId: string;
     studentName: string;
   } | null>(null);
@@ -407,7 +392,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     }
   };
 
+  const didMountBabEffectRef = useRef(false);
   useEffect(() => {
+    if (!didMountBabEffectRef.current) {
+      didMountBabEffectRef.current = true;
+      resampleSessionItems('shahih', babId);
+      return;
+    }
+    stopAllTimers();
+    stopRecording();
+    setPhase('lobby');
+    setShowSubmittedKey(false);
+    setExpandedLobbyKeyMode(null);
+    setGradingTarget(null);
     setSelectedBina('shahih');
     setFcIndex(0);
     setFcFinished(false);
@@ -735,10 +732,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     });
     if (!wasSavedOnServer) return;
     const parts = key.split(':');
-    const isBab2Key = parts.length === 3 && parts[0] === 'r2-bab-2';
-    const keyBabId: Reguler2BabId = isBab2Key ? 'r2-bab-2' : 'r2-bab-1';
-    const binaPart = isBab2Key ? parts[1] : parts[0];
-    const modePart = isBab2Key ? parts[2] : parts[1];
+    const hasBabPrefix = parts.length === 3 && parts[0].startsWith('r2-bab-');
+    const keyBabId: Reguler2BabId = hasBabPrefix ? (parts[0] as Reguler2BabId) : 'r2-bab-1';
+    const binaPart = hasBabPrefix ? parts[1] : parts[0];
+    const modePart = hasBabPrefix ? parts[2] : parts[1];
     if (
       binaPart &&
       (modePart === 'flashcard' || modePart === 'sambung' || modePart === 'gundul')
@@ -2352,7 +2349,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {visibleRecs.map((rec) => {
                   const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
                   const isSelected =
-                    gradingTarget?.studentId === rec.studentId && rec.scoreKey === scoreKey;
+                    gradingTarget?.studentId === rec.studentId &&
+                    rec.scoreKey ===
+                      makeReguler2ScoreKey(gradingTarget.babId, selectedBina, activeMode);
                   return (
                     <div
                       key={recUniqueKey}
@@ -2441,9 +2440,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         <button
                           type="button"
                           onClick={() => {
+                            const recBabId: Reguler2BabId = rec.scoreKey.startsWith('r2-bab-2:')
+                              ? 'r2-bab-2'
+                              : 'r2-bab-1';
                             setSelectedBina(rec.bina as LisanBinaScope);
                             setActiveMode(rec.mode);
                             setGradingTarget({
+                              babId: recBabId,
                               studentId: rec.studentId,
                               studentName: rec.studentName,
                             });
@@ -2840,7 +2843,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const geminiGradingPrompt = useMemo(() => {
     const header = [
-      'Assalamu\'alaikum. Tolong nilai rekaman audio Ujian Lisan Ilmu Shorof Reguler 2 (Bab 1: فَعَلَ - يَفْعُلُ, Murni Tashrif Istilahi, KKM 75) yang saya unggah ini.',
+      `Assalamu'alaikum. Tolong nilai rekaman audio Ujian Lisan Ilmu Shorof Reguler 2 (${babMeta.shortTitle}, ${babMeta.shighatBadge}, KKM ${PASSING_SCORE}) yang saya unggah ini.`,
       'Berikan penilaian dalam bahasa Indonesia secara jelas, objektif, dan terstruktur.',
       '',
     ];
@@ -2889,13 +2892,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const footer = [
       '',
       'Format output penilaian yang diminta:',
-      '1. **Skor Akhir (0–100)** dan status (**LULUS** jika >= 75, atau **BELUM LULUS**).',
+      `1. **Skor Akhir (0–100)** dan status (**LULUS** jika >= ${PASSING_SCORE}, atau **BELUM LULUS**).`,
       '2. **Evaluasi per item/kata**: sebutkan mana yang sudah tepat harakat & pelafalannya, dan mana yang keliru atau terlewat.',
       '3. **Catatan Perbaikan Singkat** (2–3 poin konkret untuk latihan ulang).',
     ];
 
     return [...header, ...body, ...footer].join('\n');
-  }, [activeMode, activeItemSummary, fcDeck, activeCrItem, activeKtItem]);
+  }, [babId, babMeta, activeMode, selectedBina, activeItemSummary, fcDeck, filteredSambungItems, filteredKoreksiItems]);
 
   useEffect(() => {
     geminiGradingPromptRef.current = geminiGradingPrompt;
@@ -2917,7 +2920,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setScoreSyncError(null);
     try {
       const res = await saveReguler2LisanScoreToServer({
-        babId,
+        babId: gradingTarget?.babId ?? babId,
         bina: selectedBina,
         mode: activeMode,
         score: Math.round(parsed),
@@ -2947,7 +2950,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setScoreSyncError(null);
     try {
       await deleteReguler2LisanScoreFromServer({
-        babId,
+        babId: gradingTarget?.babId ?? babId,
         bina: selectedBina,
         mode: activeMode,
         studentId: gradingTarget?.studentId,
@@ -3101,10 +3104,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 )}
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
-                Ujian Lisan Bab 1
+                Ujian Lisan {babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}
               </h1>
               <p className="text-sm text-[#475569]">
-                Pilih kelompok Bina&apos;, tentukan mode latihan lisan, dan rekam bacaan tashrif untuk dinilai admin. Nilai otomatis masuk ke Ujian Utama Bab 1.
+                Pilih kelompok Bina&apos;, tentukan mode latihan lisan, dan rekam bacaan tashrif untuk dinilai admin. Nilai otomatis masuk ke {babMeta.title}.
               </p>
             </div>
             <aside className="bg-white border border-[#D6D3CD] rounded-md px-5 py-4 sm:px-7 sm:py-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 shrink-0">
@@ -3116,7 +3119,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 lang="ar"
                 className="font-arabic text-3xl sm:text-4xl font-bold text-[#0F172A] leading-[1.9]"
               >
-                فَعَلَ — يَفْعُلُ
+                {babMeta.wazanAr}
               </div>
             </aside>
           </div>
@@ -3325,7 +3328,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               ) : (
                 <span className="text-xs text-slate-600">
                   {canGradeLisan
-                    ? 'Nilai yang disimpan otomatis masuk ke Nilai Akhir Ujian Utama Bab 1'
+                    ? `Nilai yang disimpan otomatis masuk ke Nilai Akhir ${babMeta.title}`
                     : 'Rekam audio tiap jenis soal lalu konfirmasi kirim ke database untuk dinilai Admin Shorof'}
                 </span>
               )}
@@ -3461,7 +3464,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               ) : (
                 <>
                   <Play className="w-4 h-4 fill-current" />
-                  Mulai Ujian Lisan Bab 1
+                  Mulai Ujian Lisan {babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}
                 </>
               )}
             </button>
@@ -3506,7 +3509,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {BINA_SCOPE_META[selectedBina].title}
               </span>
               <span className="px-2.5 py-1 rounded bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD] font-medium">
-                Hal. 12–13
+                {babMeta.badgeText}
               </span>
             </div>
           </div>
@@ -3525,9 +3528,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </h1>
               <p className="text-xs sm:text-sm text-[#475569]">
                 Paket: <strong className="text-[#0F172A]">{MODE_META[activeMode].label}</strong> ·{' '}
-                <strong className="text-[#0F172A]">{BINA_SCOPE_META[selectedBina].title}</strong> (Bab 1:{' '}
+                <strong className="text-[#0F172A]">{BINA_SCOPE_META[selectedBina].title}</strong> ({babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}:{' '}
                 <span dir="rtl" lang="ar" className="font-arabic text-base font-bold text-[#0F172A]">
-                  فَعَلَ — يَفْعُلُ
+                  {babMeta.wazanAr}
                 </span>
                 )
               </p>
@@ -3662,7 +3665,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               {BINA_SCOPE_META[selectedBina].title}
             </span>
             <span className="px-2.5 py-1 rounded bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD] font-medium">
-              Hal. 12–13
+              {babMeta.badgeText}
             </span>
           </div>
 
@@ -3740,7 +3743,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 02 · Flashcard Kilat · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
-                {fcDeck.length} kartu cepat khusus {BINA_SCOPE_META[selectedBina].title} (Bab 1: فَعَلَ - يَفْعُلُ).
+                {fcDeck.length} kartu cepat khusus {BINA_SCOPE_META[selectedBina].title} ({babMeta.shortTitle}).
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -4176,7 +4179,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             santri tidak perlu mengunduh atau mengirimkan file ke pengajar. Penilaian Ujian Lisan
             dilakukan oleh <strong className="text-[#0F172A]">Superadmin</strong> dan{' '}
             <strong className="text-[#0F172A]">Admin Shorof</strong>, dan nilainya otomatis masuk ke
-            Ujian Utama Bab 1.
+            {babMeta.title}.
           </div>
         )}
       </div>

@@ -113,7 +113,7 @@ export const REGULER2_BAB1_ENTRIES: Reguler2IstilahiRow[] = [
   },
   {
     id: 'ajwaf_wawi',
-    binaAr: 'أجواف واوي',
+    binaAr: 'أجوف واوي',
     binaLabel: 'Ajwaf Wawi',
     madhi: 'صَانَ',
     mudhari: 'يَصُوْنُ',
@@ -156,7 +156,7 @@ export interface FlashcardItem {
 }
 
 const FLASHCARDS_BY_BINA: Record<Reguler2Bab1BinaId, FlashcardItem[]> = {
-  // Variasi 6 Fi'il Shahih: نَصَرَ, قَتَلَ, رَزَقَ, كَتَبَ, دَخَلَ, خَرَجَ, دَرَسَ
+  // Variasi 7 Fi'il Shahih: نَصَرَ, قَتَلَ, رَزَقَ, كَتَبَ, دَخَلَ, خَرَجَ, دَرَسَ
   shahih: [
     {
       id: 'fc-sh-1',
@@ -590,7 +590,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     id: 'ajwaf-shana',
     binaId: 'ajwaf_wawi',
     title: 'Ajwaf Wawi 1 · صَانَ - يَصُوْنُ',
-    binaLabel: 'أجواف واوي (Hal. 12–13)',
+    binaLabel: 'أجوف واوي (Hal. 12–13)',
     promptItems: ['صَانَ', 'يَصُوْنُ', 'صَوْنًا', 'صَائِنٌ'],
     promptLatin: "Shāna · yashūnu · shaunan · shā'inun",
     expectedReply: ['مَصُوْنٌ', 'صُنْ', 'لَا تَصُنْ', 'مَصَانٌ', 'مِصْوَنٌ'],
@@ -600,7 +600,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     id: 'ajwaf-qala',
     binaId: 'ajwaf_wawi',
     title: 'Ajwaf Wawi 2 · قَالَ - يَقُوْلُ',
-    binaLabel: 'أجواف واوي (Variasi Kitab)',
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
     promptItems: ['قَالَ', 'يَقُوْلُ', 'قَوْلًا', 'قَائِلٌ'],
     promptLatin: "Qāla · yaqūlu · qaulan · qā'ilun",
     expectedReply: ['مَقُوْلٌ', 'قُلْ', 'لَا تَقُلْ', 'مَقَالٌ', 'مِقْوَلٌ'],
@@ -610,7 +610,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     id: 'ajwaf-shama',
     binaId: 'ajwaf_wawi',
     title: 'Ajwaf Wawi 3 · صَامَ - يَصُوْمُ',
-    binaLabel: 'أجواف واوي (Variasi Kitab)',
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
     promptItems: ['صَامَ', 'يَصُوْمُ', 'صَوْمًا', 'صَائِمٌ'],
     promptLatin: "Shāma · yashūmu · shauman · shā'imun",
     expectedReply: ['مَصُوْمٌ', 'صُمْ', 'لَا تَصُمْ', 'مَصَامٌ', 'مِصْوَمٌ'],
@@ -620,7 +620,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     id: 'ajwaf-taba',
     binaId: 'ajwaf_wawi',
     title: 'Ajwaf Wawi 4 · تَابَ - يَتُوْبُ',
-    binaLabel: 'أجواف واوي (Variasi Kitab)',
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
     promptItems: ['تَابَ', 'يَتُوْبُ', 'تَوْبًا', 'تَائِبٌ'],
     promptLatin: "Tāba · yatūbu · tauban · tā'ibun",
     expectedReply: ['مَتُوْبٌ', 'تُبْ', 'لَا تَتُبْ', 'مَتَابٌ', 'مِتْوَبٌ'],
@@ -630,7 +630,7 @@ export const REGULER2_BAB1_SAMBUNG_SUARA: SambungSuaraItem[] = [
     id: 'ajwaf-zara',
     binaId: 'ajwaf_wawi',
     title: 'Ajwaf Wawi 5 · زَارَ - يَزُوْرُ',
-    binaLabel: 'أجواف واوي (Variasi Kitab)',
+    binaLabel: 'أجوف واوي (Variasi Kitab)',
     promptItems: ['زَارَ', 'يَزُوْرُ', 'زَوْرًا', 'زَائِرٌ'],
     promptLatin: "Zāra · yazūru · zauran · zā'irun",
     expectedReply: ['مَزُوْرٌ', 'زُرْ', 'لَا تَزُرْ', 'مَزَارٌ', 'مِزْوَرٌ'],
@@ -704,7 +704,7 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     binaId: 'shahih',
     label: "1. Shahih · نَصَرَ",
     unvoweled:
-      'نصر المؤمن أخاه المظلوم، والله ينصر كل ناصر للحق، يا أخي أنصر المظلوم ولا تنصر الظالم، فإن الحق منصور دائما.',
+      'نصر المؤمن أخاه المظلوم، والله ينصر كل ناصر للحق، يا أخي انصر المظلوم ولا تنصر الظالم، فإن الحق منصور دائما.',
     voweled:
       'نَصَرَ الْمُؤْمِنُ أَخَاهُ الْمَظْلُومَ، وَاللَّهُ يَنْصُرُ كُلَّ نَاصِرٍ لِلْحَقِّ، يَا أَخِي اُنْصُرِ الْمَظْلُومَ وَلَا تَنْصُرِ الظَّالِمَ، فَإِنَّ الْحَقَّ مَنْصُوْرٌ دَائِمًا.',
     artiId:
@@ -723,7 +723,7 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     binaId: 'shahih',
     label: '2. Shahih · كَتَبَ، دَرَسَ، دَخَلَ، خَرَجَ',
     unvoweled:
-      'دخل الطالب الفصل ودرس العلم بجد، ثم كتب الدرس في الدفتر، يا بني أكتب الفائدة ولا تخرج قبل انتهاء الدرس، فإن العلم مكتوب ومدروس.',
+      'دخل الطالب الفصل ودرس العلم بجد، ثم كتب الدرس في الدفتر، يا بني اكتب الفائدة ولا تخرج قبل انتهاء الدرس، فإن العلم مكتوب ومدروس.',
     voweled:
       'دَخَلَ الطَّالِبُ الْفَصْلَ وَدَرَسَ الْعِلْمَ بِجِدٍّ، ثُمَّ كَتَبَ الدَّرْسَ فِي الدَّفْتَرِ، يَا بُنَيَّ اُكْتُبِ الْفَائِدَةَ وَلَا تَخْرُجْ قَبْلَ انْتِهَاءِ الدَّرْسِ، فَإِنَّ الْعِلْمَ مَكْتُوْبٌ وَمَدْرُوْسٌ.',
     artiId:
@@ -833,7 +833,7 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     binaId: 'naqish_wawi',
     label: '1. Naqish Wawi · دَعَا، تَلَا، رَجَا',
     unvoweled:
-      'دعا العبد ربه وتلا القرآن في الفجر، وهو راج رحمة الله، يا أخي أدع الله بإخلاص وأتل كتابه ولا ترج غير الله.',
+      'دعا العبد ربه وتلا القرآن في الفجر، وهو راج رحمة الله، يا أخي ادع الله بإخلاص واتل كتابه ولا ترج غير الله.',
     voweled:
       'دَعَا الْعَبْدُ رَبَّهُ وَتَلَا الْقُرْآنَ فِي الْفَجْرِ، وَهُوَ رَاجٍ رَحْمَةَ اللَّهِ، يَا أَخِي اُدْعُ اللَّهَ بِإِخْلَاصٍ وَاتْلُ كِتَابَهُ وَلَا تَرْجُ غَيْرَ اللَّهِ.',
     artiId:
@@ -850,7 +850,7 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     binaId: 'naqish_wawi',
     label: '2. Naqish Wawi · غَزَا، عَلَا، نَجَا',
     unvoweled:
-      'علا شأن الصادق ونجا من الخسارة، والمسلم داع إلى الخير ورجاؤه مرجو عند ربه، يا بني أنج بصدقك ولا تغز أخاك بالظلم.',
+      'علا شأن الصادق ونجا من الخسارة، والمسلم داع إلى الخير ورجاؤه مرجو عند ربه، يا بني انج بصدقك ولا تغز أخاك بالظلم.',
     voweled:
       'عَلَا شَأْنُ الصَّادِقِ وَنَجَا مِنَ الْخَسَارَةِ، وَالْمُسْلِمُ دَاعٍ إِلَى الْخَيْرِ وَرَجَاؤُهُ مَرْجُوٌّ عِنْدَ رَبِّهِ، يَا بُنَيَّ اُنْجُ بِصِدْقِكَ وَلَا تَغْزُ أَخَاكَ بِالظُّلْمِ.',
     artiId:
@@ -868,7 +868,7 @@ export const REGULER2_BAB1_KALIMAT_GUNDUL: KalimatGundulItem[] = [
     binaId: 'all',
     label: "Campuran 4 Bina' Bab 1",
     unvoweled:
-      'يا طالب العلم، أدرس بجد وأكتب الفائدة، ورد الأمانة، وقل الحق، وأدع الله بالثبات، فإن الصادق منصور ومصون عند ربه.',
+      'يا طالب العلم، ادرس بجد واكتب الفائدة، ورد الأمانة، وقل الحق، وادع الله بالثبات، فإن الصادق منصور ومصون عند ربه.',
     voweled:
       'يَا طَالِبَ الْعِلْمِ، اُدْرُسْ بِجِدٍّ وَاكْتُبِ الْفَائِدَةَ، وَرُدَّ الْأَمَانَةَ، وَقُلِ الْحَقَّ، وَادْعُ اللَّهَ بِالثَّبَاتِ، فَإِنَّ الصَّادِقَ مَنْصُوْرٌ وَمَصُوْنٌ عِنْدَ رَبِّهِ.',
     artiId:
@@ -962,7 +962,7 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     label: "Shahih 3 · Belajar di Rumah (دَخَلَ & دَرَسَ)",
     binaLabel: 'صحيح (Variasi Kitab)',
     spokenSentence: 'الطَّالِبُ دُخُوْلٌ إِلَى الْفَصْلِ صَبَاحًا، وَالْكِتَابُ مَدْرِيْسٌ بِجِدٍّ.',
-    spokenLatin: 'Ath-ṭālibu dukhūlun ilal-fashli shabāḥan, wal-kitābu madrīsun bijiddin.',
+    spokenLatin: 'Aṭ-ṭālibu dukhūlun ilal-fashli shabāḥan, wal-kitābu madrīsun bijiddin.',
     correctSentence: 'الطَّالِبُ دَاخِلٌ إِلَى الْفَصْلِ صَبَاحًا، وَالْكِتَابُ مَدْرُوْسٌ بِجِدٍّ.',
     artiId: 'Santri itu masuk ke kelas setiap pagi, dan kitab itu dipelajari dengan sungguh-sungguh.',
     errors: [
