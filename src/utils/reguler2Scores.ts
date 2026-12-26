@@ -153,13 +153,75 @@ export async function submitReguler2TulisSession(
   return data as SubmitReguler2TulisResponse;
 }
 
+export interface AdminReguler2StudentScores {
+  tulisScores: TulisScoreMap;
+  lisanScores: LisanScoreMap;
+  lisanRecordingKeys: string[];
+  lastActivityAt: string | null;
+  lastActivityIso: string | null;
+}
+
+export interface AdminReguler2RecentSession {
+  studentId: string;
+  scope: Reguler2ExamScope;
+  format: Reguler2ExamFormat;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  verificationCode: string;
+  submittedAt: string;
+  submittedIso: string;
+}
+
+export interface AdminReguler2OverviewResponse {
+  scoresByStudent: Record<string, AdminReguler2StudentScores>;
+  recentTulisSessions: AdminReguler2RecentSession[];
+}
+
+export async function fetchAdminReguler2AllScores(): Promise<AdminReguler2OverviewResponse> {
+  const res = await fetch('/api/reguler2-exam?action=admin-scores', {
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memuat rekap nilai Reguler 2 (HTTP ${res.status}).`);
+  }
+  return {
+    scoresByStudent: (data?.scoresByStudent || {}) as Record<string, AdminReguler2StudentScores>,
+    recentTulisSessions: Array.isArray(data?.recentTulisSessions)
+      ? (data.recentTulisSessions as AdminReguler2RecentSession[])
+      : [],
+  };
+}
+
+export async function resetAdminReguler2TulisAttempt(params: {
+  studentId: string;
+  scope?: Reguler2ExamScope;
+  format?: Reguler2ExamFormat;
+}): Promise<void> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'reset-tulis-attempt', ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal mereset ujian tulisan santri (HTTP ${res.status}).`);
+  }
+}
+
 export async function fetchReguler2TulisReviewFromServer(
   scope: Reguler2ExamScope,
-  format: Reguler2ExamFormat
+  format: Reguler2ExamFormat,
+  studentId?: string
 ): Promise<SubmitReguler2TulisResponse> {
   const qs = new URLSearchParams({ action: 'tulis-review', scope, format });
+  if (studentId) qs.set('studentId', studentId);
   const res = await fetch(`/api/reguler2-exam?${qs.toString()}`, {
     method: 'GET',
+    cache: 'no-store',
     credentials: 'same-origin',
   });
   const data = await res.json().catch(() => ({}));

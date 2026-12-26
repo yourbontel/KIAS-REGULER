@@ -1,6 +1,7 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
+  BarChart3,
   BookOpen,
   BookOpenCheck,
   ClipboardList,
@@ -42,6 +43,7 @@ import { NahwuRecapView } from './components/NahwuRecapView';
 import { NahwuStudentProgressView } from './components/NahwuStudentProgressView';
 import { NahwuRankingView } from './components/NahwuRankingView';
 import { Reguler2LisanView } from './components/Reguler2LisanView';
+import { Reguler2ScoresMonitorView } from './components/Reguler2ScoresMonitorView';
 import {
   getAttemptSubject,
   loadSavedSubject,
@@ -93,6 +95,7 @@ type ActiveSection =
   | 'recap'
   | 'uts_uas'
   | 'access'
+  | 'reguler2_scores'
   | 'reguler2_lisan'
   | 'my_progress'
   | 'ranking';
@@ -103,6 +106,7 @@ const VALID_SECTIONS: ActiveSection[] = [
   'recap',
   'uts_uas',
   'access',
+  'reguler2_scores',
   'reguler2_lisan',
   'my_progress',
   'ranking',
@@ -1226,6 +1230,11 @@ export default function App() {
           ...(canAccessReguler2Lisan
             ? [
                 {
+                  id: 'reguler2_scores' as ActiveSection,
+                  label: 'Nilai Reguler 2',
+                  mobileLabel: 'Nilai Reg. 2',
+                },
+                {
                   id: 'reguler2_lisan' as ActiveSection,
                   label: 'Hasil Ujian Lisan',
                   mobileLabel: 'Hasil Lisan',
@@ -1280,6 +1289,8 @@ export default function App() {
         return <Lock className="w-3.5 h-3.5 shrink-0" />;
       case 'practice':
         return <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />;
+      case 'reguler2_scores':
+        return <BarChart3 className="w-3.5 h-3.5 shrink-0" />;
       case 'reguler2_lisan':
         return <Mic className="w-3.5 h-3.5 shrink-0" />;
       case 'ranking':
@@ -1356,6 +1367,13 @@ export default function App() {
           canAccessReguler2Features
             ? 'Bab 1 (فَعَلَ - يَفْعُلُ) · Tashrif Istilahi Hal. 12–13'
             : '12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi',
+      };
+    }
+    if (currentSection === 'reguler2_scores') {
+      return {
+        title: 'Pantau Nilai Ujian · Reguler 2',
+        subtitle:
+          'Bab 1 (فَعَلَ - يَفْعُلُ) · Rekap nilai Tulisan (4 format), Lisan (3 mode), nilai akhir, dan tinjau jawaban santri',
       };
     }
     if (currentSection === 'reguler2_lisan') {
@@ -1878,6 +1896,14 @@ export default function App() {
               />
             )}
 
+            {isSuperadmin && canAccessReguler2Lisan && currentSection === 'reguler2_scores' && (
+              <Reguler2ScoresMonitorView
+                students={students}
+                selectedGender={filterGender}
+                onOpenLisanResults={() => setActiveSection('reguler2_lisan')}
+              />
+            )}
+
             {canAccessReguler2Features && currentSection === 'reguler2_lisan' && (
               <Reguler2LisanView
                 canGradeLisan={canAccessReguler2Lisan}
@@ -1911,6 +1937,11 @@ export default function App() {
                 selectedClass={filterClass}
                 selectedGender={filterGender}
                 onOpenManualScores={() => setActiveSection('uts_uas')}
+                onOpenReguler2Scores={
+                  canAccessReguler2Lisan
+                    ? () => setActiveSection('reguler2_scores')
+                    : undefined
+                }
                 onDeleteAttempt={handleDeleteAttempt}
                 onResetStudentAttempts={handleResetStudentAttempts}
                 onClearHistory={handleClearHistory}

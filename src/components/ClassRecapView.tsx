@@ -66,6 +66,7 @@ interface ClassRecapViewProps {
   selectedClass?: StudentClass;
   selectedGender?: 'Semua' | StudentGender;
   onOpenManualScores?: () => void;
+  onOpenReguler2Scores?: () => void;
   onDeleteAttempt?: (attemptId: string) => Promise<string | null>;
   onResetStudentAttempts?: (params: ResetAttemptsParams) => Promise<string | null>;
   onClearHistory: () => Promise<string | null>;
@@ -111,6 +112,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
   selectedClass: controlledClass,
   selectedGender: controlledGender,
   onOpenManualScores,
+  onOpenReguler2Scores,
   onDeleteAttempt,
   onResetStudentAttempts,
   onClearHistory,
@@ -620,11 +622,20 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             <p className="text-xs text-slate-500 mt-0.5">
               {isSemester1Reguler1
                 ? `Nilai Akhir Semester 1 = 50% Rata-rata Ujian Web + 10% UTS + 40% UAS (KKM ${PASSING_SCORE}+).`
-                : 'Belum ada soal ujian dan penilaian Semester 1 untuk Reguler 2.'}
+                : 'Penilaian Reguler 2 (Bab 1: Tulisan 4 format + Lisan 3 mode) dipantau melalui halaman khusus Nilai Reguler 2.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!isSemester1Reguler1 && onOpenReguler2Scores && (
+              <button
+                type="button"
+                onClick={onOpenReguler2Scores}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#065F46] hover:bg-[#004532] rounded-lg transition-colors"
+              >
+                Buka Pantau Nilai Reguler 2 →
+              </button>
+            )}
             {isSemester1Reguler1 && onOpenManualScores && (
               <button
                 type="button"
@@ -644,7 +655,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               <option value="Reguler 1">
                 Reguler 1 ({reg1ActiveBabs.length} Bab)
               </option>
-              <option value="Reguler 2">Reguler 2 (Belum ada soal)</option>
+              <option value="Reguler 2">Reguler 2 (Bab 1 · Hal. 12–13)</option>
             </select>
 
             <select

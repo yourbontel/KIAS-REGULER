@@ -476,24 +476,156 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
+    if (req.query.action === 'admin-scores') {
+      if (!canAdminShorof) {
+        return res.status(403).json({
+          error: 'Hanya Superadmin atau Admin Shorof yang dapat memantau rekap nilai Reguler 2.',
+        });
+      }
+
+      const [scoresRes, recRes, sessRes] = await Promise.all([
+        db.query(
+          `SELECT student_id, score_key, kind, score, correct_count, total_questions, note, item_label, verification_code, updated_at
+           FROM reguler2_scores
+           ORDER BY updated_at DESC`
+        ),
+        db.query(
+          `SELECT student_id, score_key, updated_at
+           FROM reguler2_lisan_recordings`
+        ),
+        db.query(
+          `SELECT actor_id, scope, format, score, correct_count, total_questions, verification_code, submitted_at
+           FROM reguler2_exam_sessions
+           WHERE submitted_at IS NOT NULL
+           ORDER BY submitted_at DESC
+           LIMIT 300`
+        ),
+      ]);
+
+      const formatDateTimeId = (date: Date) =>
+        date.toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'Asia/Jakarta',
+        });
+
+      const scoresByStudent: Record<
+        string,
+        {
+          tulisScores: Record<string, unknown>;
+          lisanScores: Record<string, unknown>;
+          lisanRecordingKeys: string[];
+          lastActivityAt: string | null;
+          lastActivityIso: string | null;
+        }
+      > = {};
+
+      const ensureBucket = (sid: string) => {
+        if (!scoresByStudent[sid]) {
+          scoresByStudent[sid] = {
+            tulisScores: {},
+            lisanScores: {},
+            lisanRecordingKeys: [],
+            lastActivityAt: null,
+            lastActivityIso: null,
+          };
+        }
+        return scoresByStudent[sid];
+      };
+
+      const bumpActivity = (
+        bucket: { lastActivityAt: string | null; lastActivityIso: string | null },
+        date: Date
+      ) => {
+        const iso = date.toISOString();
+        if (!bucket.lastActivityIso || iso > bucket.lastActivityIso) {
+          bucket.lastActivityIso = iso;
+          bucket.lastActivityAt = formatDateTimeId(date);
+        }
+      };
+
+      for (const row of scoresRes.rows) {
+        const sid = String(row.student_id);
+        const bucket = ensureBucket(sid);
+        const updatedDate = new Date(row.updated_at);
+        bumpActivity(bucket, updatedDate);
+        const updatedAt = formatDateTimeId(updatedDate);
+        if (row.kind === 'tulis') {
+          bucket.tulisScores[row.score_key] = {
+            score: Number(row.score),
+            correct: Number(row.correct_count ?? 0),
+            total: Number(row.total_questions ?? 0),
+            updatedAt,
+            verificationCode: row.verification_code || undefined,
+          };
+        } else if (row.kind === 'lisan') {
+          bucket.lisanScores[row.score_key] = {
+            score: Number(row.score),
+            note: String(row.note || ''),
+            itemLabel: String(row.item_label || ''),
+            updatedAt,
+          };
+        }
+      }
+
+      for (const r of recRes.rows) {
+        const sid = String(r.student_id);
+        const bucket = ensureBucket(sid);
+        const key = String(r.score_key);
+        if (!bucket.lisanRecordingKeys.includes(key)) {
+          bucket.lisanRecordingKeys.push(key);
+        }
+        bumpActivity(bucket, new Date(r.updated_at));
+      }
+
+      const recentTulisSessions = sessRes.rows.map((row) => {
+        const submittedDate = new Date(row.submitted_at);
+        return {
+          studentId: String(row.actor_id),
+          scope: String(row.scope) as Reguler2ExamScope,
+          format: String(row.format) as Reguler2ExamFormat,
+          score: Number(row.score ?? 0),
+          correctCount: Number(row.correct_count ?? 0),
+          totalQuestions: Number(row.total_questions ?? 0),
+          verificationCode: String(row.verification_code || ''),
+          submittedAt: formatDateTimeId(submittedDate),
+          submittedIso: submittedDate.toISOString(),
+        };
+      });
+
+      return res.status(200).json({
+        scoresByStudent,
+        recentTulisSessions,
+      });
+    }
+
     if (req.query.action === 'tulis-review') {
       const scope = String(req.query.scope || '').trim() as Reguler2ExamScope;
       const format = String(req.query.format || '').trim() as Reguler2ExamFormat;
       if (!VALID_SCOPES.has(scope) || !VALID_FORMATS.has(format)) {
         return res.status(400).json({ error: 'Cakupan atau format ujian tidak valid.' });
       }
+      const targetActorId =
+        canAdminShorof && typeof req.query.studentId === 'string' && req.query.studentId.trim()
+          ? req.query.studentId.trim()
+          : actorId;
       const { rows } = await db.query(
         `SELECT id, scope, format, question_ids, right_key_maps, assemble_tile_orders, submitted_at, score, correct_count, total_questions, verification_code, records_json
          FROM reguler2_exam_sessions
          WHERE actor_id = $1 AND scope = $2 AND format = $3 AND submitted_at IS NOT NULL
          ORDER BY submitted_at DESC
          LIMIT 1`,
-        [actorId, scope, format]
+        [targetActorId, scope, format]
       );
       const sess = rows[0];
       if (!sess) {
         return res.status(403).json({
-          error: 'Kunci jawaban hanya dapat dibuka setelah Anda mengirimkan jawaban untuk paket ini.',
+          error:
+            targetActorId === actorId
+              ? 'Kunci jawaban hanya dapat dibuka setelah Anda mengirimkan jawaban untuk paket ini.'
+              : 'Rincian sesi jawaban untuk santri dan paket ini belum tersedia.',
         });
       }
       let records: GradedReguler2Record[] = [];
