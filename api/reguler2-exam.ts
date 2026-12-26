@@ -541,7 +541,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
            FROM reguler2_lisan_recordings`
         ),
         db.query(
-          `SELECT actor_id, scope, format, score, correct_count, total_questions, verification_code, submitted_at
+          `SELECT actor_id, bab_id, scope, format, score, correct_count, total_questions, verification_code, submitted_at
            FROM reguler2_exam_sessions
            WHERE submitted_at IS NOT NULL
            ORDER BY submitted_at DESC
@@ -631,6 +631,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const submittedDate = new Date(row.submitted_at);
         return {
           studentId: String(row.actor_id),
+          babId: resolveBabId(row.bab_id),
           scope: String(row.scope) as Reguler2ExamScope,
           format: String(row.format) as Reguler2ExamFormat,
           score: Number(row.score ?? 0),

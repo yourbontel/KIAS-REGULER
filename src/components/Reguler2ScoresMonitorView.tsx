@@ -89,6 +89,7 @@ function scoreBadgeClass(score: number): string {
 interface ReviewModalState {
   studentId: string;
   studentName: string;
+  babId: Reguler2BabId;
   scope: Reguler2ExamScope;
   format: Reguler2ExamFormat;
   loading: boolean;
@@ -345,7 +346,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       avgTulis,
       avgLisan,
     };
-  }, [genderFilteredStudents, scopeTab, getStudentScores, computeOverallStudentStats]);
+  }, [genderFilteredStudents, scopeTab, babTab, getStudentScores, computeOverallStudentStats]);
 
   // Filtered student rows for matrix table
   const visibleStudents = useMemo(() => {
@@ -390,6 +391,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
     searchQuery,
     statusFilter,
     scopeTab,
+    babTab,
     getStudentScores,
     computeOverallStudentStats,
   ]);
@@ -398,6 +400,9 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
   const visibleRecentSessions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return recentSessions.filter((sess) => {
+      if ((sess.babId || 'r2-bab-1') !== babTab) {
+        return false;
+      }
       if (!showDemo && (sess.studentId.startsWith('demo-') || sess.studentId.startsWith('admin:'))) {
         return false;
       }
@@ -415,17 +420,19 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       }
       return true;
     });
-  }, [recentSessions, showDemo, studentsById, genderFilter, scopeTab, searchQuery]);
+  }, [recentSessions, babTab, showDemo, studentsById, genderFilter, scopeTab, searchQuery]);
 
   const handleOpenTulisReview = async (
     studentId: string,
     studentName: string,
     scope: Reguler2ExamScope,
-    format: Reguler2ExamFormat
+    format: Reguler2ExamFormat,
+    sessionBabId: Reguler2BabId = babTab
   ) => {
     setReviewModal({
       studentId,
       studentName,
+      babId: sessionBabId,
       scope,
       format,
       loading: true,
@@ -433,7 +440,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       data: null,
     });
     try {
-      const data = await fetchReguler2TulisReviewFromServer(scope, format, studentId, babTab);
+      const data = await fetchReguler2TulisReviewFromServer(scope, format, studentId, sessionBabId);
       setReviewModal((prev) =>
         prev ? { ...prev, loading: false, data } : null
       );
@@ -453,13 +460,15 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
   const handleResetTulis = async (params: {
     studentId: string;
     studentName: string;
+    babId?: Reguler2BabId;
     scope?: Reguler2ExamScope;
     format?: Reguler2ExamFormat;
   }) => {
+    const targetBab = params.babId ?? babTab;
     const label =
       params.scope && params.format
         ? `${getScopeLabel(params.scope)} · ${REGULER2_EXAM_FORMAT_META[params.format].label}`
-        : `SEMUA nilai Ujian Tulisan (${activeBabMeta.title})`;
+        : `SEMUA nilai Ujian Tulisan (${REGULER2_BAB_META[targetBab].title})`;
     const confirmed = window.confirm(
       `Reset ${label} untuk ${params.studentName}?\n\nSantri akan dapat mengerjakan ulang format yang di-reset.`
     );
@@ -470,7 +479,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
     setNotice(null);
     try {
       await resetAdminReguler2TulisAttempt({
-        babId: babTab,
+        babId: targetBab,
         studentId: params.studentId,
         scope: params.scope,
         format: params.format,
@@ -1246,7 +1255,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     const name = st?.name || sess.studentId;
                     return (
                       <tr
-                        key={`${sess.studentId}-${sess.scope}-${sess.format}-${sess.submittedIso}-${i}`}
+                        key={`${sess.babId || 'r2-bab-1'}-${sess.studentId}-${sess.scope}-${sess.format}-${sess.submittedIso}-${i}`}
                         className="hover:bg-[#FAF8F4]/80"
                       >
                         <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap tabular-nums">
@@ -1292,7 +1301,8 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                 sess.studentId,
                                 name,
                                 sess.scope,
-                                sess.format
+                                sess.format,
+                                sess.babId || babTab
                               )
                             }
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-[11px] font-bold text-[#0F172A] transition-colors"
@@ -1311,7 +1321,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
         )}
       </div>
 
-      {/* MODAL 1: DETAIL NILAI PER SANTRI (SEMUA 5 CAKUPAN BINA') */}
+      {/* MODAL 1: DETAIL NILAI PER SANTRI (SEMUA CAKUPAN BINA' BAB AKTIF) */}
       {detailStudent && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
@@ -1330,7 +1340,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   id="r2-student-detail-title"
                   className="font-display text-base sm:text-lg font-bold text-[#0F172A]"
                 >
-                  Rincian Nilai Reguler 2 · {detailStudent.name}
+                  Rincian Nilai {activeBabMeta.title} · {detailStudent.name}
                 </h2>
                 <p className="text-xs text-[#475569]">
                   {detailStudent.kelas} · Kelompok {detailStudent.gender}
@@ -1583,6 +1593,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     void handleResetTulis({
                       studentId: reviewModal.studentId,
                       studentName: reviewModal.studentName,
+                      babId: reviewModal.babId,
                       scope: reviewModal.scope,
                       format: reviewModal.format,
                     })

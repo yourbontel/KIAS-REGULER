@@ -1122,7 +1122,7 @@ export const ALL_REGULER2_BAB2_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     "prompt": "Ketuk kata yang merupakan Isim Maf'ul dari خَفَّفَ dalam kalimat berikut!",
     "tokens": [
       "هَذَا",
-      "الْحَمْلُ",
+      "الْحِمْلُ",
       "مُخَفَّفٌ",
       "لِلسَّفَرِ",
       "الطَّوِيْلِ"
@@ -2282,7 +2282,7 @@ export const ALL_REGULER2_BAB2_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       "الْمُدِيْرِ"
     ],
     "correctTokenIndex": 2,
-    "sentenceTranslation": "Tolong pindahkan (teruskan) kertas itu kepada direktur.",
+    "sentenceTranslation": "Tolong pindahkan (teruskan) kertas ini kepada direktur.",
     "explanation": "حَوِّلْ adalah Fi'il Amr dari حَوَّلَ — يُحَوِّلُ (wazan فَعِّلْ)."
   },
   {
@@ -2369,7 +2369,7 @@ export const ALL_REGULER2_BAB2_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       },
       {
         "id": "d",
-        "labelAr": "اُنْقُ"
+        "labelAr": "اِنْقِ"
       }
     ],
     "correctOptionId": "c",
@@ -2850,7 +2850,7 @@ export const ALL_REGULER2_BAB2_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
     "binaBadge": "Lafif Mafruq (وَصَّى)",
     "halaman": "Bab 2",
     "shighatTag": "المصدر",
-    "prompt": "Pada Bab 2 فَعَّلَ — يُفَعِّلُ, apakah huruf wawu pada Fa' fi'il Lafif Mafruq dibuang saat membentuk Mashdar?",
+    "prompt": "Pada Bab 2 فَعَّلَ — يُفَعِّلُ, manakah bentuk Mashdar dan kaidah huruf wawu yang tepat untuk Lafif Mafruq وَصَّى?",
     "arabicCue": "وَصَّى — يُوَصِّي (المصدر: تَفْعِلَةً)",
     "options": [
       {
@@ -2931,7 +2931,7 @@ export const ALL_REGULER2_BAB2_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       },
       {
         "id": "d",
-        "labelAr": "اَوْفِ"
+        "labelAr": "أَوْفِ"
       }
     ],
     "correctOptionId": "c",
@@ -3292,7 +3292,7 @@ export const ALL_REGULER2_BAB2_EXAM_QUESTIONS: Reguler2ExamQuestion[] = [
       {
         "id": "p2",
         "leftAr": "لَا تُوَشِّ",
-        "rightLabel": "Jangan menghias / mengadu!"
+        "rightLabel": "Jangan menghias / menyulam!"
       },
       {
         "id": "p3",
@@ -4164,6 +4164,17 @@ export function sampleReguler2Bab2ExamQuestions(
 
   const picked: Reguler2ExamQuestion[] = [];
   const usedIds = new Set<string>();
+
+  if (formatFilter === 'matching' && count > 1) {
+    const campuranPool = formatPool.filter((q) => q.bina === 'campuran');
+    const unseenCampuran = shuffleArray(campuranPool.filter((q) => !recentSet.has(q.id)));
+    const fallbackCampuran = shuffleArray(campuranPool.filter((q) => recentSet.has(q.id)));
+    const campuranCandidate = unseenCampuran[0] ?? fallbackCampuran[0];
+    if (campuranCandidate) {
+      picked.push(campuranCandidate);
+      usedIds.add(campuranCandidate.id);
+    }
+  }
 
   for (const bina of shuffleArray(BAB2_BINA_LIST)) {
     if (picked.length >= count) break;

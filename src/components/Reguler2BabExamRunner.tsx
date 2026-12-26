@@ -140,10 +140,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     [babId]
   );
 
+  const latestSyncReqRef = useRef(0);
+
   const handleSwitchBab = (nextBab: Reguler2BabId) => {
     if (nextBab === babId) return;
+    latestSyncReqRef.current += 1;
     setBabId(nextBab);
     setScope('shahih');
+    setTulisScores({});
+    setLisanScores({});
     setShowRefTable(false);
     setApiError(null);
   };
@@ -159,8 +164,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const syncScoresFromServer = async (targetBab: Reguler2BabId = babId) => {
+    const reqId = ++latestSyncReqRef.current;
     try {
       const data = await fetchReguler2ScoresFromServer(targetBab);
+      if (reqId !== latestSyncReqRef.current) return;
       setTulisScores(data.tulisScores || {});
       setLisanScores(data.lisanScores || {});
       setExamOpen(data.examOpen !== false);
@@ -690,7 +697,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             {/* 4. Editorial Underline Tab Switcher: Ujian Tulisan vs Ujian Lisan */}
             <div
               role="tablist"
-              aria-label="Pilih Jenis Ujian Reguler 2 Bab 1"
+              aria-label={`Pilih Jenis Ujian Reguler 2 ${babMeta.title}`}
               className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-8 border-b border-[#D6D3CD]"
             >
               <button
@@ -1066,7 +1073,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   <span>{item.label} (Sesi Ini)</span>
                 </div>
                 <div className="mt-1.5 font-display text-lg font-bold text-[#0F172A] tabular-nums">
-                  {item.correct} / {item.total} ({score})
+                  {item.correct} / {item.total} ({item.total > 0 ? Math.round((item.correct / item.total) * 100) : 0})
                 </div>
               </div>
             ))}
@@ -1187,7 +1194,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       modeOrFormat: rec.format,
                       questionId: rec.questionId,
                       questionLabel: `Soal ${idx + 1}: ${rec.prompt}`,
-                      scopeLabel: rec.binaBadge,
+                      scopeLabel: `${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} · ${rec.binaBadge}`,
                       modeLabel: REGULER2_EXAM_FORMAT_META[rec.format].label,
                     })
                   }
@@ -1644,7 +1651,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 modeOrFormat: currentQuestion.format,
                 questionId: currentQuestion.id,
                 questionLabel: `Soal ${currentIndex + 1}: ${currentQuestion.prompt}`,
-                scopeLabel: currentQuestion.binaBadge,
+                scopeLabel: `${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} · ${currentQuestion.binaBadge}`,
                 modeLabel: REGULER2_EXAM_FORMAT_META[currentQuestion.format].label,
               })
             }

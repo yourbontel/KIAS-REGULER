@@ -166,6 +166,7 @@ export interface AdminReguler2StudentScores {
 
 export interface AdminReguler2RecentSession {
   studentId: string;
+  babId?: Reguler2BabId;
   scope: Reguler2ExamScope;
   format: Reguler2ExamFormat;
   score: number;
