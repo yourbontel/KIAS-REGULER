@@ -4,7 +4,9 @@ import {
   EXTRA_SAMBUNG_SUARA_ITEMS,
 } from './reguler2LisanExtraBank';
 
-export type Reguler2BinaId = 'shahih' | 'mudhaaf' | 'ajwaf_wawi' | 'naqish_wawi';
+import type { Reguler2Bab1BinaId, Reguler2BinaId } from './reguler2ExamMeta';
+
+export type { Reguler2Bab1BinaId, Reguler2BinaId };
 
 export interface Reguler2IstilahiRow {
   id: Reguler2BinaId | 'wazan';
@@ -153,7 +155,7 @@ export interface FlashcardItem {
   answerAr: string;
 }
 
-const FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> = {
+const FLASHCARDS_BY_BINA: Record<Reguler2Bab1BinaId, FlashcardItem[]> = {
   // Variasi 6 Fi'il Shahih: نَصَرَ, قَتَلَ, رَزَقَ, كَتَبَ, دَخَلَ, خَرَجَ, دَرَسَ
   shahih: [
     {
@@ -468,7 +470,7 @@ export function buildFlashcardsForFilter(
       FLASHCARDS_BY_BINA.naqish_wawi[1],
     ];
   }
-  return (FLASHCARDS_BY_BINA[filter] ?? FLASHCARDS_BY_BINA.shahih).slice(0, 5);
+  return ((FLASHCARDS_BY_BINA as Record<string, FlashcardItem[] | undefined>)[filter] ?? FLASHCARDS_BY_BINA.shahih).slice(0, 5);
 }
 
 export interface SambungSuaraItem {

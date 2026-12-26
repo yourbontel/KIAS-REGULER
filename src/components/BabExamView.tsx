@@ -409,7 +409,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
               </h2>
               <p className="text-xs text-slate-500 mt-1">
                 {activeClass === 'Reguler 2' && canAccessReguler2Exam
-                  ? `Ujian Utama Shorof Reguler 2 (Tashrif Istilahi Hal. 12–13 · 4 Format Interaktif, KKM ${PASSING_SCORE}).`
+                  ? `Ujian Utama Shorof Reguler 2 (Tashrif Istilahi Bab 1 & Bab 2 · 4 Format Tulis + 3 Mode Lisan, KKM ${PASSING_SCORE}).`
                   : `Pilih salah satu Bab di bawah ini untuk mengerjakan ujian (12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi, KKM ${PASSING_SCORE}).`}
               </p>
             </div>

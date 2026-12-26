@@ -20,10 +20,16 @@ import {
   type Reguler2TapWordQuestion,
 } from '../src/data/reguler2ExamData.js';
 import {
+  ALL_REGULER2_BAB2_EXAM_QUESTIONS,
+  sampleReguler2Bab2ExamQuestions,
+} from '../src/data/reguler2Bab2ExamData.js';
+import {
   REGULER2_TULIS_DURATION_SEC,
+  makeReguler2ScoreKey,
   type ClientReguler2AnswerPayload,
   type ClientReguler2ExamQuestion,
   type GradedReguler2Record,
+  type Reguler2BabId,
 } from '../src/data/reguler2ExamMeta.js';
 import { PASSING_SCORE } from '../src/data/students.js';
 
@@ -41,8 +47,40 @@ const VALID_SCOPES = new Set<Reguler2ExamScope>([
   'mudhaaf',
   'ajwaf_wawi',
   'naqish_wawi',
+  'mitsal',
+  'ajwaf',
+  'naqish',
+  'lafif_mafruq',
+  'lafif_maqrun',
   'all',
 ]);
+const VALID_SCOPES_BY_BAB: Record<Reguler2BabId, Set<Reguler2ExamScope>> = {
+  'r2-bab-1': new Set<Reguler2ExamScope>([
+    'shahih',
+    'mudhaaf',
+    'ajwaf_wawi',
+    'naqish_wawi',
+    'all',
+  ]),
+  'r2-bab-2': new Set<Reguler2ExamScope>([
+    'shahih',
+    'mudhaaf',
+    'mitsal',
+    'ajwaf',
+    'naqish',
+    'lafif_mafruq',
+    'lafif_maqrun',
+    'all',
+  ]),
+};
+
+function resolveBabId(raw: unknown): Reguler2BabId {
+  return raw === 'r2-bab-2' ? 'r2-bab-2' : 'r2-bab-1';
+}
+
+function isValidScopeForBab(babId: Reguler2BabId, scope: Reguler2ExamScope): boolean {
+  return VALID_SCOPES_BY_BAB[babId].has(scope);
+}
 const VALID_FORMATS = new Set<Reguler2ExamFormat>([
   'mcq',
   'assemble',
@@ -60,9 +98,10 @@ const VALID_REPORT_CATEGORIES = new Set([
 const VALID_AUDIO_EXTS = new Set(['webm', 'm4a', 'ogg', 'mp3', 'wav']);
 const MAX_LISAN_AUDIO_BYTES = 3 * 1024 * 1024; // 3 MB (~15 menit audio 24kbps)
 
-const QUESTION_BY_ID = new Map<string, Reguler2ExamQuestion>(
-  ALL_REGULER2_BAB1_EXAM_QUESTIONS.map((q) => [q.id, q])
-);
+const QUESTION_BY_ID = new Map<string, Reguler2ExamQuestion>([
+  ...ALL_REGULER2_BAB1_EXAM_QUESTIONS.map((q) => [q.id, q] as const),
+  ...ALL_REGULER2_BAB2_EXAM_QUESTIONS.map((q) => [q.id, q] as const),
+]);
 
 const TIMER_GRACE_MS = 15_000;
 
@@ -113,6 +152,10 @@ function ensureTables(db: Pool): Promise<void> {
       await db.query(`
         ALTER TABLE reguler2_exam_sessions
         ADD COLUMN IF NOT EXISTS assemble_tile_orders JSONB NOT NULL DEFAULT '{}'::jsonb
+      `);
+      await db.query(`
+        ALTER TABLE reguler2_exam_sessions
+        ADD COLUMN IF NOT EXISTS bab_id TEXT NOT NULL DEFAULT 'r2-bab-1'
       `);
       await db.query(`
         CREATE INDEX IF NOT EXISTS idx_r2_sessions_actor
@@ -220,19 +263,23 @@ function formatTimeId(date: Date): string {
   });
 }
 
-async function isReguler2Bab1Open(db: Pool): Promise<boolean> {
+async function isReguler2BabOpen(db: Pool, babId: Reguler2BabId = 'r2-bab-1'): Promise<boolean> {
   try {
     const { rows } = await db.query(
       "SELECT config FROM exam_access_config WHERE id = 'global' LIMIT 1"
     );
     const cfg = rows[0]?.config;
     if (cfg && typeof cfg === 'object' && cfg.babs && typeof cfg.babs === 'object') {
-      if (cfg.babs['r2-bab-1'] === false) return false;
+      if (cfg.babs[babId] === false) return false;
     }
     return true;
   } catch {
     return true;
   }
+}
+
+async function isReguler2Bab1Open(db: Pool): Promise<boolean> {
+  return isReguler2BabOpen(db, 'r2-bab-1');
 }
 
 function sanitizeQuestionForClient(
@@ -602,9 +649,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (req.query.action === 'tulis-review') {
+      const babId = resolveBabId(req.query.babId);
       const scope = String(req.query.scope || '').trim() as Reguler2ExamScope;
       const format = String(req.query.format || '').trim() as Reguler2ExamFormat;
-      if (!VALID_SCOPES.has(scope) || !VALID_FORMATS.has(format)) {
+      if (!isValidScopeForBab(babId, scope) || !VALID_FORMATS.has(format)) {
         return res.status(400).json({ error: 'Cakupan atau format ujian tidak valid.' });
       }
       const targetActorId =
@@ -612,12 +660,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? req.query.studentId.trim()
           : actorId;
       const { rows } = await db.query(
-        `SELECT id, scope, format, question_ids, right_key_maps, assemble_tile_orders, submitted_at, score, correct_count, total_questions, verification_code, records_json
+        `SELECT id, bab_id, scope, format, question_ids, right_key_maps, assemble_tile_orders, submitted_at, score, correct_count, total_questions, verification_code, records_json
          FROM reguler2_exam_sessions
-         WHERE actor_id = $1 AND scope = $2 AND format = $3 AND submitted_at IS NOT NULL
+         WHERE actor_id = $1 AND bab_id = $2 AND scope = $3 AND format = $4 AND submitted_at IS NOT NULL
          ORDER BY submitted_at DESC
          LIMIT 1`,
-        [targetActorId, scope, format]
+        [targetActorId, babId, scope, format]
       );
       const sess = rows[0];
       if (!sess) {
@@ -815,23 +863,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!checkRateLimit(req, 'r2-start-tulis', 30, 5 * 60 * 1000)) {
       return res.status(429).json({ error: 'Terlalu banyak permintaan mulai ujian. Tunggu sebentar.' });
     }
+    const babId = resolveBabId(req.body?.babId);
     const scope = req.body?.scope as Reguler2ExamScope;
     const format = req.body?.format as Reguler2ExamFormat;
-    if (!VALID_SCOPES.has(scope) || !VALID_FORMATS.has(format)) {
+    if (!isValidScopeForBab(babId, scope) || !VALID_FORMATS.has(format)) {
       return res.status(400).json({ error: 'Scope atau format ujian tidak valid.' });
     }
 
+    const scoreKey = makeReguler2ScoreKey(babId, scope, format);
+
     if (actorRole === 'student') {
-      const open = await isReguler2Bab1Open(db);
+      const open = await isReguler2BabOpen(db, babId);
       if (!open) {
         return res.status(403).json({
-          error: 'Akses Ujian Reguler 2 Bab 1 sedang ditutup oleh pengajar.',
+          error: `Akses Ujian Reguler 2 ${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} sedang ditutup oleh pengajar.`,
         });
       }
       if (!isDemoStudent) {
         const existing = await db.query(
           "SELECT score, verification_code FROM reguler2_scores WHERE student_id = $1 AND score_key = $2 AND kind = 'tulis' LIMIT 1",
-          [actorId, `${scope}:${format}`]
+          [actorId, scoreKey]
         );
         if (existing.rows[0]) {
           return res.status(409).json({
@@ -847,8 +898,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Fetch recently seen question IDs from DB for server-side anti-repeat
     const prevRes = await db.query(
-      'SELECT question_ids FROM reguler2_exam_sessions WHERE actor_id = $1 AND scope = $2 AND format = $3 ORDER BY started_at DESC LIMIT 6',
-      [actorId, scope, format]
+      'SELECT question_ids FROM reguler2_exam_sessions WHERE actor_id = $1 AND bab_id = $2 AND scope = $3 AND format = $4 ORDER BY started_at DESC LIMIT 6',
+      [actorId, babId, scope, format]
     );
     const seenIds = new Set<string>();
     for (const r of prevRes.rows) {
@@ -858,12 +909,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Sample questions server-side using per-actor DB history (no shared in-memory state, no scope leak)
-    const sampled = sampleReguler2Bab1ExamQuestions(
-      scope,
-      format,
-      REGULER2_QUESTIONS_PER_FORMAT,
-      seenIds
-    );
+    const sampled =
+      babId === 'r2-bab-2'
+        ? sampleReguler2Bab2ExamQuestions(scope, format, REGULER2_QUESTIONS_PER_FORMAT, seenIds)
+        : sampleReguler2Bab1ExamQuestions(scope, format, REGULER2_QUESTIONS_PER_FORMAT, seenIds);
 
     const rightKeyMaps: Record<string, Record<string, string>> = {};
     const assembleTileOrders: Record<string, string[]> = {};
@@ -877,12 +926,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     await db.query(
       `INSERT INTO reguler2_exam_sessions
-        (id, actor_id, actor_role, scope, format, question_ids, right_key_maps, assemble_tile_orders, started_at, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9, $10)`,
+        (id, actor_id, actor_role, bab_id, scope, format, question_ids, right_key_maps, assemble_tile_orders, started_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11)`,
       [
         sessionId,
         actorId,
         actorRole,
+        babId,
         scope,
         format,
         JSON.stringify(sampled.map((q) => q.id)),
@@ -895,6 +945,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(200).json({
       sessionId,
+      babId,
       scope,
       format,
       startedAt: startedAt.toISOString(),
@@ -970,6 +1021,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       [sessionId, submittedIso, score, correctCount, total, verificationCode, JSON.stringify(records)]
     );
 
+    const sessBabId = resolveBabId(sess.bab_id);
+    const submitScoreKey = makeReguler2ScoreKey(sessBabId, sess.scope, sess.format);
     await db.query(
       `INSERT INTO reguler2_scores
         (student_id, score_key, kind, score, correct_count, total_questions, graded_by, verification_code, updated_at)
@@ -981,7 +1034,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         graded_by = 'server',
         verification_code = EXCLUDED.verification_code,
         updated_at = EXCLUDED.updated_at`,
-      [actorId, `${sess.scope}:${sess.format}`, score, correctCount, total, verificationCode, submittedIso]
+      [actorId, submitScoreKey, score, correctCount, total, verificationCode, submittedIso]
     );
 
     return res.status(200).json({
@@ -1001,6 +1054,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!checkRateLimit(req, 'r2-save-recording', 30, 5 * 60 * 1000)) {
       return res.status(429).json({ error: 'Terlalu banyak unggahan rekaman. Tunggu sebentar.' });
     }
+    const babId = resolveBabId(req.body?.babId);
     const bina = req.body?.bina as Reguler2ExamScope;
     const mode = String(req.body?.mode || '');
     const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
@@ -1047,7 +1101,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const now = new Date();
-    const scoreKey = `${bina}:${mode}`;
+    const scoreKey = makeReguler2ScoreKey(babId, bina, mode);
     await db.query(
       `INSERT INTO reguler2_lisan_recordings
         (student_id, score_key, student_name, bina, mode, mime_type, ext, duration_sec, file_name, item_label, grading_prompt, audio_data, updated_at)
@@ -1094,6 +1148,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (action === 'delete-lisan-recording') {
+    const babId = resolveBabId(req.body?.babId);
     const bina = req.body?.bina as Reguler2ExamScope;
     const mode = String(req.body?.mode || '');
     const targetStudentId =
@@ -1105,7 +1160,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     await db.query(
       'DELETE FROM reguler2_lisan_recordings WHERE student_id = $1 AND score_key = $2',
-      [targetStudentId, `${bina}:${mode}`]
+      [targetStudentId, makeReguler2ScoreKey(babId, bina, mode)]
     );
     return res.status(200).json({ ok: true });
   }
@@ -1116,6 +1171,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         error: 'Hanya Superadmin atau Admin Shorof yang dapat menyimpan nilai Ujian Lisan.',
       });
     }
+    const babId = resolveBabId(req.body?.babId);
     const bina = req.body?.bina as Reguler2ExamScope;
     const mode = String(req.body?.mode || '');
     const scoreNum = Number(req.body?.score);
@@ -1139,7 +1195,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const rounded = Math.round(scoreNum);
     const now = new Date();
-    const scoreKey = `${bina}:${mode}`;
+    const scoreKey = makeReguler2ScoreKey(babId, bina, mode);
 
     await db.query(
       `INSERT INTO reguler2_scores
@@ -1170,6 +1226,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!canAdminShorof) {
       return res.status(403).json({ error: 'Akses ditolak.' });
     }
+    const babId = resolveBabId(req.body?.babId);
     const bina = req.body?.bina as Reguler2ExamScope;
     const mode = String(req.body?.mode || '');
     const targetStudentId =
@@ -1181,7 +1238,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     await db.query(
       "DELETE FROM reguler2_scores WHERE student_id = $1 AND score_key = $2 AND kind = 'lisan'",
-      [targetStudentId, `${bina}:${mode}`]
+      [targetStudentId, makeReguler2ScoreKey(babId, bina, mode)]
     );
     return res.status(200).json({ ok: true });
   }
@@ -1192,6 +1249,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const targetStudentId =
       typeof req.body?.studentId === 'string' ? req.body.studentId.trim() : '';
+    const babId = req.body?.babId ? resolveBabId(req.body?.babId) : undefined;
     const scope = req.body?.scope as Reguler2ExamScope | undefined;
     const format = req.body?.format as Reguler2ExamFormat | undefined;
     if (!targetStudentId) {
@@ -1200,7 +1258,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (scope && format && VALID_SCOPES.has(scope) && VALID_FORMATS.has(format)) {
       await db.query(
         "DELETE FROM reguler2_scores WHERE student_id = $1 AND score_key = $2 AND kind = 'tulis'",
-        [targetStudentId, `${scope}:${format}`]
+        [targetStudentId, makeReguler2ScoreKey(babId ?? 'r2-bab-1', scope, format)]
+      );
+    } else if (babId === 'r2-bab-2') {
+      await db.query(
+        "DELETE FROM reguler2_scores WHERE student_id = $1 AND kind = 'tulis' AND score_key LIKE 'r2-bab-2:%'",
+        [targetStudentId]
+      );
+    } else if (babId === 'r2-bab-1') {
+      await db.query(
+        "DELETE FROM reguler2_scores WHERE student_id = $1 AND kind = 'tulis' AND score_key NOT LIKE 'r2-bab-%:%'",
+        [targetStudentId]
       );
     } else {
       await db.query(

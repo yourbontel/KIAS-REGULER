@@ -27,9 +27,15 @@ import {
   REGULER2_SHIGHAT_COLUMNS,
 } from '../data/reguler2LisanData';
 import {
+  REGULER2_BAB2_ENTRIES,
+  REGULER2_BAB2_WAZAN,
+} from '../data/reguler2Bab2LisanData';
+import {
+  REGULER2_BAB_META,
   REGULER2_EXAM_FORMAT_META,
   REGULER2_QUESTIONS_PER_FORMAT,
   REGULER2_TULIS_DURATION_SEC,
+  makeReguler2ScoreKey,
   type ClientReguler2AnswerPayload,
   type ClientReguler2AssembleQuestion,
   type ClientReguler2ExamQuestion,
@@ -37,6 +43,7 @@ import {
   type ClientReguler2McqQuestion,
   type ClientReguler2TapWordQuestion,
   type GradedReguler2Record,
+  type Reguler2BabId,
   type Reguler2ExamFormat,
   type Reguler2ExamScope,
 } from '../data/reguler2ExamMeta';
@@ -59,13 +66,7 @@ import {
   Reguler2ReportIssueModal,
 } from './Reguler2ReportIssueModal';
 
-const SCOPE_LABELS: Record<Reguler2ExamScope, string> = {
-  shahih: "Fi'il Shahih",
-  mudhaaf: "Fi'il Mudha'af",
-  ajwaf_wawi: 'Ajwaf Wawi',
-  naqish_wawi: 'Naqish Wawi',
-  all: "Semua Bina' Hal. 12–13",
-};
+const BAB_ORDER: Reguler2BabId[] = ['r2-bab-1', 'r2-bab-2'];
 
 function formatCountdown(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
@@ -113,6 +114,7 @@ interface Reguler2BabExamRunnerProps {
 export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   canGradeLisan = false,
 }) => {
+  const [babId, setBabId] = useState<Reguler2BabId>('r2-bab-1');
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
   const [formatFilter, setFormatFilter] = useState<Reguler2ExamFormat>('mcq');
   const [showRefTable, setShowRefTable] = useState(false);
@@ -120,6 +122,31 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [lisanSessionActive, setLisanSessionActive] = useState(false);
   const [reportTarget, setReportTarget] = useState<Reguler2ReportTarget | null>(null);
   const [openReportCount, setOpenReportCount] = useState<number>(0);
+
+  const babMeta = REGULER2_BAB_META[babId];
+  const activeScopeLabel = babMeta.binaLabels[scope] ?? babMeta.allScopeTitle;
+  const activeShighatColumns = useMemo(
+    () =>
+      babMeta.hasIsimAlat
+        ? REGULER2_SHIGHAT_COLUMNS
+        : REGULER2_SHIGHAT_COLUMNS.filter((c) => c.key !== 'isimAlat'),
+    [babMeta.hasIsimAlat]
+  );
+  const activeRefRows = useMemo(
+    () =>
+      babId === 'r2-bab-2'
+        ? [REGULER2_BAB2_WAZAN, ...REGULER2_BAB2_ENTRIES]
+        : [REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES],
+    [babId]
+  );
+
+  const handleSwitchBab = (nextBab: Reguler2BabId) => {
+    if (nextBab === babId) return;
+    setBabId(nextBab);
+    setScope('shahih');
+    setShowRefTable(false);
+    setApiError(null);
+  };
 
   // Persisted scores from PostgreSQL server (per bina:format & bina:mode)
   const [tulisScores, setTulisScores] = useState<TulisScoreMap>({});
@@ -131,9 +158,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [isStarting, setIsStarting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const syncScoresFromServer = async () => {
+  const syncScoresFromServer = async (targetBab: Reguler2BabId = babId) => {
     try {
-      const data = await fetchReguler2ScoresFromServer();
+      const data = await fetchReguler2ScoresFromServer(targetBab);
       setTulisScores(data.tulisScores || {});
       setLisanScores(data.lisanScores || {});
       setExamOpen(data.examOpen !== false);
@@ -146,9 +173,9 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
 
   useEffect(() => {
     clearLegacyLocalReguler2Scores();
-    void syncScoresFromServer();
+    void syncScoresFromServer(babId);
     const onSync = () => {
-      void syncScoresFromServer();
+      void syncScoresFromServer(babId);
     };
     window.addEventListener('focus', onSync);
     window.addEventListener('reguler2-scores-updated', onSync);
@@ -156,7 +183,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       window.removeEventListener('focus', onSync);
       window.removeEventListener('reguler2-scores-updated', onSync);
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [babId]);
 
   useEffect(() => {
     if (!canGradeLisan) return;
@@ -168,8 +196,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   }, [canGradeLisan]);
 
   const combinedSummary = useMemo(
-    () => computeReguler2Bab1Summary(scope, tulisScores, lisanScores),
-    [scope, tulisScores, lisanScores]
+    () => computeReguler2Bab1Summary(scope, tulisScores, lisanScores, babId),
+    [scope, tulisScores, lisanScores, babId]
   );
 
   // Active exam state (soal bersih tanpa kunci dari server)
@@ -191,16 +219,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [matchedPairs, setMatchedPairs] = useState<Record<string, string>>({});
   const [selectedTapIndex, setSelectedTapIndex] = useState<number | null>(null);
 
-  const scopeCounts = useMemo(
-    () => ({
-      shahih: REGULER2_QUESTIONS_PER_FORMAT * 4,
-      mudhaaf: REGULER2_QUESTIONS_PER_FORMAT * 4,
-      ajwaf_wawi: REGULER2_QUESTIONS_PER_FORMAT * 4,
-      naqish_wawi: REGULER2_QUESTIONS_PER_FORMAT * 4,
-      all: REGULER2_QUESTIONS_PER_FORMAT * 4,
-    }),
-    []
-  );
+  const scopeCountPerBina = REGULER2_QUESTIONS_PER_FORMAT * 4;
 
   const formatCounts = useMemo(
     () => ({
@@ -259,7 +278,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       setGradedResult(result);
       setTulisScores((prev) => ({
         ...prev,
-        [`${scope}:${formatFilter}`]: {
+        [makeReguler2ScoreKey(babId, scope, formatFilter)]: {
           score: result.score,
           correct: result.correctCount,
           total: result.total,
@@ -283,7 +302,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     setIsLoadingReview(true);
     setApiError(null);
     try {
-      const data = await fetchReguler2TulisReviewFromServer(scope, formatFilter);
+      const data = await fetchReguler2TulisReviewFromServer(scope, formatFilter, undefined, babId);
       setGradedResult(data);
       setPhase('result');
     } catch (err) {
@@ -298,7 +317,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     setIsStarting(true);
     setApiError(null);
     try {
-      const data = await startReguler2TulisSession(scope, formatFilter);
+      const data = await startReguler2TulisSession(scope, formatFilter, babId);
       if (!data.questions || data.questions.length === 0) {
         setApiError('Soal ujian belum tersedia.');
         return;
@@ -395,6 +414,48 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       <div className="space-y-6">
         {!lisanSessionActive && (
           <>
+            {/* 0. Bab Selector Switcher (Bab 1 vs Bab 2) */}
+            <div className="bg-white border border-[#D6D3CD] rounded-md p-2 flex flex-wrap items-center gap-2">
+              {BAB_ORDER.map((id) => {
+                const meta = REGULER2_BAB_META[id];
+                const isActive = babId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleSwitchBab(id)}
+                    className={`flex-1 min-w-[200px] min-h-[44px] rounded px-3.5 py-2 text-left transition-colors flex items-center justify-between gap-2 ${
+                      isActive
+                        ? 'bg-[#065F46] text-white'
+                        : 'bg-[#FAF8F4] text-[#0F172A] hover:bg-[#F4F0EA] border border-[#D6D3CD]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className={`text-xs font-bold ${isActive ? 'text-white' : 'text-[#0F172A]'}`}>
+                        {meta.title}
+                      </div>
+                      <div
+                        className={`text-[11px] truncate ${
+                          isActive ? 'text-emerald-100' : 'text-[#475569]'
+                        }`}
+                      >
+                        {meta.binaIds.length} Bina&apos; · {meta.shighatBadge}
+                      </div>
+                    </div>
+                    <span
+                      dir="rtl"
+                      lang="ar"
+                      className={`font-arabic text-lg font-bold shrink-0 ${
+                        isActive ? 'text-[#FEF3C7]' : 'text-[#065F46]'
+                      }`}
+                    >
+                      {meta.wazanAr}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* 1. Top Academic Header Bar (Stitch Agent Gemini 4 Kitab Cetak) */}
             <div className="bg-white border border-[#D6D3CD] rounded-md px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2.5">
@@ -408,10 +469,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 </div>
                 <span className="hidden sm:inline-block h-4 w-px bg-[#D6D3CD]" aria-hidden="true" />
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-xs font-bold shrink-0">
-                  Bab 1 · Hal. 12–13
+                  {babMeta.badgeText}
                 </span>
                 <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] text-xs font-semibold shrink-0">
-                  Murni 9 Shighat
+                  {babMeta.shighatBadge}
                 </span>
               </div>
 
@@ -421,7 +482,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md bg-[#FAF8F4] sm:bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] hover:border-[#065F46] px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors"
               >
                 <BookOpen className="w-4 h-4 text-[#065F46]" />
-                <span>Tabel Kitab Hal. 12–13</span>
+                <span>{babId === 'r2-bab-2' ? 'Tabel Tashrif Bab 2' : 'Tabel Kitab Hal. 12–13'}</span>
                 {showRefTable ? (
                   <ChevronUp className="w-3.5 h-3.5 text-[#475569]" />
                 ) : (
@@ -436,12 +497,14 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
                   <div>
                     <h4 className="text-sm font-bold text-slate-900">
-                      Ringkasan Tabel Kitab Hal. 12–13 — Tashrif Istilahi Bab 1
+                      Ringkasan Tabel Tashrif Istilahi — {babMeta.title}
                     </h4>
                     <p className="text-xs text-slate-600">
-                      Pola dasar Tsulatsi Mujarrad wazan{' '}
+                      {babId === 'r2-bab-2'
+                        ? 'Pola Tsulatsi Mazid (tambah 1 huruf) wazan '
+                        : 'Pola dasar Tsulatsi Mujarrad wazan '}
                       <span dir="rtl" lang="ar" className="font-arabic text-base font-bold text-[#065F46] px-1">
-                        فَعَلَ — يَفْعُلُ
+                        {babMeta.wazanAr}
                       </span>
                     </p>
                   </div>
@@ -454,7 +517,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   </button>
                 </div>
                 <div className="sm:hidden text-xs font-medium text-[#065F46] bg-[#FAF8F4] border border-[#D6D3CD] rounded px-2.5 py-1.5 text-center">
-                  ← Geser tabel ke kiri/kanan untuk melihat semua 9 kolom →
+                  ← Geser tabel ke kiri/kanan untuk melihat semua {activeShighatColumns.length} kolom →
                 </div>
                 <div className="overflow-x-auto rounded border border-slate-200 bg-[#FAF8F4]/50">
                   <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
@@ -463,7 +526,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         <th className="sticky right-0 z-10 bg-[#FAF8F4] py-2.5 px-3 font-bold border-l border-[#D6D3CD]">
                           البناء
                         </th>
-                        {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+                        {activeShighatColumns.map((col) => (
                           <th key={col.key} className="py-2.5 px-3 font-bold whitespace-nowrap">
                             {col.labelAr}
                           </th>
@@ -471,7 +534,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-sm font-arabic">
-                      {[REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES].map((row) => (
+                      {activeRefRows.map((row) => (
                         <tr
                           key={row.id}
                           className={row.id === 'wazan' ? 'bg-emerald-50/70 font-bold' : 'bg-white'}
@@ -483,7 +546,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                           >
                             {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
                           </td>
-                          {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+                          {activeShighatColumns.map((col) => (
                             <td
                               key={col.key}
                               className="py-2.5 px-3 text-lg text-slate-900 whitespace-nowrap"
@@ -506,10 +569,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   Evaluasi Penguasaan Wazan
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
-                  Ujian Utama Bab 1
+                  {babMeta.title}
                 </h1>
                 <p className="text-sm text-[#475569]">
-                  Shahih · Mudha&apos;af · Ajwaf Wawi · Naqish Wawi (Tashrif Istilahi Hal. 12–13)
+                  {babMeta.subtitle}
                 </p>
               </div>
               <aside className="bg-white border border-[#D6D3CD] rounded-md px-5 py-4 sm:px-7 sm:py-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 shrink-0">
@@ -521,7 +584,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   lang="ar"
                   className="font-arabic text-3xl sm:text-4xl font-bold text-[#0F172A] leading-[1.9]"
                 >
-                  فَعَلَ — يَفْعُلُ
+                  {babMeta.wazanAr}
                 </div>
               </aside>
             </div>
@@ -532,7 +595,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-[#065F46] shrink-0" />
                   <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
-                    Rekap Nilai Gabungan · {SCOPE_LABELS[scope]} (50% Tulis + 50% Lisan)
+                    Rekap Nilai Gabungan · {activeScopeLabel} (50% Tulis + 50% Lisan)
                   </span>
                 </div>
                 {combinedSummary.finalScore !== null ? (
@@ -708,40 +771,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   <span className="text-xs font-medium text-slate-500">Pilih 1 cakupan</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {(
-                    [
-                      {
-                        id: 'shahih' as Reguler2ExamScope,
-                        title: "Fi'il Shahih",
-                        count: scopeCounts.shahih,
-                        verbs: 'نَصَرَ · قَتَلَ · رَزَقَ · كَتَبَ · دَخَلَ · خَرَجَ · دَرَسَ',
-                      },
-                      {
-                        id: 'mudhaaf' as Reguler2ExamScope,
-                        title: "Fi'il Mudha'af",
-                        count: scopeCounts.mudhaaf,
-                        verbs: 'مَدَّ · رَدَّ · دَقَّ · تَبَّ · جَرَّ · دَلَّ · مَرَّ',
-                      },
-                      {
-                        id: 'ajwaf_wawi' as Reguler2ExamScope,
-                        title: 'Ajwaf Wawi',
-                        count: scopeCounts.ajwaf_wawi,
-                        verbs: 'صَانَ · قَالَ · صَامَ · تَابَ · زَارَ · عَادَ',
-                      },
-                      {
-                        id: 'naqish_wawi' as Reguler2ExamScope,
-                        title: 'Naqish Wawi',
-                        count: scopeCounts.naqish_wawi,
-                        verbs: 'غَزَا · دَعَا · تَلَا · رَجَا · نَجَا',
-                      },
-                    ] as const
-                  ).map((item) => {
-                    const active = scope === item.id;
+                  {babMeta.binaIds.map((binaKey) => {
+                    const active = scope === binaKey;
+                    const title = babMeta.binaLabels[binaKey] ?? binaKey;
+                    const verbs = babMeta.binaVerbsAr[binaKey] ?? '';
                     return (
                       <button
-                        key={item.id}
+                        key={binaKey}
                         type="button"
-                        onClick={() => setScope(item.id)}
+                        onClick={() => setScope(binaKey)}
                         className={`rounded-md bg-white p-4 text-left transition-colors ${
                           active
                             ? 'border-2 border-[#065F46] bg-emerald-50/30'
@@ -749,10 +787,10 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-sm font-bold text-slate-900">{item.title}</span>
+                          <span className="text-sm font-bold text-slate-900">{title}</span>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
-                              {item.count} Soal
+                              {scopeCountPerBina} Soal
                             </span>
                             {active && <CheckCircle2 className="w-4 h-4 text-[#065F46]" />}
                           </div>
@@ -762,7 +800,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                           lang="ar"
                           className="font-arabic text-lg sm:text-xl text-slate-900 text-right leading-[2]"
                         >
-                          {item.verbs}
+                          {verbs}
                         </div>
                       </button>
                     );
@@ -780,15 +818,14 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-slate-900">
-                          Semua Bina&apos; Hal. 12–13
+                          {babMeta.allScopeTitle}
                         </span>
                         <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
-                          {scopeCounts.all} Soal
+                          {scopeCountPerBina} Soal
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 mt-1">
-                        Gabungan komprehensif lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi
-                        &amp; Naqish Wawi — 5 soal per format).
+                        {babMeta.allScopeSubtitle}
                       </p>
                     </div>
                     {scope === 'all' && <CheckCircle2 className="w-5 h-5 text-[#065F46] shrink-0" />}
@@ -812,7 +849,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     ] as const
                   ).map((item) => {
                     const active = formatFilter === item.id;
-                    const savedFmt = tulisScores[`${scope}:${item.id}`];
+                    const savedFmt = tulisScores[makeReguler2ScoreKey(babId, scope, item.id)];
                     return (
                       <button
                         key={item.id}
@@ -880,7 +917,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             {!examOpen && actorRole === 'student' && (
               <div className="flex items-center gap-2 rounded-md border border-[#FDE68A] bg-[#FEF3C7]/70 px-4 py-3 text-xs font-medium text-[#92400E]">
                 <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
-                <span>Akses Ujian Reguler 2 Bab 1 sedang ditutup oleh pengajar.</span>
+                <span>Akses {babMeta.title} Reguler 2 sedang ditutup oleh pengajar.</span>
               </div>
             )}
 
@@ -898,7 +935,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {tulisScores[`${scope}:${formatFilter}`] && (
+                {tulisScores[makeReguler2ScoreKey(babId, scope, formatFilter)] && (
                   <button
                     type="button"
                     onClick={() => void handleViewTulisReview()}
@@ -916,7 +953,11 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white px-5 py-2.5 text-sm font-bold transition-colors"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  <span>{isStarting ? 'Menyiapkan Soal...' : 'Mulai Ujian Tulisan Bab 1'}</span>
+                  <span>
+                    {isStarting
+                      ? 'Menyiapkan Soal...'
+                      : `Mulai Ujian Tulisan ${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}`}
+                  </span>
                 </button>
               </div>
             </div>
@@ -926,6 +967,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         {/* Tab Ujian Lisan (atau saat sesi lisan sedang aktif) */}
         {(lobbyTab === 'lisan' || lisanSessionActive) && (
           <Reguler2LisanView
+            babId={babId}
             canGradeLisan={canGradeLisan}
             embedded
             onSessionChange={setLisanSessionActive}
@@ -975,7 +1017,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-full">
                 <Award className="w-3.5 h-3.5" />
-                Hasil Ujian Utama Reguler 2 · Bab 1 (فَعَلَ - يَفْعُلُ)
+                Hasil {babMeta.title} Reguler 2 · ({babMeta.wazanAr})
               </div>
               <h1 className="font-display text-2xl font-bold text-[#0F172A]">
                 {passed ? 'Lulus Standar KKM!' : 'Perlu Latihan Lagi'}
@@ -1030,7 +1072,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             ))}
             <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-3.5">
               <div className="text-xs font-semibold text-[#475569]">
-                Ujian Lisan ({SCOPE_LABELS[scope]})
+                Ujian Lisan ({activeScopeLabel})
               </div>
               <div className="mt-1.5 font-display text-lg font-bold text-[#0F172A] tabular-nums">
                 {combinedSummary.lisanAvg !== null
@@ -1048,7 +1090,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               }`}
             >
               <div className="text-xs font-bold">
-                Nilai Akhir Ujian Utama ({SCOPE_LABELS[scope]})
+                Nilai Akhir Ujian Utama ({activeScopeLabel})
               </div>
               <div className="mt-1.5 font-display text-lg font-extrabold tabular-nums">
                 {combinedSummary.finalScore ?? '—'}{' '}
@@ -1082,7 +1124,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               className="min-h-[42px] inline-flex items-center gap-2 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-[#0F172A] px-4 py-2 text-xs font-bold transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Kembali ke Pilihan Paket Bab 1
+              Kembali ke Pilihan Paket {babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}
             </button>
           </div>
         </div>

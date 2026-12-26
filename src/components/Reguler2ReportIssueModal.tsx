@@ -63,6 +63,11 @@ const SCOPE_SHORT_LABEL: Record<string, string> = {
   mudhaaf: "Fi'il Mudha'af",
   ajwaf_wawi: 'Ajwaf Wawi',
   naqish_wawi: 'Naqish Wawi',
+  mitsal: "Fi'il Mitsal",
+  ajwaf: "Fi'il Ajwaf",
+  naqish: "Fi'il Naqish",
+  lafif_mafruq: 'Lafif Mafruq',
+  lafif_maqrun: 'Lafif Maqrun',
   all: "Semua Bina'",
 };
 

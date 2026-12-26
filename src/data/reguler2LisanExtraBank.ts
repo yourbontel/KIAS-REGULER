@@ -1,11 +1,11 @@
+import type { Reguler2Bab1BinaId } from './reguler2ExamMeta';
 import type {
   FlashcardItem,
   KoreksiTashrifItem,
-  Reguler2BinaId,
   SambungSuaraItem,
 } from './reguler2LisanData';
 
-export const EXTRA_FLASHCARDS_BY_BINA: Record<Reguler2BinaId, FlashcardItem[]> = {
+export const EXTRA_FLASHCARDS_BY_BINA: Record<Reguler2Bab1BinaId, FlashcardItem[]> = {
   shahih: [
     {
       id: 'fc-sh-9',

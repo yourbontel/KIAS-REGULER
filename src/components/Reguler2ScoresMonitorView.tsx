@@ -18,7 +18,10 @@ import {
 } from 'lucide-react';
 import { PASSING_SCORE, Student, StudentGender } from '../data/students';
 import {
+  REGULER2_BAB_META,
   REGULER2_EXAM_FORMAT_META,
+  makeReguler2ScoreKey,
+  type Reguler2BabId,
   type Reguler2ExamFormat,
   type Reguler2ExamScope,
 } from '../data/reguler2ExamMeta';
@@ -38,27 +41,21 @@ type MonitorScopeTab = 'overview' | Reguler2ExamScope;
 type MonitorSubView = 'matrix' | 'history';
 type StatusFilter = 'all' | 'started' | 'not_started' | 'passed' | 'not_passed';
 
-const ALL_SCOPES: Reguler2ExamScope[] = [
-  'shahih',
-  'mudhaaf',
-  'ajwaf_wawi',
-  'naqish_wawi',
-  'all',
+const BAB_TABS: { id: Reguler2BabId; label: string }[] = [
+  { id: 'r2-bab-1', label: 'Bab 1 · فَعَلَ — يَفْعُلُ' },
+  { id: 'r2-bab-2', label: 'Bab 2 · فَعَّلَ — يُفَعِّلُ' },
 ];
 
-const SCOPE_LABELS: Record<Reguler2ExamScope, string> = {
+const FALLBACK_SCOPE_LABELS: Record<string, string> = {
   shahih: "Fi'il Shahih",
   mudhaaf: "Fi'il Mudha'af",
   ajwaf_wawi: 'Ajwaf Wawi',
   naqish_wawi: 'Naqish Wawi',
-  all: "Semua Bina'",
-};
-
-const SCOPE_SHORT_LABELS: Record<Reguler2ExamScope, string> = {
-  shahih: 'Shahih',
-  mudhaaf: "Mudha'af",
-  ajwaf_wawi: 'Ajwaf Wawi',
-  naqish_wawi: 'Naqish Wawi',
+  mitsal: "Fi'il Mitsal",
+  ajwaf: "Fi'il Ajwaf",
+  naqish: "Fi'il Naqish",
+  lafif_mafruq: 'Lafif Mafruq',
+  lafif_maqrun: 'Lafif Maqrun',
   all: "Semua Bina'",
 };
 
@@ -118,8 +115,23 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  const [babTab, setBabTab] = useState<Reguler2BabId>('r2-bab-1');
   const [subView, setSubView] = useState<MonitorSubView>('matrix');
   const [scopeTab, setScopeTab] = useState<MonitorScopeTab>('overview');
+
+  const activeBabMeta = REGULER2_BAB_META[babTab];
+  const activeScopes = useMemo<Reguler2ExamScope[]>(
+    () => [...activeBabMeta.binaIds, 'all'],
+    [activeBabMeta]
+  );
+  const getScopeLabel = useCallback(
+    (sc: Reguler2ExamScope) => activeBabMeta.binaLabels[sc] ?? FALLBACK_SCOPE_LABELS[sc] ?? sc,
+    [activeBabMeta]
+  );
+  const getScopeShortLabel = useCallback(
+    (sc: Reguler2ExamScope) => activeBabMeta.binaShortLabels[sc] ?? FALLBACK_SCOPE_LABELS[sc] ?? sc,
+    [activeBabMeta]
+  );
   const [genderFilter, setGenderFilter] = useState<'Semua' | StudentGender>(
     controlledGender ?? 'Semua'
   );
@@ -204,13 +216,13 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       const allLisanValues: number[] = [];
       let pendingRecordings = 0;
 
-      for (const sc of ALL_SCOPES) {
+      for (const sc of activeScopes) {
         for (const fmt of TULIS_FORMATS) {
-          const entry = data.tulisScores[`${sc}:${fmt.id}`];
+          const entry = data.tulisScores[makeReguler2ScoreKey(babTab, sc, fmt.id)];
           if (entry) allTulisValues.push(entry.score);
         }
         for (const mode of LISAN_MODES) {
-          const key = `${sc}:${mode.id}`;
+          const key = makeReguler2ScoreKey(babTab, sc, mode.id);
           const entry = data.lisanScores[key];
           if (entry) {
             allLisanValues.push(entry.score);
@@ -233,8 +245,8 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
             )
           : null;
 
-      const completedFinalScores = ALL_SCOPES.map((sc) =>
-        computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores).finalScore
+      const completedFinalScores = activeScopes.map((sc) =>
+        computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores, babTab).finalScore
       ).filter((v): v is number => v !== null);
 
       const overallFinalAvg =
@@ -247,9 +259,9 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
 
       return {
         tulisCount: allTulisValues.length,
-        tulisMax: ALL_SCOPES.length * TULIS_FORMATS.length,
+        tulisMax: activeScopes.length * TULIS_FORMATS.length,
         lisanCount: allLisanValues.length,
-        lisanMax: ALL_SCOPES.length * LISAN_MODES.length,
+        lisanMax: activeScopes.length * LISAN_MODES.length,
         tulisAvg,
         lisanAvg,
         overallFinalAvg,
@@ -257,10 +269,10 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
         hasAnyActivity:
           allTulisValues.length > 0 ||
           allLisanValues.length > 0 ||
-          data.lisanRecordingKeys.length > 0,
+          pendingRecordings > 0,
       };
     },
-    [getStudentScores]
+    [getStudentScores, activeScopes, babTab]
   );
 
   // KPI metrics for current gender filter & scope tab
@@ -290,16 +302,16 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
         const summary = computeReguler2Bab1Summary(
           scopeTab,
           data.tulisScores,
-          data.lisanScores
+          data.lisanScores,
+          babTab
         );
         const scopeRecCount = LISAN_MODES.filter((m) =>
-          data.lisanRecordingKeys.includes(`${scopeTab}:${m.id}`)
+          data.lisanRecordingKeys.includes(makeReguler2ScoreKey(babTab, scopeTab, m.id))
         ).length;
-        const scopePending = LISAN_MODES.filter(
-          (m) =>
-            data.lisanRecordingKeys.includes(`${scopeTab}:${m.id}`) &&
-            !data.lisanScores[`${scopeTab}:${m.id}`]
-        ).length;
+        const scopePending = LISAN_MODES.filter((m) => {
+          const k = makeReguler2ScoreKey(babTab, scopeTab, m.id);
+          return data.lisanRecordingKeys.includes(k) && !data.lisanScores[k];
+        }).length;
 
         if (summary.tulisCompleted > 0 || summary.lisanCompleted > 0 || scopeRecCount > 0) {
           startedStudents += 1;
@@ -358,10 +370,11 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       const summary = computeReguler2Bab1Summary(
         scopeTab,
         data.tulisScores,
-        data.lisanScores
+        data.lisanScores,
+        babTab
       );
       const hasRec = LISAN_MODES.some((m) =>
-        data.lisanRecordingKeys.includes(`${scopeTab}:${m.id}`)
+        data.lisanRecordingKeys.includes(makeReguler2ScoreKey(babTab, scopeTab, m.id))
       );
       const hasActivity =
         summary.tulisCompleted > 0 || summary.lisanCompleted > 0 || hasRec;
@@ -420,7 +433,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       data: null,
     });
     try {
-      const data = await fetchReguler2TulisReviewFromServer(scope, format, studentId);
+      const data = await fetchReguler2TulisReviewFromServer(scope, format, studentId, babTab);
       setReviewModal((prev) =>
         prev ? { ...prev, loading: false, data } : null
       );
@@ -445,8 +458,8 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
   }) => {
     const label =
       params.scope && params.format
-        ? `${SCOPE_LABELS[params.scope]} · ${REGULER2_EXAM_FORMAT_META[params.format].label}`
-        : 'SEMUA nilai Ujian Tulisan';
+        ? `${getScopeLabel(params.scope)} · ${REGULER2_EXAM_FORMAT_META[params.format].label}`
+        : `SEMUA nilai Ujian Tulisan (${activeBabMeta.title})`;
     const confirmed = window.confirm(
       `Reset ${label} untuk ${params.studentName}?\n\nSantri akan dapat mengerjakan ulang format yang di-reset.`
     );
@@ -457,6 +470,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
     setNotice(null);
     try {
       await resetAdminReguler2TulisAttempt({
+        babId: babTab,
         studentId: params.studentId,
         scope: params.scope,
         format: params.format,
@@ -493,10 +507,10 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
         'Nama Santri',
         'Kelompok',
         'Kota',
-        ...ALL_SCOPES.flatMap((sc) => [
-          `${SCOPE_SHORT_LABELS[sc]} - Tulis`,
-          `${SCOPE_SHORT_LABELS[sc]} - Lisan`,
-          `${SCOPE_SHORT_LABELS[sc]} - Akhir`,
+        ...activeScopes.flatMap((sc) => [
+          `${getScopeShortLabel(sc)} - Tulis`,
+          `${getScopeShortLabel(sc)} - Lisan`,
+          `${getScopeShortLabel(sc)} - Akhir`,
         ]),
         'Paket Tulis Selesai',
         'Mode Lisan Dinilai',
@@ -506,8 +520,8 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       const rows = visibleStudents.map((st, idx) => {
         const data = getStudentScores(st.id);
         const overall = computeOverallStudentStats(st.id);
-        const perScopeCells = ALL_SCOPES.flatMap((sc) => {
-          const sum = computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores);
+        const perScopeCells = activeScopes.flatMap((sc) => {
+          const sum = computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores, babTab);
           return [sum.tulisAvg ?? '', sum.lisanAvg ?? '', sum.finalScore ?? ''];
         });
         return [
@@ -522,7 +536,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
           overall.lisanAvg ?? '',
         ];
       });
-      downloadCsv(`rekap-nilai-reguler2-ringkasan-${stamp}.csv`, headers, rows);
+      downloadCsv(`rekap-nilai-reguler2-${babTab}-ringkasan-${stamp}.csv`, headers, rows);
       return;
     }
 
@@ -545,20 +559,20 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
     ];
     const rows = visibleStudents.map((st, idx) => {
       const data = getStudentScores(st.id);
-      const sum = computeReguler2Bab1Summary(scopeTab, data.tulisScores, data.lisanScores);
+      const sum = computeReguler2Bab1Summary(scopeTab, data.tulisScores, data.lisanScores, babTab);
       return [
         idx + 1,
         st.name,
         st.gender,
         st.kota,
-        data.tulisScores[`${scopeTab}:mcq`]?.score ?? '',
-        data.tulisScores[`${scopeTab}:assemble`]?.score ?? '',
-        data.tulisScores[`${scopeTab}:matching`]?.score ?? '',
-        data.tulisScores[`${scopeTab}:tap_word`]?.score ?? '',
+        data.tulisScores[makeReguler2ScoreKey(babTab, scopeTab, 'mcq')]?.score ?? '',
+        data.tulisScores[makeReguler2ScoreKey(babTab, scopeTab, 'assemble')]?.score ?? '',
+        data.tulisScores[makeReguler2ScoreKey(babTab, scopeTab, 'matching')]?.score ?? '',
+        data.tulisScores[makeReguler2ScoreKey(babTab, scopeTab, 'tap_word')]?.score ?? '',
         sum.tulisAvg ?? '',
-        data.lisanScores[`${scopeTab}:flashcard`]?.score ?? '',
-        data.lisanScores[`${scopeTab}:sambung`]?.score ?? '',
-        data.lisanScores[`${scopeTab}:gundul`]?.score ?? '',
+        data.lisanScores[makeReguler2ScoreKey(babTab, scopeTab, 'flashcard')]?.score ?? '',
+        data.lisanScores[makeReguler2ScoreKey(babTab, scopeTab, 'sambung')]?.score ?? '',
+        data.lisanScores[makeReguler2ScoreKey(babTab, scopeTab, 'gundul')]?.score ?? '',
         sum.lisanAvg ?? '',
         sum.finalScore ?? '',
         sum.finalScore === null
@@ -568,7 +582,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
           : 'Belum Lulus',
       ];
     });
-    downloadCsv(`rekap-nilai-reguler2-${scopeTab}-${stamp}.csv`, headers, rows);
+    downloadCsv(`rekap-nilai-reguler2-${babTab}-${scopeTab}-${stamp}.csv`, headers, rows);
   };
 
   const detailStudent = detailStudentId ? studentsById.get(detailStudentId) || null : null;
@@ -753,17 +767,40 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
             </div>
           </div>
 
+          {/* Bab Switcher Pills */}
+          <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[#D6D3CD]/70">
+            {BAB_TABS.map((bt) => {
+              const active = babTab === bt.id;
+              return (
+                <button
+                  key={bt.id}
+                  type="button"
+                  onClick={() => {
+                    setBabTab(bt.id);
+                    setScopeTab('overview');
+                  }}
+                  className={`min-h-[34px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
+                    active
+                      ? 'bg-[#065F46] text-white border-[#065F46]'
+                      : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {bt.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Scope Bina' Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 { id: 'overview' as MonitorScopeTab, label: "Ringkasan Semua Bina'" },
-                { id: 'shahih' as MonitorScopeTab, label: "Fi'il Shahih" },
-                { id: 'mudhaaf' as MonitorScopeTab, label: "Fi'il Mudha'af" },
-                { id: 'ajwaf_wawi' as MonitorScopeTab, label: 'Ajwaf Wawi' },
-                { id: 'naqish_wawi' as MonitorScopeTab, label: 'Naqish Wawi' },
-                { id: 'all' as MonitorScopeTab, label: "Semua Bina' Hal. 12–13" },
-              ] as const
+                ...activeScopes.map((sc) => ({
+                  id: sc as MonitorScopeTab,
+                  label: getScopeLabel(sc),
+                })),
+              ]
             ).map((tab) => {
               const active = scopeTab === tab.id;
               return (
@@ -862,9 +899,9 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     <th className="py-3 px-3.5 min-w-[190px] sticky left-0 z-10 bg-[#FAF8F4] border-r border-[#E5E2DC]">
                       Nama Santri
                     </th>
-                    {ALL_SCOPES.map((sc) => (
+                    {activeScopes.map((sc) => (
                       <th key={sc} className="py-3 px-2.5 text-center whitespace-nowrap">
-                        <div>{SCOPE_SHORT_LABELS[sc]}</div>
+                        <div>{getScopeShortLabel(sc)}</div>
                         <div className="text-[10px] font-normal text-[#64748B]">Tulis · Lisan</div>
                       </th>
                     ))}
@@ -900,23 +937,23 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                             )}
                           </div>
                         </td>
-                        {ALL_SCOPES.map((sc) => {
+                        {activeScopes.map((sc) => {
                           const sum = computeReguler2Bab1Summary(
                             sc,
                             data.tulisScores,
-                            data.lisanScores
+                            data.lisanScores,
+                            babTab
                           );
-                          const hasPendingRec = LISAN_MODES.some(
-                            (m) =>
-                              data.lisanRecordingKeys.includes(`${sc}:${m.id}`) &&
-                              !data.lisanScores[`${sc}:${m.id}`]
-                          );
+                          const hasPendingRec = LISAN_MODES.some((m) => {
+                            const k = makeReguler2ScoreKey(babTab, sc, m.id);
+                            return data.lisanRecordingKeys.includes(k) && !data.lisanScores[k];
+                          });
                           return (
                             <td key={sc} className="py-2.5 px-2 text-center whitespace-nowrap tabular-nums">
                               <button
                                 type="button"
                                 onClick={() => setScopeTab(sc)}
-                                title={`Lihat rincian ${SCOPE_LABELS[sc]} untuk semua santri`}
+                                title={`Lihat rincian ${getScopeLabel(sc)} untuk semua santri`}
                                 className="inline-flex items-center gap-1 hover:opacity-80 transition-opacity"
                               >
                                 {sum.tulisAvg !== null ? (
@@ -1042,7 +1079,8 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     const sum = computeReguler2Bab1Summary(
                       scopeTab,
                       data.tulisScores,
-                      data.lisanScores
+                      data.lisanScores,
+                      babTab
                     );
                     return (
                       <tr key={st.id} className="group hover:bg-[#FAF8F4]/80">
@@ -1057,7 +1095,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           </div>
                         </td>
                         {TULIS_FORMATS.map((fmt) => {
-                          const entry = data.tulisScores[`${scopeTab}:${fmt.id}`];
+                          const entry = data.tulisScores[makeReguler2ScoreKey(babTab, scopeTab, fmt.id)];
                           return (
                             <td key={fmt.id} className="py-2.5 px-2 text-center tabular-nums">
                               {entry ? (
@@ -1103,7 +1141,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           )}
                         </td>
                         {LISAN_MODES.map((mode) => {
-                          const key = `${scopeTab}:${mode.id}`;
+                          const key = makeReguler2ScoreKey(babTab, scopeTab, mode.id);
                           const entry = data.lisanScores[key];
                           const hasRecording = data.lisanRecordingKeys.includes(key);
                           return (
@@ -1226,7 +1264,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           )}
                         </td>
                         <td className="py-2.5 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
-                          {SCOPE_LABELS[sess.scope] || sess.scope}
+                          {FALLBACK_SCOPE_LABELS[sess.scope] || sess.scope}
                         </td>
                         <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap">
                           {REGULER2_EXAM_FORMAT_META[sess.format]?.label || sess.format}
@@ -1334,9 +1372,9 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4">
-              {ALL_SCOPES.map((sc) => {
+              {activeScopes.map((sc) => {
                 const data = getStudentScores(detailStudent.id);
-                const sum = computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores);
+                const sum = computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores, babTab);
                 return (
                   <div
                     key={sc}
@@ -1344,7 +1382,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   >
                     <div className="px-4 py-2.5 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
-                        {SCOPE_LABELS[sc]}
+                        {getScopeLabel(sc)}
                       </span>
                       <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                         <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#475569] font-semibold">
@@ -1375,7 +1413,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                         </div>
                         <div className="space-y-1.5">
                           {TULIS_FORMATS.map((fmt) => {
-                            const entry = data.tulisScores[`${sc}:${fmt.id}`];
+                            const entry = data.tulisScores[makeReguler2ScoreKey(babTab, sc, fmt.id)];
                             const busy =
                               resetBusyKey === `${detailStudent.id}:${sc}:${fmt.id}`;
                             return (
@@ -1448,7 +1486,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                         </div>
                         <div className="space-y-1.5">
                           {LISAN_MODES.map((mode) => {
-                            const key = `${sc}:${mode.id}`;
+                            const key = makeReguler2ScoreKey(babTab, sc, mode.id);
                             const entry = data.lisanScores[key];
                             const hasRec = data.lisanRecordingKeys.includes(key);
                             return (
@@ -1530,7 +1568,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   Rincian Jawaban · {reviewModal.studentName}
                 </h2>
                 <p className="text-xs text-[#475569]">
-                  {SCOPE_LABELS[reviewModal.scope]} ·{' '}
+                  {getScopeLabel(reviewModal.scope)} ·{' '}
                   {REGULER2_EXAM_FORMAT_META[reviewModal.format].label}
                 </p>
               </div>

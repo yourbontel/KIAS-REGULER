@@ -10,7 +10,7 @@ interface BaseReguler2Question {
   format: Reguler2ExamFormat;
   bina: Reguler2BinaId | 'campuran';
   binaBadge: string;
-  halaman: 'Hal. 12' | 'Hal. 13' | 'Hal. 12–13';
+  halaman: string;
   shighatTag: string;
   prompt: string;
   explanation: string;

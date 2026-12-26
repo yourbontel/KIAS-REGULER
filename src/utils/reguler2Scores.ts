@@ -1,10 +1,12 @@
 import { PASSING_SCORE } from '../data/students';
-import type {
-  ClientReguler2AnswerPayload,
-  ClientReguler2ExamQuestion,
-  GradedReguler2Record,
-  Reguler2ExamFormat,
-  Reguler2ExamScope,
+import {
+  makeReguler2ScoreKey,
+  type ClientReguler2AnswerPayload,
+  type ClientReguler2ExamQuestion,
+  type GradedReguler2Record,
+  type Reguler2BabId,
+  type Reguler2ExamFormat,
+  type Reguler2ExamScope,
 } from '../data/reguler2ExamMeta';
 
 export type LisanMode = 'flashcard' | 'sambung' | 'gundul';
@@ -121,13 +123,14 @@ export async function fetchReguler2ScoresFromServer(
 
 export async function startReguler2TulisSession(
   scope: Reguler2ExamScope,
-  format: Reguler2ExamFormat
+  format: Reguler2ExamFormat,
+  babId: Reguler2BabId = 'r2-bab-1'
 ): Promise<StartReguler2TulisResponse> {
   const res = await fetch('/api/reguler2-exam', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'start-tulis', scope, format }),
+    body: JSON.stringify({ action: 'start-tulis', babId, scope, format }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -197,6 +200,7 @@ export async function fetchAdminReguler2AllScores(): Promise<AdminReguler2Overvi
 
 export async function resetAdminReguler2TulisAttempt(params: {
   studentId: string;
+  babId?: Reguler2BabId;
   scope?: Reguler2ExamScope;
   format?: Reguler2ExamFormat;
 }): Promise<void> {
@@ -215,9 +219,10 @@ export async function resetAdminReguler2TulisAttempt(params: {
 export async function fetchReguler2TulisReviewFromServer(
   scope: Reguler2ExamScope,
   format: Reguler2ExamFormat,
-  studentId?: string
+  studentId?: string,
+  babId: Reguler2BabId = 'r2-bab-1'
 ): Promise<SubmitReguler2TulisResponse> {
-  const qs = new URLSearchParams({ action: 'tulis-review', scope, format });
+  const qs = new URLSearchParams({ action: 'tulis-review', babId, scope, format });
   if (studentId) qs.set('studentId', studentId);
   const res = await fetch(`/api/reguler2-exam?${qs.toString()}`, {
     method: 'GET',
@@ -232,6 +237,7 @@ export async function fetchReguler2TulisReviewFromServer(
 }
 
 export async function saveReguler2LisanScoreToServer(params: {
+  babId?: Reguler2BabId;
   bina: Reguler2ExamScope;
   mode: LisanMode;
   score: number;
@@ -264,6 +270,7 @@ export function getLisanRecordingAudioUrl(
 }
 
 export async function saveReguler2LisanRecordingToServer(params: {
+  babId?: Reguler2BabId;
   bina: Reguler2ExamScope;
   mode: LisanMode;
   audioBase64: string;
@@ -288,6 +295,7 @@ export async function saveReguler2LisanRecordingToServer(params: {
 }
 
 export async function deleteReguler2LisanRecordingFromServer(params: {
+  babId?: Reguler2BabId;
   bina: Reguler2ExamScope;
   mode: LisanMode;
   studentId?: string;
@@ -317,6 +325,7 @@ export async function fetchAdminLisanRecordings(): Promise<AdminLisanRecordingIt
 }
 
 export async function deleteReguler2LisanScoreFromServer(params: {
+  babId?: Reguler2BabId;
   bina: Reguler2ExamScope;
   mode: LisanMode;
   studentId?: string;
@@ -453,14 +462,15 @@ const ALL_LISAN_MODES: LisanMode[] = ['flashcard', 'sambung', 'gundul'];
 export function computeReguler2Bab1Summary(
   bina: Reguler2ExamScope,
   tulisScores: TulisScoreMap,
-  lisanScores: LisanScoreMap
+  lisanScores: LisanScoreMap,
+  babId: Reguler2BabId = 'r2-bab-1'
 ): Reguler2Bab1ScoreSummary {
-  const tulisEntries = ALL_TULIS_FORMATS.map((f) => tulisScores[`${bina}:${f}`]).filter(
-    Boolean
-  ) as TulisScoreEntry[];
-  const lisanEntries = ALL_LISAN_MODES.map((m) => lisanScores[`${bina}:${m}`]).filter(
-    Boolean
-  ) as LisanScoreEntry[];
+  const tulisEntries = ALL_TULIS_FORMATS.map(
+    (f) => tulisScores[makeReguler2ScoreKey(babId, bina, f)]
+  ).filter(Boolean) as TulisScoreEntry[];
+  const lisanEntries = ALL_LISAN_MODES.map(
+    (m) => lisanScores[makeReguler2ScoreKey(babId, bina, m)]
+  ).filter(Boolean) as LisanScoreEntry[];
 
   const tulisAvg =
     tulisEntries.length > 0

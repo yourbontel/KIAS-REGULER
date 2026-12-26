@@ -44,6 +44,21 @@ import {
   type SambungSuaraItem,
 } from '../data/reguler2LisanData';
 import {
+  ALL_REGULER2_BAB2_KOREKSI_TASHRIF,
+  ALL_REGULER2_BAB2_SAMBUNG_SUARA,
+  REGULER2_BAB2_ENTRIES,
+  REGULER2_BAB2_WAZAN,
+  getReguler2Bab2LisanBankSizes,
+  sampleBab2FlashcardsForFilter,
+  sampleBab2KoreksiForFilter,
+  sampleBab2SambungForFilter,
+} from '../data/reguler2Bab2LisanData';
+import {
+  REGULER2_BAB_META,
+  makeReguler2ScoreKey,
+  type Reguler2BabId,
+} from '../data/reguler2ExamMeta';
+import {
   clearLegacyLocalReguler2Scores,
   deleteReguler2LisanRecordingFromServer,
   deleteReguler2LisanScoreFromServer,
@@ -131,12 +146,43 @@ const BINA_SCOPE_META: Record<
     verbs: 'غَزَا · دَعَا · تَلَا · رَجَا · بَدَا · عَلَا · نَجَا',
     subtitle: 'Naqish Wawi',
   },
+  mitsal: {
+    title: "Fi'il Mitsal",
+    verbs: 'وَحَّدَ · وَكَّلَ · يَسَّرَ · وَرَّثَ',
+    subtitle: 'Mitsal',
+  },
+  ajwaf: {
+    title: "Fi'il Ajwaf",
+    verbs: 'حَوَّلَ · زَوَّرَ · جَوَّزَ · طَوَّلَ',
+    subtitle: 'Ajwaf',
+  },
+  naqish: {
+    title: "Fi'il Naqish",
+    verbs: 'رَبَّى · صَلَّى · نَقَّى · سَمَّى',
+    subtitle: 'Naqish',
+  },
+  lafif_mafruq: {
+    title: 'Lafif Mafruq',
+    verbs: 'وَصَّى · وَشَّى · وَفَّى · وَلَّى',
+    subtitle: 'Lafif Mafruq',
+  },
+  lafif_maqrun: {
+    title: 'Lafif Maqrun',
+    verbs: 'قَوَّى · لَوَّى · غَوَّى · سَوَّى',
+    subtitle: 'Lafif Maqrun',
+  },
   all: {
-    title: "Semua Bina' Hal. 12–13",
+    title: "Semua Bina'",
     verbs: '',
-    subtitle: "Campuran 4 Bina'",
+    subtitle: "Campuran Semua Bina'",
   },
 };
+
+const SHARED_INDONESIAN_AUDIO_IDS = new Set([
+  'prolog-koreksi',
+  'epilog-selesai',
+  'cue-lengkapi',
+]);
 
 const ALL_BINA_SAMBUNG_IDS = new Set([
   'shahih-nashara',
@@ -174,6 +220,7 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 interface Reguler2LisanViewProps {
+  babId?: Reguler2BabId;
   canGradeLisan?: boolean;
   resultsOnly?: boolean;
   embedded?: boolean;
@@ -181,11 +228,27 @@ interface Reguler2LisanViewProps {
 }
 
 export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
+  babId = 'r2-bab-1',
   canGradeLisan = false,
   resultsOnly = false,
   embedded = false,
   onSessionChange,
 }) => {
+  const babMeta = REGULER2_BAB_META[babId];
+  const activeShighatColumns = useMemo(
+    () =>
+      babMeta.hasIsimAlat
+        ? REGULER2_SHIGHAT_COLUMNS
+        : REGULER2_SHIGHAT_COLUMNS.filter((c) => c.key !== 'isimAlat'),
+    [babMeta.hasIsimAlat]
+  );
+  const activeRefRows = useMemo(
+    () =>
+      babId === 'r2-bab-2'
+        ? [REGULER2_BAB2_WAZAN, ...REGULER2_BAB2_ENTRIES]
+        : [REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES],
+    [babId]
+  );
   const [phase, setPhase] = useState<'lobby' | 'ready' | 'session'>('lobby');
   const [selectedBina, setSelectedBina] = useState<LisanBinaScope>('shahih');
   const [activeMode, setActiveMode] = useState<LisanMode>('sambung');
@@ -269,41 +332,72 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   } | null>(null);
 
   const [fcDeck, setFcDeck] = useState<FlashcardItem[]>(() =>
-    sampleFlashcardsForFilter('shahih', 5)
+    babId === 'r2-bab-2'
+      ? sampleBab2FlashcardsForFilter('shahih', 5)
+      : sampleFlashcardsForFilter('shahih', 5)
   );
   const [filteredSambungItems, setFilteredSambungItems] = useState<SambungSuaraItem[]>(() =>
-    sampleSambungForFilter('shahih', 5)
+    babId === 'r2-bab-2'
+      ? sampleBab2SambungForFilter('shahih', 5)
+      : sampleSambungForFilter('shahih', 5)
   );
   const [filteredKoreksiItems, setFilteredKoreksiItems] = useState<KoreksiTashrifItem[]>(() =>
-    sampleKoreksiForFilter('shahih', 5)
+    babId === 'r2-bab-2'
+      ? sampleBab2KoreksiForFilter('shahih', 5)
+      : sampleKoreksiForFilter('shahih', 5)
   );
 
   const lisanBankSizes = useMemo(
-    () => getReguler2LisanBankSizes(selectedBina),
-    [selectedBina]
+    () =>
+      babId === 'r2-bab-2'
+        ? getReguler2Bab2LisanBankSizes(selectedBina)
+        : getReguler2LisanBankSizes(selectedBina),
+    [babId, selectedBina]
   );
-  const totalLisanBankSize = useMemo(() => getReguler2LisanBankSizes('all').total, []);
+  const totalLisanBankSize = useMemo(
+    () =>
+      babId === 'r2-bab-2'
+        ? getReguler2Bab2LisanBankSizes('all').total
+        : getReguler2LisanBankSizes('all').total,
+    [babId]
+  );
 
   const activeCrItem = useMemo(
     () =>
       filteredSambungItems.find((x) => x.id === crActiveId) ??
       filteredSambungItems[0] ??
-      ALL_REGULER2_BAB1_SAMBUNG_SUARA[0],
-    [filteredSambungItems, crActiveId]
+      (babId === 'r2-bab-2'
+        ? ALL_REGULER2_BAB2_SAMBUNG_SUARA[0]
+        : ALL_REGULER2_BAB1_SAMBUNG_SUARA[0]),
+    [babId, filteredSambungItems, crActiveId]
   );
 
   const activeKtItem = useMemo(
     () =>
       filteredKoreksiItems.find((x) => x.id === ktActiveId) ??
       filteredKoreksiItems[0] ??
-      ALL_REGULER2_BAB1_KOREKSI_TASHRIF[0],
-    [filteredKoreksiItems, ktActiveId]
+      (babId === 'r2-bab-2'
+        ? ALL_REGULER2_BAB2_KOREKSI_TASHRIF[0]
+        : ALL_REGULER2_BAB1_KOREKSI_TASHRIF[0]),
+    [babId, filteredKoreksiItems, ktActiveId]
   );
 
-  const resampleSessionItems = (targetBina: LisanBinaScope) => {
-    const nextFc = sampleFlashcardsForFilter(targetBina, 5);
-    const nextCrList = sampleSambungForFilter(targetBina, 5);
-    const nextKtList = sampleKoreksiForFilter(targetBina, 5);
+  const resampleSessionItems = (
+    targetBina: LisanBinaScope,
+    targetBab: Reguler2BabId = babId
+  ) => {
+    const nextFc =
+      targetBab === 'r2-bab-2'
+        ? sampleBab2FlashcardsForFilter(targetBina, 5)
+        : sampleFlashcardsForFilter(targetBina, 5);
+    const nextCrList =
+      targetBab === 'r2-bab-2'
+        ? sampleBab2SambungForFilter(targetBina, 5)
+        : sampleSambungForFilter(targetBina, 5);
+    const nextKtList =
+      targetBab === 'r2-bab-2'
+        ? sampleBab2KoreksiForFilter(targetBina, 5)
+        : sampleKoreksiForFilter(targetBina, 5);
 
     setFcDeck(nextFc);
     setFilteredSambungItems(nextCrList);
@@ -318,6 +412,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       setKtSecLeft(nextKtList[0].replySeconds);
     }
   };
+
+  useEffect(() => {
+    setSelectedBina('shahih');
+    setFcIndex(0);
+    setFcFinished(false);
+    setCrPhase('idle');
+    setKtPhase('idle');
+    resampleSessionItems('shahih', babId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [babId]);
 
   const handleSelectBina = (nextBina: LisanBinaScope) => {
     stopAllTimers();
@@ -580,6 +684,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     try {
       const audioBase64 = await blobToBase64(params.blob);
       const res = await saveReguler2LisanRecordingToServer({
+        babId,
         bina: params.bina,
         mode: params.mode,
         audioBase64,
@@ -635,12 +740,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       return next;
     });
     if (!wasSavedOnServer) return;
-    const [binaPart, modePart] = key.split(':');
+    const parts = key.split(':');
+    const isBab2Key = parts.length === 3 && parts[0] === 'r2-bab-2';
+    const keyBabId: Reguler2BabId = isBab2Key ? 'r2-bab-2' : 'r2-bab-1';
+    const binaPart = isBab2Key ? parts[1] : parts[0];
+    const modePart = isBab2Key ? parts[2] : parts[1];
     if (
       binaPart &&
       (modePart === 'flashcard' || modePart === 'sambung' || modePart === 'gundul')
     ) {
       void deleteReguler2LisanRecordingFromServer({
+        babId: keyBabId,
         bina: binaPart as LisanBinaScope,
         mode: modePart,
       }).catch(() => {});
@@ -676,14 +786,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       setRecError('Browser ini tidak mendukung rekaman mikrofon.');
       return;
     }
-    const targetKey = `${selectedBina}:${activeMode}`;
+    const targetKey = makeReguler2ScoreKey(babId, selectedBina, activeMode);
+    const babFilePrefix = babId === 'r2-bab-2' ? 'Bab2_' : '';
     const fileBase =
       activeMode === 'flashcard'
-        ? `UjianLisan_${selectedBina}_Flashcard`
+        ? `UjianLisan_${babFilePrefix}${selectedBina}_Flashcard`
         : activeMode === 'sambung'
-          ? `UjianLisan_${selectedBina}_SambungSuara`
-          : `UjianLisan_${selectedBina}_KoreksiTashrif`;
-    const targetLabel = `${MODE_LABEL_MAP[activeMode]} · ${BINA_SCOPE_META[selectedBina].title}`;
+          ? `UjianLisan_${babFilePrefix}${selectedBina}_SambungSuara`
+          : `UjianLisan_${babFilePrefix}${selectedBina}_KoreksiTashrif`;
+    const targetLabel = `${MODE_LABEL_MAP[activeMode]} · ${babMeta.binaLabels[selectedBina] ?? BINA_SCOPE_META[selectedBina].title}`;
 
     try {
       setRecError(null);
@@ -933,7 +1044,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleToggleFlashcard = async () => {
-    if (recordingsRef.current[`${selectedBina}:flashcard`]?.uploadStatus === 'saved') {
+    if (recordingsRef.current[makeReguler2ScoreKey(babId, selectedBina, 'flashcard')]?.uploadStatus === 'saved') {
       return;
     }
     if (fcRunning) {
@@ -1038,6 +1149,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
       fallbackTimerRef.current = window.setTimeout(onComplete, 1800);
     };
+
+    if (babId === 'r2-bab-2' && !SHARED_INDONESIAN_AUDIO_IDS.has(audioId)) {
+      speakFallback();
+      return;
+    }
 
     try {
       const audioVersion =
@@ -1316,7 +1432,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleStartSambung = async (startIdx = 0) => {
-    if (recordingsRef.current[`${selectedBina}:sambung`]?.uploadStatus === 'saved') {
+    if (recordingsRef.current[makeReguler2ScoreKey(babId, selectedBina, 'sambung')]?.uploadStatus === 'saved') {
       return;
     }
     stopAllTimers();
@@ -1492,7 +1608,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleStartKoreksi = async (startIdx = 0) => {
-    if (recordingsRef.current[`${selectedBina}:gundul`]?.uploadStatus === 'saved') {
+    if (recordingsRef.current[makeReguler2ScoreKey(babId, selectedBina, 'gundul')]?.uploadStatus === 'saved') {
       return;
     }
     stopAllTimers();
@@ -1544,7 +1660,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const currentCard = fcDeck[fcIndex] ?? fcDeck[0];
-  const scoreKey = `${selectedBina}:${activeMode}`;
+  const scoreKey = makeReguler2ScoreKey(babId, selectedBina, activeMode);
 
   const openActiveLisanReportModal = () => {
     let questionId = `lisan:${selectedBina}:${activeMode}`;
@@ -1675,28 +1791,28 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   // Sync score input fields when switching bina or mode
   useEffect(() => {
-    const existing = lisanScores[`${selectedBina}:${activeMode}`];
+    const existing = lisanScores[scoreKey];
     setScoreInput(existing ? String(existing.score) : '');
     setNoteInput(existing ? existing.note : '');
     setScoreSavedToast(false);
-  }, [selectedBina, activeMode, lisanScores]);
+  }, [scoreKey, lisanScores]);
 
   const activeItemSummary = useMemo(() => {
     if (activeMode === 'flashcard') {
-      return `Flashcard Kilat · ${BINA_SCOPE_META[selectedBina].title}`;
+      return `Flashcard Kilat · ${babMeta.binaLabels[selectedBina] ?? BINA_SCOPE_META[selectedBina].title}`;
     }
     if (activeMode === 'sambung') {
       return `Sambung Suara · ${activeCrItem.title}`;
     }
     return `Koreksi Tashrif · ${activeKtItem.label}`;
-  }, [activeMode, selectedBina, activeCrItem, activeKtItem]);
+  }, [activeMode, selectedBina, babMeta.binaLabels, activeCrItem, activeKtItem]);
 
   const recordedCountForBina = useMemo(
     () =>
       (['flashcard', 'sambung', 'gundul'] as LisanMode[]).filter(
-        (m) => Boolean(recordings[`${selectedBina}:${m}`])
+        (m) => Boolean(recordings[makeReguler2ScoreKey(babId, selectedBina, m)])
       ).length,
-    [recordings, selectedBina]
+    [babId, recordings, selectedBina]
   );
 
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
@@ -1737,7 +1853,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [expandedLobbyKeyMode, setExpandedLobbyKeyMode] = useState<LisanMode | null>(null);
 
   const renderSubmittedAnswerKey = (modeId: LisanMode) => {
-    const key = `${selectedBina}:${modeId}`;
+    const key = makeReguler2ScoreKey(babId, selectedBina, modeId);
     const rec = recordings[key];
     const isSubmitted = rec?.uploadStatus === 'saved' || Boolean(lisanScores[key]);
     if (!isSubmitted) return null;
@@ -2812,6 +2928,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setScoreSyncError(null);
     try {
       const res = await saveReguler2LisanScoreToServer({
+        babId,
         bina: selectedBina,
         mode: activeMode,
         score: Math.round(parsed),
@@ -2841,6 +2958,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setScoreSyncError(null);
     try {
       await deleteReguler2LisanScoreFromServer({
+        babId,
         bina: selectedBina,
         mode: activeMode,
         studentId: gradingTarget?.studentId,
@@ -2866,7 +2984,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const lisanSummary = useMemo(() => {
     const entries = (['flashcard', 'sambung', 'gundul'] as LisanMode[])
-      .map((m) => lisanScores[`${selectedBina}:${m}`])
+      .map((m) => lisanScores[makeReguler2ScoreKey(babId, selectedBina, m)])
       .filter(Boolean) as LisanScoreEntry[];
     const avg =
       entries.length > 0
@@ -2877,12 +2995,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       avg,
       passed: avg !== null && avg >= PASSING_SCORE,
     };
-  }, [lisanScores, selectedBina]);
+  }, [babId, lisanScores, selectedBina]);
 
   const renderRefTable = () => (
     <div className="space-y-1.5">
       <div className="sm:hidden text-xs font-medium text-emerald-800 bg-emerald-50/80 border border-emerald-200 rounded-md px-2.5 py-1.5 text-center">
-        ← Geser tabel ke kiri/kanan untuk melihat semua 9 kolom →
+        ← Geser tabel ke kiri/kanan untuk melihat semua {activeShighatColumns.length} kolom →
       </div>
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
         <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
@@ -2891,7 +3009,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <th className="sticky right-0 z-10 bg-slate-100 py-2 px-2.5 font-bold border-l border-slate-200">
                 البناء
               </th>
-              {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+              {activeShighatColumns.map((col) => (
                 <th key={col.key} className="py-2 px-2.5 font-bold whitespace-nowrap">
                   {col.labelAr}
                 </th>
@@ -2899,7 +3017,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200/80 text-sm font-arabic">
-            {[REGULER2_BAB1_WAZAN, ...REGULER2_BAB1_ENTRIES].map((row) => (
+            {activeRefRows.map((row) => (
               <tr
                 key={row.id}
                 className={row.id === 'wazan' ? 'bg-emerald-50/80 font-bold' : 'bg-white'}
@@ -2911,7 +3029,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 >
                   {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
                 </td>
-                {REGULER2_SHIGHAT_COLUMNS.map((col) => (
+                {activeShighatColumns.map((col) => (
                   <td
                     key={col.key}
                     className="py-2 px-2.5 text-base sm:text-lg text-slate-900 whitespace-nowrap"
@@ -3042,9 +3160,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {(['shahih', 'mudhaaf', 'ajwaf_wawi', 'naqish_wawi'] as const).map((binaId) => {
+                {babMeta.binaIds.map((binaId) => {
                   const active = selectedBina === binaId;
-                  const meta = BINA_SCOPE_META[binaId];
+                  const title = babMeta.binaLabels[binaId] ?? binaId;
+                  const verbs = babMeta.binaVerbsAr[binaId] ?? '';
                   return (
                     <button
                       key={binaId}
@@ -3058,7 +3177,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-sm font-bold text-[#0F172A] block">{meta.title}</span>
+                          <span className="text-sm font-bold text-[#0F172A] block">{title}</span>
                           <span className="text-xs font-medium text-[#475569] tabular-nums">
                             15 Soal Lisan
                           </span>
@@ -3078,7 +3197,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         lang="ar"
                         className="pt-2 border-t border-[#E2E8F0] font-arabic text-lg sm:text-xl text-[#0F172A] text-right leading-[2]"
                       >
-                        {meta.verbs}
+                        {verbs}
                       </div>
                     </button>
                   );
@@ -3096,15 +3215,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-slate-900">
-                        Semua Bina&apos; Hal. 12–13
+                        {babMeta.allScopeTitle}
                       </span>
                       <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
                         15 Soal
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 mt-1">
-                      Paket ringkas lintas 4 bina&apos; (Shahih, Mudha&apos;af, Ajwaf Wawi &amp;
-                      Naqish Wawi — 5 soal per jenis).
+                      {babMeta.allScopeSubtitle}
                     </p>
                   </div>
                   {selectedBina === 'all' && <Check className="w-5 h-5 text-[#065F46] shrink-0" />}
@@ -3123,8 +3241,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <div className="space-y-2.5">
                 {(['sambung', 'flashcard', 'gundul'] as const).map((modeId) => {
                   const active = activeMode === modeId;
-                  const savedEntry = lisanScores[`${selectedBina}:${modeId}`];
-                  const modeRec = recordings[`${selectedBina}:${modeId}`];
+                  const modeKey = makeReguler2ScoreKey(babId, selectedBina, modeId);
+                  const savedEntry = lisanScores[modeKey];
+                  const modeRec = recordings[modeKey];
                   return (
                     <button
                       key={modeId}
@@ -3225,7 +3344,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
             <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
               {(['sambung', 'flashcard', 'gundul'] as const).map((modeId) => {
-                const key = `${selectedBina}:${modeId}`;
+                const key = makeReguler2ScoreKey(babId, selectedBina, modeId);
                 const entry = lisanScores[key];
                 const rec = recordings[key];
                 const passed = entry ? entry.score >= PASSING_SCORE : false;
