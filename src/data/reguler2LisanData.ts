@@ -964,7 +964,7 @@ export const REGULER2_BAB1_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     spokenSentence: 'الطَّالِبُ دُخُوْلٌ إِلَى الْفَصْلِ صَبَاحًا، وَالْكِتَابُ مَدْرِيْسٌ بِجِدٍّ.',
     spokenLatin: 'Aṭ-ṭālibu dukhūlun ilal-fashli shabāḥan, wal-kitābu madrīsun bijiddin.',
     correctSentence: 'الطَّالِبُ دَاخِلٌ إِلَى الْفَصْلِ صَبَاحًا، وَالْكِتَابُ مَدْرُوْسٌ بِجِدٍّ.',
-    artiId: 'Santri itu masuk ke kelas setiap pagi, dan kitab itu dipelajari dengan sungguh-sungguh.',
+    artiId: 'Santri itu masuk ke kelas pada pagi hari, dan kitab itu dipelajari dengan sungguh-sungguh.',
     errors: [
       {
         shighatLabel: "Isim Fa'il",

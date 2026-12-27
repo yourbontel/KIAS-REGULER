@@ -1770,7 +1770,7 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "spokenSentence": "الْمُسْلِمُ مُصَلِّيٌ فِي مُصَلٍّ نَظِيْفٍ.",
     "spokenLatin": "Al-muslimu mushalliyun fī mushallin nazhīfin.",
     "correctSentence": "الْمُسْلِمُ مُصَلٍّ فِي مُصَلًّى نَظِيْفٍ.",
-    "artiId": "Seorang muslim sedang shalat di tempat shalat (mushalla) yang bersih.",
+    "artiId": "Seorang muslim sedang shalat di tempat shalat yang bersih.",
     "errors": [
       {
         "shighatLabel": "Isim Fa'il",

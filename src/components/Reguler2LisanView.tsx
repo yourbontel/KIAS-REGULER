@@ -1971,12 +1971,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           }[]
         : [];
 
+    const koreksiBank =
+      babId === 'r2-bab-2'
+        ? ALL_REGULER2_BAB2_KOREKSI_TASHRIF
+        : ALL_REGULER2_BAB1_KOREKSI_TASHRIF;
+
     const parsedKoreksi =
       modeId === 'gundul' && promptLines.length > 0
         ? promptLines
             .map((line) => {
               const m = line.match(
-                /^(\d+)\.\s*(.+?)\s*\|\s*Audio:\s*(.+?)\s*\|\s*Benar:\s*(.+?)\s*\|\s*Koreksi:\s*(.+)$/
+                /^(\d+)\.\s*(.+?)\s*\|\s*Audio:\s*(.+?)\s*\|\s*Benar:\s*(.+?)\s*\|\s*Koreksi:\s*(.+?)(?:\s*\|\s*Arti:\s*(.+))?$/
               );
               if (!m) return null;
               const errs = m[5]
@@ -1997,11 +2002,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 wrongWord: string;
                 correctWord: string;
               }[];
+              const labelText = m[2].trim();
+              const spokenText = m[3].trim();
+              const matchedBank = koreksiBank.find(
+                (it) => it.label === labelText || it.spokenSentence === spokenText
+              );
               return {
                 num: m[1],
-                label: m[2].trim(),
-                spokenSentence: m[3].trim(),
+                label: labelText,
+                spokenSentence: spokenText,
                 correctSentence: m[4].trim(),
+                artiId: m[6]?.trim() || matchedBank?.artiId || '',
                 errors: errs,
               };
             })
@@ -2010,6 +2021,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             label: string;
             spokenSentence: string;
             correctSentence: string;
+            artiId: string;
             errors: { shighatLabel: string; wrongWord: string; correctWord: string }[];
           }[]
         : [];
@@ -2042,6 +2054,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             label: item.label,
             spokenSentence: item.spokenSentence,
             correctSentence: item.correctSentence,
+            artiId: item.artiId,
             errors: item.errors,
           }));
 
@@ -2273,6 +2286,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         </div>
                       </div>
                     </div>
+
+                    {row.artiId && (
+                      <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3.5 py-2.5 space-y-1">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
+                          Arti Kalimat
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
+                          {row.artiId}
+                        </p>
+                      </div>
+                    )}
 
                     {row.errors.length > 0 && (
                       <div className="pt-2 border-t border-[#E7E4DE] flex flex-wrap gap-2">
@@ -3017,7 +3041,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           const errs = item.errors
             .map((err) => `${err.shighatLabel}: Salah "${err.wrongWord}" → Benar "${err.correctWord}"`)
             .join('; ');
-          return `${i + 1}. ${item.label} | Audio: ${item.spokenSentence} | Benar: ${item.correctSentence} | Koreksi: ${errs}`;
+          return `${i + 1}. ${item.label} | Audio: ${item.spokenSentence} | Benar: ${item.correctSentence} | Koreksi: ${errs} | Arti: ${item.artiId}`;
         })
         .join('\n');
       body = [
@@ -4258,6 +4282,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <p className="text-xs text-[#475569] max-w-md mx-auto">
                   Siapkan kertas/catatan untuk menandai kata yang salah. Audio soal diulang <strong>3×</strong>; setelah bunyi <strong>BEEP</strong>, ucapkan pembetulannya dengan lantang.
                 </p>
+                {activeKtItem.artiId && (
+                  <div className="mt-3 rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-4 py-3 text-left max-w-xl mx-auto space-y-1">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
+                      Arti Kalimat
+                    </div>
+                    <p className="text-sm sm:text-base text-[#0F172A] leading-relaxed">
+                      {activeKtItem.artiId}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap justify-center gap-2.5">

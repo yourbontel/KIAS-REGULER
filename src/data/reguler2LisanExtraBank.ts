@@ -753,7 +753,7 @@ export const EXTRA_KOREKSI_TASHRIF_ITEMS: KoreksiTashrifItem[] = [
     spokenSentence: 'العِلْمُ النَّافِعُ يَدِيْمُ أَثَرُهُ، فَهُوَ دَاوِمٌ عَلَى طَلَبِ العِلْمِ.',
     spokenLatin: 'Al-‘ilmun-nāfi‘u yadīmu atsaruhu, fa huwa dāwimun ‘alā ṭalabil-‘ilm.',
     correctSentence: 'العِلْمُ النَّافِعُ يَدُوْمُ أَثَرُهُ، فَهُوَ دَائِمٌ عَلَى طَلَبِ العِلْمِ.',
-    artiId: 'Ilmu yang bermanfaat kekal pengaruhnya, dan ia terus-menerus menuntut ilmu.',
+    artiId: 'Ilmu yang bermanfaat kekal pengaruhnya, dan seorang penuntut ilmu senantiasa tekun menuntut ilmu.',
     errors: [
       {
         shighatLabel: "Fi'il Mudhari'",
