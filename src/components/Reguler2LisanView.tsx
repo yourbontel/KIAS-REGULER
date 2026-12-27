@@ -413,6 +413,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     stopAllTimers();
     stopRecording();
     setPhase('lobby');
+    setShowRefTable(false);
     setShowSubmittedKey(false);
     setExpandedLobbyKeyMode(null);
     setGradingTarget(null);
@@ -421,6 +422,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setFcFinished(false);
     setCrPhase('idle');
     setKtPhase('idle');
+    onSessionChange?.(false);
     resampleSessionItems('shahih', babId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [babId]);
@@ -429,6 +431,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     stopAllTimers();
     stopRecording();
     setRecError(null);
+    setShowRefTable(false);
     setSelectedBina(nextBina);
     setFcIndex(0);
     setFcSecLeft(fcSpeedSec);
@@ -1737,6 +1740,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     stopAllTimers();
     stopRecording();
     setRecError(null);
+    setShowRefTable(false);
     setShowExitConfirmModal(false);
     if (isActiveModeSubmitted) {
       setSessionSubmitted(true);
@@ -1762,6 +1766,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   };
 
   const handleConfirmReady = async () => {
+    setShowRefTable(false);
     if (isActiveModeSubmitted) {
       setSessionSubmitted(true);
       setShowExitConfirmModal(false);
@@ -1802,10 +1807,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setKtPhase('idle');
     setRecError(null);
     setSessionSubmitted(false);
+    setShowRefTable(false);
     setShowExitConfirmModal(false);
     setPhase('lobby');
     onSessionChange?.(false);
   };
+
+  const onSessionChangeRef = useRef(onSessionChange);
+  onSessionChangeRef.current = onSessionChange;
+  useEffect(() => {
+    return () => {
+      onSessionChangeRef.current?.(false);
+    };
+  }, []);
 
   const handleExitToLobby = () => {
     if (phase !== 'session' || isActiveModeSubmitted || sessionSubmitted) {
@@ -3846,24 +3860,26 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <Flag className="w-3.5 h-3.5" />
               <span>Laporkan Soal</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setShowRefTable((v) => !v)}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-[#065F46]" />
-              <span>Tabel Kitab</span>
-              {showRefTable ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
+            {!(phase === 'session' && !isActiveModeSubmitted && !sessionSubmitted) && (
+              <button
+                type="button"
+                onClick={() => setShowRefTable((v) => !v)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#065F46]" />
+                <span>Tabel Kitab</span>
+                {showRefTable ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {showRefTable && renderRefTable()}
+      {!(phase === 'session' && !isActiveModeSubmitted && !sessionSubmitted) && showRefTable && renderRefTable()}
 
       {/* ==================== MODE 1: FLASHCARD KILAT ==================== */}
       {activeMode === 'flashcard' && (

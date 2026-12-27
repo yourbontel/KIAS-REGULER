@@ -219,6 +219,16 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const [isLoadingReview, setIsLoadingReview] = useState(false);
   const autoSubmitTriggeredRef = useRef(false);
 
+  useEffect(() => {
+    if (phase !== 'exam') return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [phase]);
+
   // Per-question draft states
   const [selectedMcqId, setSelectedMcqId] = useState<string | null>(null);
   const [selectedTileIndices, setSelectedTileIndices] = useState<number[]>([]);
