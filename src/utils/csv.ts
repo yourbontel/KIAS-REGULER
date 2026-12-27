@@ -3,6 +3,7 @@ const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 export function csvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '""';
   let str = String(value);
+  if (str === '-') return '-';
   if (FORMULA_PREFIX_RE.test(str)) {
     str = `'${str}`;
   }

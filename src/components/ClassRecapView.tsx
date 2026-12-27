@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Calculator,
   Download,
@@ -20,6 +20,19 @@ import {
 } from '../data/students';
 import { ALL_SHOROF_BABS } from '../data/shorofData';
 import {
+  REGULER2_BAB_META,
+  makeReguler2ScoreKey,
+  type Reguler2BabId,
+  type Reguler2ExamFormat,
+  type Reguler2ExamScope,
+} from '../data/reguler2ExamMeta';
+import {
+  computeReguler2Bab1Summary,
+  fetchAdminReguler2AllScores,
+  type AdminReguler2StudentScores,
+  type LisanMode,
+} from '../utils/reguler2Scores';
+import {
   buildQuestionTypeOptions,
   matchesResetParams,
   questionTypeToParams,
@@ -37,6 +50,106 @@ import { computeFinalGradeSummary, formatGradeNumber } from '../utils/finalGrade
 import { downloadCsv } from '../utils/csv';
 import { ResetConfirmModal } from './ResetConfirmModal';
 import { SuccessToast } from './SuccessToast';
+
+const REGULER2_BAB_IDS = Object.keys(REGULER2_BAB_META) as Reguler2BabId[];
+const R2_TULIS_FORMATS: Reguler2ExamFormat[] = ['mcq', 'assemble', 'matching', 'tap_word'];
+const R2_LISAN_MODES: LisanMode[] = ['flashcard', 'sambung', 'gundul'];
+
+interface Reguler2BabOverview {
+  tulisAvg: number | null;
+  lisanAvg: number | null;
+  finalAvg: number | null;
+  displayScore: number | null;
+  tulisCount: number;
+  lisanCount: number;
+  sessionCount: number;
+  maxSessions: number;
+  pendingRecordings: number;
+  allRawScores: number[];
+}
+
+function summarizeReguler2StudentBab(
+  data: AdminReguler2StudentScores | undefined,
+  babId: Reguler2BabId
+): Reguler2BabOverview {
+  const meta = REGULER2_BAB_META[babId];
+  const scopes: Reguler2ExamScope[] = [...meta.binaIds, 'all'];
+  const maxSessions = scopes.length * (R2_TULIS_FORMATS.length + R2_LISAN_MODES.length);
+  if (!data) {
+    return {
+      tulisAvg: null,
+      lisanAvg: null,
+      finalAvg: null,
+      displayScore: null,
+      tulisCount: 0,
+      lisanCount: 0,
+      sessionCount: 0,
+      maxSessions,
+      pendingRecordings: 0,
+      allRawScores: [],
+    };
+  }
+
+  const tulisValues: number[] = [];
+  const lisanValues: number[] = [];
+  let pendingRecordings = 0;
+
+  for (const sc of scopes) {
+    for (const fmt of R2_TULIS_FORMATS) {
+      const entry = data.tulisScores[makeReguler2ScoreKey(babId, sc, fmt)];
+      if (entry) tulisValues.push(entry.score);
+    }
+    for (const mode of R2_LISAN_MODES) {
+      const key = makeReguler2ScoreKey(babId, sc, mode);
+      const entry = data.lisanScores[key];
+      if (entry) {
+        lisanValues.push(entry.score);
+      } else if (data.lisanRecordingKeys.includes(key)) {
+        pendingRecordings += 1;
+      }
+    }
+  }
+
+  const tulisAvg =
+    tulisValues.length > 0
+      ? Math.round(tulisValues.reduce((s, v) => s + v, 0) / tulisValues.length)
+      : null;
+  const lisanAvg =
+    lisanValues.length > 0
+      ? Math.round(lisanValues.reduce((s, v) => s + v, 0) / lisanValues.length)
+      : null;
+
+  const scopeFinals = scopes
+    .map((sc) =>
+      computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores, babId).finalScore
+    )
+    .filter((v): v is number => v !== null);
+
+  const finalAvg =
+    scopeFinals.length > 0
+      ? Math.round(scopeFinals.reduce((s, v) => s + v, 0) / scopeFinals.length)
+      : null;
+
+  const displayScore =
+    finalAvg !== null
+      ? finalAvg
+      : tulisAvg !== null && lisanAvg !== null
+      ? Math.round((tulisAvg + lisanAvg) / 2)
+      : tulisAvg ?? lisanAvg;
+
+  return {
+    tulisAvg,
+    lisanAvg,
+    finalAvg,
+    displayScore,
+    tulisCount: tulisValues.length,
+    lisanCount: lisanValues.length,
+    sessionCount: tulisValues.length + lisanValues.length,
+    maxSessions,
+    pendingRecordings,
+    allRawScores: [...tulisValues, ...lisanValues],
+  };
+}
 
 type PendingResetAction =
   | {
@@ -138,6 +251,36 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [csvToast, setCsvToast] = useState<string | null>(null);
+  const [r2ScoresByStudent, setR2ScoresByStudent] = useState<
+    Record<string, AdminReguler2StudentScores>
+  >({});
+  const [r2Loading, setR2Loading] = useState(true);
+  const [r2LoadError, setR2LoadError] = useState<string | null>(null);
+
+  const loadReguler2Scores = useCallback(async () => {
+    setR2Loading(true);
+    setR2LoadError(null);
+    try {
+      const res = await fetchAdminReguler2AllScores();
+      setR2ScoresByStudent(res.scoresByStudent);
+    } catch (err) {
+      setR2LoadError(
+        err instanceof Error ? err.message : 'Gagal memuat rekap nilai Reguler 2.'
+      );
+    } finally {
+      setR2Loading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReguler2Scores();
+    const onUpdated = () => {
+      void loadReguler2Scores();
+    };
+    window.addEventListener('reguler2-scores-updated', onUpdated);
+    return () => window.removeEventListener('reguler2-scores-updated', onUpdated);
+  }, [loadReguler2Scores]);
 
   useEffect(() => {
     if (controlledClass) {
@@ -465,6 +608,63 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
     return { bestScoreMap: map, partialSectionsMap: partial };
   }, [attempts]);
 
+  const r2SummaryByStudent = useMemo(() => {
+    const map: Record<
+      string,
+      {
+        perBab: Record<Reguler2BabId, Reguler2BabOverview>;
+        totalSessions: number;
+        totalMaxSessions: number;
+        pendingRecordings: number;
+        overallAvg: number | null;
+        allRawScores: number[];
+      }
+    > = {};
+
+    realStudents
+      .filter((s) => s.kelas === 'Reguler 2')
+      .forEach((st) => {
+        const data = r2ScoresByStudent[st.id];
+        const perBab = {} as Record<Reguler2BabId, Reguler2BabOverview>;
+        let totalSessions = 0;
+        let totalMaxSessions = 0;
+        let pendingRecordings = 0;
+        const babDisplayScores: number[] = [];
+        const allRawScores: number[] = [];
+
+        REGULER2_BAB_IDS.forEach((babId) => {
+          const babSummary = summarizeReguler2StudentBab(data, babId);
+          perBab[babId] = babSummary;
+          totalSessions += babSummary.sessionCount;
+          totalMaxSessions += babSummary.maxSessions;
+          pendingRecordings += babSummary.pendingRecordings;
+          if (babSummary.displayScore !== null) {
+            babDisplayScores.push(babSummary.displayScore);
+          }
+          allRawScores.push(...babSummary.allRawScores);
+        });
+
+        const overallAvg =
+          babDisplayScores.length > 0
+            ? Math.round(
+                babDisplayScores.reduce((sum, v) => sum + v, 0) /
+                  babDisplayScores.length
+              )
+            : null;
+
+        map[st.id] = {
+          perBab,
+          totalSessions,
+          totalMaxSessions,
+          pendingRecordings,
+          overallAvg,
+          allRawScores,
+        };
+      });
+
+    return map;
+  }, [realStudents, r2ScoresByStudent]);
+
   const filteredMatrixStudents = useMemo(() => {
     const q = matrixSearch.trim().toLowerCase();
     return realStudents.filter((s) => {
@@ -478,19 +678,51 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
   const isSemester1Reguler1 = matrixClass === 'Reguler 1';
 
   const handleExportMatrixCSV = () => {
+    if (filteredMatrixStudents.length === 0) return;
+    if (!isSemester1Reguler1) {
+      const headers = [
+        'Nama Siswa',
+        'Kelas',
+        'Kelompok',
+        ...REGULER2_BAB_IDS.flatMap((babId) => {
+          const label = REGULER2_BAB_META[babId].title;
+          return [`${label} (Tulis)`, `${label} (Lisan)`, `${label} (Nilai)`];
+        }),
+        'Sesi Selesai',
+        'Rata-rata',
+      ];
+      const rows = filteredMatrixStudents.map((st) => {
+        const r2 = r2SummaryByStudent[st.id];
+        return [
+          st.name,
+          st.kelas,
+          st.gender,
+          ...REGULER2_BAB_IDS.flatMap((babId) => {
+            const b = r2?.perBab[babId];
+            return [
+              b?.tulisAvg ?? '-',
+              b?.lisanAvg ?? '-',
+              b?.displayScore ?? '-',
+            ];
+          }),
+          r2 ? `${r2.totalSessions}/${r2.totalMaxSessions}` : '0',
+          r2?.overallAvg ?? '-',
+        ];
+      });
+      downloadCsv('Rekap_Nilai_Per_Bab_Reguler_2.csv', headers, rows);
+      setCsvToast(`CSV rekap Reguler 2 (${rows.length} siswa) berhasil diunduh.`);
+      return;
+    }
+
     const headers = [
       'Nama Siswa',
       'Kelas',
       'Kelompok',
       ...activeBabs.map((b) => b.kode),
-      ...(isSemester1Reguler1
-        ? [
-            'Rata-rata Web (50%)',
-            'UTS Sem. 1 (10%)',
-            'UAS Sem. 1 (40%)',
-            'Nilai Akhir Sem. 1',
-          ]
-        : ['Rata-rata']),
+      'Rata-rata Web (50%)',
+      'UTS Sem. 1 (10%)',
+      'UAS Sem. 1 (40%)',
+      'Nilai Akhir Sem. 1',
     ];
     const rows = filteredMatrixStudents.map((st) => {
       const scoresMap = bestScoreMap[st.id] || {};
@@ -507,15 +739,11 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
         st.gender,
         ...babScores.map((v) => (v !== undefined ? v : '-')),
         avg !== null ? avg : '-',
-        ...(isSemester1Reguler1
-          ? [
-              gradeSummary.utsScore !== null ? gradeSummary.utsScore : '-',
-              gradeSummary.uasScore !== null ? gradeSummary.uasScore : '-',
-              gradeSummary.finalScore !== null
-                ? formatGradeNumber(gradeSummary.finalScore)
-                : '-',
-            ]
-          : []),
+        gradeSummary.utsScore !== null ? gradeSummary.utsScore : '-',
+        gradeSummary.uasScore !== null ? gradeSummary.uasScore : '-',
+        gradeSummary.finalScore !== null
+          ? formatGradeNumber(gradeSummary.finalScore)
+          : '-',
       ];
     });
     downloadCsv(
@@ -523,6 +751,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
       headers,
       rows
     );
+    setCsvToast(`CSV rekap ${matrixClass} (${rows.length} siswa) berhasil diunduh.`);
   };
 
   return (
@@ -543,17 +772,42 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             const cohortStudents = realStudents.filter(
               (s) => s.kelas === c.kelas && s.gender === c.gender
             );
+            const isR2Cohort = c.kelas === 'Reguler 2';
             const cohortIds = new Set(cohortStudents.map((s) => s.id));
             const cohortAttempts = attempts.filter((a) =>
               cohortIds.has(a.studentId)
             );
-            const avgScore =
+
+            let completedCount = cohortAttempts.length;
+            let avgScore: number | null =
               cohortAttempts.length > 0
                 ? Math.round(
                     cohortAttempts.reduce((sum, a) => sum + a.score, 0) /
                       cohortAttempts.length
                   )
-                : 0;
+                : null;
+            let r2ActiveStudents = 0;
+
+            if (isR2Cohort) {
+              const allScores: number[] = [];
+              let sessions = 0;
+              cohortStudents.forEach((st) => {
+                const summary = r2SummaryByStudent[st.id];
+                if (!summary) return;
+                sessions += summary.totalSessions;
+                allScores.push(...summary.allRawScores);
+                if (summary.totalSessions > 0 || summary.pendingRecordings > 0) {
+                  r2ActiveStudents += 1;
+                }
+              });
+              completedCount = sessions;
+              avgScore =
+                allScores.length > 0
+                  ? Math.round(
+                      allScores.reduce((sum, v) => sum + v, 0) / allScores.length
+                    )
+                  : null;
+            }
 
             const totalSetoranBabs = cohortStudents.reduce(
               (acc, st) =>
@@ -585,15 +839,29 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                     <div className="flex justify-between">
                       <span className="text-[#475569]">Ujian Diselesaikan:</span>
                       <span className="font-semibold text-[#0F172A] tabular-nums">
-                        {cohortAttempts.length} Kali
+                        {isR2Cohort && r2Loading && completedCount === 0
+                          ? 'Memuat...'
+                          : `${completedCount} ${isR2Cohort ? 'Sesi' : 'Kali'}`}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[#475569]">Rata-rata Nilai:</span>
                       <span className="font-semibold text-[#065F46] tabular-nums">
-                        {cohortAttempts.length > 0 ? avgScore : '—'}
+                        {isR2Cohort && r2Loading && avgScore === null
+                          ? 'Memuat...'
+                          : avgScore !== null
+                          ? avgScore
+                          : '—'}
                       </span>
                     </div>
+                    {isR2Cohort && (
+                      <div className="flex justify-between">
+                        <span className="text-[#475569]">Santri Aktif (B1/B2):</span>
+                        <span className="font-semibold text-[#0F172A] tabular-nums">
+                          {r2ActiveStudents} / {cohortStudents.length}
+                        </span>
+                      </div>
+                    )}
                     {totalSetoranBabs > 0 && (
                       <div className="flex justify-between">
                         <span className="text-[#475569]">Setoran Lisan Lulus:</span>
@@ -622,7 +890,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             <p className="text-xs text-[#475569] mt-0.5">
               {isSemester1Reguler1
                 ? `Nilai Akhir Semester 1 = 50% Rata-rata Ujian Web + 10% UTS + 40% UAS (KKM ${PASSING_SCORE}+).`
-                : 'Penilaian Reguler 2 (Bab 1: Tulisan 4 format + Lisan 3 mode) dipantau melalui halaman khusus Nilai Reguler 2.'}
+                : `Ringkasan nilai Ujian Reguler 2 (Bab 1 & Bab 2 · Tulisan 4 format + Lisan 3 mode, KKM ${PASSING_SCORE}+). Buka halaman Pantau Nilai Reguler 2 untuk rincian per bina & lisan.`}
             </p>
           </div>
 
@@ -650,12 +918,12 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               aria-label="Filter Kelas Matriks"
               value={matrixClass}
               onChange={(e) => setMatrixClass(e.target.value as StudentClass)}
-              className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+              className="min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
             >
               <option value="Reguler 1">
                 Reguler 1 ({reg1ActiveBabs.length} Bab)
               </option>
-              <option value="Reguler 2">Reguler 2 (Bab 1 · Hal. 12–13)</option>
+              <option value="Reguler 2">Reguler 2 (Bab 1 &amp; Bab 2)</option>
             </select>
 
             <select
@@ -664,7 +932,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               onChange={(e) =>
                 setMatrixGender(e.target.value as 'Semua' | StudentGender)
               }
-              className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+              className="min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
             >
               <option value="Semua">Ikhwan &amp; Akhwat</option>
               <option value="Ikhwan">Ikhwan</option>
@@ -679,7 +947,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 value={matrixSearch}
                 onChange={(e) => setMatrixSearch(e.target.value)}
                 placeholder="Cari siswa..."
-                className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                className="w-full min-h-[40px] pl-9 pr-10 py-2 text-base sm:text-xs text-[#0F172A] placeholder:text-[#475569] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               />
               {matrixSearch && (
                 <button
@@ -695,8 +963,9 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
 
             <button
               type="button"
+              disabled={filteredMatrixStudents.length === 0}
               onClick={handleExportMatrixCSV}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Unduh CSV
@@ -704,32 +973,48 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
           </div>
         </div>
 
-        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] lg:hidden">
+        {!isSemester1Reguler1 && r2LoadError && (
+          <div
+            role="alert"
+            className="px-4 sm:px-6 py-2.5 text-xs bg-[#FEF2F2] text-[#991B1B] border-b border-[#FECACA] flex items-center justify-between gap-3"
+          >
+            <span>{r2LoadError}</span>
+            <button
+              type="button"
+              onClick={() => void loadReguler2Scores()}
+              className="min-h-[36px] px-2.5 font-semibold underline shrink-0"
+            >
+              Muat Ulang
+            </button>
+          </div>
+        )}
+
+        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] xl:hidden">
           Geser tabel ke kanan untuk melihat seluruh kolom bab &amp; nilai →
         </div>
-        <div className="overflow-auto max-h-[72vh]">
+        <div className="overflow-auto max-h-[72vh] isolate">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
                 <th className="py-3 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center tabular-nums sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
                   No
                 </th>
-                <th className="py-3 px-4 min-w-[168px] sm:min-w-[200px] sticky top-0 z-20 sm:left-[44px] sm:z-30 bg-[#F4F0EA] sm:border-r sm:border-[#D6D3CD] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                <th className="py-3 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[200px] sm:max-w-[220px] sticky top-0 left-0 z-30 sm:left-[44px] bg-[#F4F0EA] border-r border-[#D6D3CD] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                   Nama Siswa
                 </th>
-                {activeBabs.map((bab) => (
-                  <th
-                    key={bab.id}
-                    className="py-3 px-2.5 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]"
-                  >
-                    {bab.kode}
-                  </th>
-                ))}
-                <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
-                  {isSemester1Reguler1 ? 'Web (50%)' : 'Rata-rata'}
-                </th>
-                {isSemester1Reguler1 && (
+                {isSemester1Reguler1 ? (
                   <>
+                    {activeBabs.map((bab) => (
+                      <th
+                        key={bab.id}
+                        className="py-3 px-2.5 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]"
+                      >
+                        {bab.kode}
+                      </th>
+                    ))}
+                    <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
+                      Web (50%)
+                    </th>
                     <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                       UTS Sem. 1 (10%)
                     </th>
@@ -740,6 +1025,29 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                       Nilai Akhir Sem. 1
                     </th>
                   </>
+                ) : (
+                  <>
+                    {REGULER2_BAB_IDS.map((babId) => {
+                      const meta = REGULER2_BAB_META[babId];
+                      return (
+                        <th
+                          key={babId}
+                          className="py-3 px-3 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]"
+                        >
+                          <div>{meta.title.replace('Ujian Utama ', '')}</div>
+                          <div className="text-[11px] font-normal text-[#475569]">
+                            {meta.wazanLatin}
+                          </div>
+                        </th>
+                      );
+                    })}
+                    <th className="py-3 px-3 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
+                      Sesi Selesai
+                    </th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
+                      Rata-rata
+                    </th>
+                  </>
                 )}
               </tr>
             </thead>
@@ -747,7 +1055,11 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               {filteredMatrixStudents.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={activeBabs.length + (isSemester1Reguler1 ? 6 : 3)}
+                    colSpan={
+                      isSemester1Reguler1
+                        ? activeBabs.length + 6
+                        : REGULER2_BAB_IDS.length + 4
+                    }
                     className="py-10 text-center text-[#475569]"
                   >
                     <div className="space-y-2">
@@ -766,6 +1078,106 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                     </div>
                   </td>
                 </tr>
+              ) : !isSemester1Reguler1 ? (
+                filteredMatrixStudents.map((st, idx) => {
+                  const r2 = r2SummaryByStudent[st.id];
+                  return (
+                    <tr key={st.id} className="group hover:bg-[#FAF8F4]">
+                      <td className="py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#475569] tabular-nums sm:sticky sm:left-0 sm:z-10 bg-white group-hover:bg-[#FAF8F4]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </td>
+                      <td className="py-2.5 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[200px] sm:max-w-[220px] sticky left-0 z-10 sm:left-[44px] bg-white group-hover:bg-[#FAF8F4] border-r border-[#E7E4DE] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                        <div
+                          className="font-semibold text-[#0F172A] truncate sm:whitespace-normal sm:break-words"
+                          title={st.name}
+                        >
+                          {st.name}
+                        </div>
+                        <div className="text-[11px] text-[#475569] truncate sm:whitespace-normal">
+                          {st.kelas} · {st.gender}
+                        </div>
+                      </td>
+                      {REGULER2_BAB_IDS.map((babId) => {
+                        const b = r2?.perBab[babId];
+                        if (r2Loading && (!b || b.sessionCount === 0)) {
+                          return (
+                            <td
+                              key={babId}
+                              className="py-2.5 px-3 text-center text-[#475569]"
+                            >
+                              Memuat...
+                            </td>
+                          );
+                        }
+                        if (!b || (b.displayScore === null && b.pendingRecordings === 0)) {
+                          return (
+                            <td
+                              key={babId}
+                              className="py-2.5 px-3 text-center text-[#475569]"
+                            >
+                              —
+                            </td>
+                          );
+                        }
+                        return (
+                          <td
+                            key={babId}
+                            className="py-2.5 px-3 text-center tabular-nums whitespace-nowrap"
+                          >
+                            {b.displayScore !== null ? (
+                              <div className="inline-flex flex-col items-center gap-0.5">
+                                <span
+                                  className={`inline-block min-w-[2.5rem] px-2 py-0.5 rounded font-bold text-[11px] border ${
+                                    b.displayScore >= PASSING_SCORE
+                                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                      : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                  }`}
+                                >
+                                  {b.displayScore}
+                                </span>
+                                <span className="text-[11px] text-[#475569]">
+                                  T:{b.tulisAvg ?? '—'} · L:{b.lisanAvg ?? '—'}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                                {b.pendingRecordings} rekaman
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className="py-2.5 px-3 text-center tabular-nums whitespace-nowrap">
+                        <span className="font-semibold text-[#0F172A]">
+                          {r2?.totalSessions ?? 0}
+                        </span>
+                        <span className="text-[#475569]">
+                          /{r2?.totalMaxSessions ?? 0}
+                        </span>
+                        {r2 && r2.pendingRecordings > 0 && (
+                          <div className="text-[11px] font-medium text-[#92400E]">
+                            +{r2.pendingRecordings} tunggu nilai
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-right tabular-nums font-bold">
+                        {r2?.overallAvg !== null && r2?.overallAvg !== undefined ? (
+                          <span
+                            className={
+                              r2.overallAvg >= PASSING_SCORE
+                                ? 'text-[#065F46]'
+                                : 'text-[#991B1B]'
+                            }
+                          >
+                            {r2.overallAvg}
+                          </span>
+                        ) : (
+                          <span className="text-[#475569]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 filteredMatrixStudents.map((st, idx) => {
                   const stScores = bestScoreMap[st.id] || {};
@@ -786,14 +1198,17 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
 
                   return (
                     <tr key={st.id} className="group hover:bg-[#FAF8F4]">
-                      <td className="py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#64748B] tabular-nums sm:sticky sm:left-0 sm:z-10 bg-white group-hover:bg-[#FAF8F4]">
+                      <td className="py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#475569] tabular-nums sm:sticky sm:left-0 sm:z-10 bg-white group-hover:bg-[#FAF8F4]">
                         {String(idx + 1).padStart(2, '0')}
                       </td>
-                      <td className="py-2.5 px-4 sm:sticky sm:left-[44px] sm:z-10 bg-white group-hover:bg-[#FAF8F4] sm:border-r sm:border-[#E7E4DE] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
-                        <div className="font-semibold text-[#0F172A]">
+                      <td className="py-2.5 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[200px] sm:max-w-[220px] sticky left-0 z-10 sm:left-[44px] bg-white group-hover:bg-[#FAF8F4] border-r border-[#E7E4DE] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                        <div
+                          className="font-semibold text-[#0F172A] truncate sm:whitespace-normal sm:break-words"
+                          title={st.name}
+                        >
                           {st.name}
                         </div>
-                        <div className="text-[11px] text-[#475569]">
+                        <div className="text-[11px] text-[#475569] truncate sm:whitespace-normal">
                           {st.kelas} · {st.gender}
                         </div>
                       </td>
@@ -823,7 +1238,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                                 {SECTION_NUMBERS.length}
                               </span>
                             ) : (
-                              <span className="text-[#64748B]">—</span>
+                              <span className="text-[#475569]">—</span>
                             )}
                           </td>
                         );
@@ -867,7 +1282,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                                 )}
                               </span>
                             ) : (
-                              <span className="text-[#64748B]">—</span>
+                              <span className="text-[#475569]">—</span>
                             )}
                           </td>
                         </>
@@ -917,7 +1332,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
                   placeholder="Cari riwayat siswa / bab..."
-                  className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                  className="w-full min-h-[40px] pl-9 pr-10 py-2 text-base sm:text-xs text-[#0F172A] placeholder:text-[#475569] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
                 />
                 {historySearch && (
                   <button
@@ -956,7 +1371,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 aria-label="Pilih Target Siswa untuk Reset Pengerjaan"
                 value={resetTarget}
                 onChange={(e) => setResetTarget(e.target.value)}
-                className="w-full sm:w-auto sm:max-w-[220px] min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                className="w-full sm:w-auto sm:max-w-[220px] min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-white border border-[#8C877D] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 <option value="__all__">
                   Semua Siswa ({attempts.length} sesi)
@@ -977,7 +1392,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 aria-label="Pilih Bab untuk Reset Pengerjaan"
                 value={resetBabId}
                 onChange={(e) => setResetBabId(e.target.value)}
-                className="w-full sm:w-auto min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                className="w-full sm:w-auto min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-white border border-[#8C877D] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 <option value="all">
                   Semua Bab ({targetScopedAttempts.length} sesi)
@@ -995,7 +1410,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 onChange={(e) =>
                   setResetQuestionType(e.target.value as QuestionTypeFilter)
                 }
-                className="w-full sm:w-auto sm:max-w-[280px] min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                className="w-full sm:w-auto sm:max-w-[280px] min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-white border border-[#8C877D] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 {resetQuestionTypeOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -1048,15 +1463,17 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
           </div>
         ) : (
           <>
-            <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] md:hidden">
+            <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] xl:hidden">
               Geser tabel ke kanan untuk melihat seluruh kolom &amp; aksi →
             </div>
-            <div className="overflow-auto max-h-[72vh]">
+            <div className="overflow-auto max-h-[72vh] isolate">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
                     <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Waktu</th>
-                    <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Nama Siswa</th>
+                    <th className="py-3 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[180px] sm:max-w-[220px] sticky top-0 left-0 z-30 bg-[#F4F0EA] border-r border-[#D6D3CD] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                      Nama Siswa
+                    </th>
                     <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Kelas &amp; Kelompok</th>
                     <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Bab &amp; Jenis</th>
                     <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Benar / Soal</th>
@@ -1075,12 +1492,17 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                       returnSection: 'recap',
                     });
                     return (
-                      <tr key={att.id} className="hover:bg-[#FAF8F4]">
+                      <tr key={att.id} className="group hover:bg-[#FAF8F4]">
                         <td className="py-3 px-4 text-[#475569] tabular-nums whitespace-nowrap">
                           {att.timestamp}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
-                          {st?.name || 'Siswa'}
+                        <td className="py-3 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[180px] sm:max-w-[220px] sticky left-0 z-10 bg-white group-hover:bg-[#FAF8F4] border-r border-[#E7E4DE] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] font-semibold text-[#0F172A]">
+                          <div
+                            className="truncate sm:whitespace-normal sm:break-words"
+                            title={st?.name || 'Siswa'}
+                          >
+                            {st?.name || 'Siswa'}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-[#475569] whitespace-nowrap">
                           {st?.kelas} · {st?.gender}
@@ -1112,7 +1534,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                               {markedCount}
                             </span>
                           ) : (
-                            <span className="text-[#64748B]">—</span>
+                            <span className="text-[#475569]">—</span>
                           )}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1211,16 +1633,21 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 setResetModalError(null);
               }}
               placeholder="RESET SEMUA"
-              className="w-full min-h-[44px] px-3 py-2 text-xs font-mono text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#991B1B]"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs font-mono text-[#0F172A] placeholder:text-[#475569] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#991B1B]"
             />
           </div>
         )}
       </ResetConfirmModal>
 
       <SuccessToast
-        title="Reset Soal Berhasil"
-        message={resetNotice?.type === 'success' ? resetNotice.text : null}
-        onClose={() => setResetNotice(null)}
+        title={csvToast ? 'Ekspor CSV Berhasil' : 'Reset Soal Berhasil'}
+        message={
+          csvToast ?? (resetNotice?.type === 'success' ? resetNotice.text : null)
+        }
+        onClose={() => {
+          setCsvToast(null);
+          setResetNotice(null);
+        }}
       />
     </div>
   );

@@ -1420,7 +1420,7 @@ export const ALL_REGULER2_BAB2_KOREKSI_TASHRIF: KoreksiTashrifItem[] = [
     "spokenSentence": "الْمُسْلِمُ مُوَحَّدٌ لِلَّهِ بِتَحِيْدٍ خَالِصٍ.",
     "spokenLatin": "Al-muslimu muwahhadun lillāhi bitahīdin khālishin.",
     "correctSentence": "الْمُسْلِمُ مُوَحِّدٌ لِلَّهِ بِتَوْحِيْدٍ خَالِصٍ.",
-    "artiId": "Seorang muslim mengesakan Allah dengan tauhid yang murni.",
+    "artiId": "Seorang muslim mengesakan Allah dengan pengesaan yang murni.",
     "errors": [
       {
         "shighatLabel": "Isim Fa'il",

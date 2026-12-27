@@ -11,7 +11,7 @@ interface NahwuPlaceholderViewProps {
 }
 
 /**
- * Tampilan placeholder "Segera Hadir" untuk bagian Ilmu Nahwu yang belum dibuka (mis. Reguler 2).
+ * Tampilan placeholder "Segera Hadir" untuk bagian Ilmu Nahwu yang belum dibuka.
  */
 export const NahwuPlaceholderView: React.FC<NahwuPlaceholderViewProps> = ({
   sectionLabel,
@@ -21,11 +21,15 @@ export const NahwuPlaceholderView: React.FC<NahwuPlaceholderViewProps> = ({
   onBackToSubjectSelect,
   onOpenSharedRoster,
 }) => {
+  const isReguler2Context = /reguler\s*2/i.test(sectionLabel);
+
   return (
     <div className="bg-white border border-[#D6D3CD] rounded-xl p-6 sm:p-10 text-center max-w-2xl mx-auto">
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] mb-4">
         <Clock className="w-3.5 h-3.5" />
-        Bagian Ilmu Nahwu · Reguler 2 Segera Hadir
+        {isReguler2Context
+          ? 'Bagian Ilmu Nahwu · Reguler 2 Segera Hadir'
+          : 'Bagian Ilmu Nahwu · Fitur Segera Hadir'}
       </div>
 
       <div className="w-14 h-14 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] flex items-center justify-center mx-auto mb-4">
@@ -37,17 +41,31 @@ export const NahwuPlaceholderView: React.FC<NahwuPlaceholderViewProps> = ({
       </h2>
 
       <p className="text-sm text-[#475569] mt-2.5 leading-relaxed">
-        Saat ini penilaian mata pelajaran <strong className="text-[#0F172A]">Ilmu Nahwu</strong> (
-        <span className="font-arabic text-lg leading-[2.0] text-[#92400E]" dir="rtl" lang="ar">
-          عِلْمُ النَّحْوِ
-        </span>
-        ) sudah aktif untuk kelas <strong className="text-[#0F172A]">Reguler 1</strong>. Bagian untuk kelas{' '}
-        <strong className="text-[#0F172A]">Reguler 2</strong> akan aktif setelah materi dan komponen penilaian Reguler 2 ditambahkan.
+        {isReguler2Context ? (
+          <>
+            Saat ini penilaian mata pelajaran <strong className="text-[#0F172A]">Ilmu Nahwu</strong> (
+            <span className="font-arabic text-lg leading-[2.0] text-[#92400E]" dir="rtl" lang="ar">
+              عِلْمُ النَّحْوِ
+            </span>
+            ) sudah aktif untuk kelas <strong className="text-[#0F172A]">Reguler 1</strong>. Bagian untuk kelas{' '}
+            <strong className="text-[#0F172A]">Reguler 2</strong> akan aktif setelah materi dan komponen penilaian Reguler 2 ditambahkan.
+          </>
+        ) : (
+          <>
+            Menu <strong className="text-[#0F172A]">{sectionLabel}</strong> untuk mata pelajaran{' '}
+            <strong className="text-[#0F172A]">Ilmu Nahwu</strong> (
+            <span className="font-arabic text-lg leading-[2.0] text-[#92400E]" dir="rtl" lang="ar">
+              عِلْمُ النَّحْوِ
+            </span>
+            ) belum tersedia saat ini. Fitur rekap, input nilai, dan peringkat Nahwu aktif untuk kelas{' '}
+            <strong className="text-[#0F172A]">Reguler 1</strong>.
+          </>
+        )}
       </p>
 
       <div className="mt-6 p-4 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] text-xs text-[#475569] text-left space-y-1.5">
         <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-          <Layers className="w-3.5 h-3.5 text-[#065F46]" />
+          <Layers className="w-3.5 h-3.5 text-[#92400E]" />
           Pemisahan Data Terstruktur
         </div>
         <p>

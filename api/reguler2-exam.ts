@@ -24,6 +24,7 @@ import {
   sampleReguler2Bab2ExamQuestions,
 } from '../src/data/reguler2Bab2ExamData.js';
 import {
+  REGULER2_BAB_META,
   REGULER2_TULIS_DURATION_SEC,
   makeReguler2ScoreKey,
   type ClientReguler2AnswerPayload,
@@ -88,6 +89,31 @@ const VALID_FORMATS = new Set<Reguler2ExamFormat>([
   'tap_word',
 ]);
 const VALID_LISAN_MODES = new Set(['flashcard', 'sambung', 'gundul']);
+const ALL_TULIS_FORMAT_LIST: Reguler2ExamFormat[] = ['mcq', 'assemble', 'matching', 'tap_word'];
+const ALL_LISAN_MODE_LIST = ['flashcard', 'sambung', 'gundul'] as const;
+
+function buildValidKeysForBab(babId: Reguler2BabId) {
+  const scopes: Reguler2ExamScope[] = [...REGULER2_BAB_META[babId].binaIds, 'all'];
+  const tulisKeys = new Set<string>();
+  const lisanKeys = new Set<string>();
+  for (const sc of scopes) {
+    for (const fmt of ALL_TULIS_FORMAT_LIST) {
+      tulisKeys.add(makeReguler2ScoreKey(babId, sc, fmt));
+    }
+    for (const mode of ALL_LISAN_MODE_LIST) {
+      lisanKeys.add(makeReguler2ScoreKey(babId, sc, mode));
+    }
+  }
+  return { tulisKeys, lisanKeys };
+}
+
+const BAB1_VALID_KEYS = buildValidKeysForBab('r2-bab-1');
+const BAB2_VALID_KEYS = buildValidKeysForBab('r2-bab-2');
+const TOTAL_R2_RANKING_COMPONENTS =
+  BAB1_VALID_KEYS.tulisKeys.size +
+  BAB1_VALID_KEYS.lisanKeys.size +
+  BAB2_VALID_KEYS.tulisKeys.size +
+  BAB2_VALID_KEYS.lisanKeys.size;
 const VALID_REPORT_CATEGORIES = new Set([
   'typo_harakat',
   'kunci_salah',
@@ -356,7 +382,7 @@ function sanitizeQuestionForClient(
     ...base,
     format: 'tap_word',
     tokens: [...tap.tokens],
-    sentenceTranslation: tap.sentenceTranslation,
+    sentenceTranslation: '',
   };
 }
 
@@ -471,9 +497,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     if (req.query.action === 'scores') {
+      const rawStudentId = Array.isArray(req.query.studentId)
+        ? req.query.studentId[0]
+        : req.query.studentId;
       const requestedStudentId =
-        canAdminShorof && typeof req.query.studentId === 'string' && req.query.studentId.trim()
-          ? req.query.studentId.trim()
+        canAdminShorof && typeof rawStudentId === 'string' && rawStudentId.trim()
+          ? rawStudentId.trim()
           : actorId;
       const { rows } = await db.query(
         'SELECT score_key, kind, score, correct_count, total_questions, note, item_label, verification_code, updated_at FROM reguler2_scores WHERE student_id = $1',
@@ -516,7 +545,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           updatedAt: formatTimeId(new Date(r.updated_at)),
         };
       }
-      const requestedBabId = resolveBabId(req.query.babId);
+      const rawBabId = Array.isArray(req.query.babId) ? req.query.babId[0] : req.query.babId;
+      const requestedBabId = resolveBabId(rawBabId);
       const examOpen = await isReguler2BabOpen(db, requestedBabId);
       return res.status(200).json({
         tulisScores,
@@ -527,6 +557,116 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         actorRole,
         canGradeLisan: canAdminShorof,
       });
+    }
+
+    if (req.query.action === 'ranking') {
+      const { rows } = await db.query(
+        `SELECT student_id, score_key, kind, score, updated_at
+         FROM reguler2_scores
+         WHERE student_id NOT LIKE 'demo-%'
+           AND student_id NOT LIKE 'admin:%'`
+      );
+
+      const formatDateTimeId = (date: Date) =>
+        date.toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'Asia/Jakarta',
+        });
+
+      const buckets = new Map<
+        string,
+        {
+          bab1Tulis: number[];
+          bab1Lisan: number[];
+          bab2Tulis: number[];
+          bab2Lisan: number[];
+          completedKeys: Set<string>;
+          lastIso: string | null;
+          lastActivityAt: string | null;
+        }
+      >();
+
+      for (const row of rows) {
+        const sid = String(row.student_id);
+        const key = String(row.score_key);
+        const kind = String(row.kind);
+        const score = Number(row.score);
+        if (!Number.isFinite(score)) continue;
+
+        let target: 'bab1Tulis' | 'bab1Lisan' | 'bab2Tulis' | 'bab2Lisan' | null = null;
+        if (kind === 'tulis' && BAB1_VALID_KEYS.tulisKeys.has(key)) target = 'bab1Tulis';
+        else if (kind === 'lisan' && BAB1_VALID_KEYS.lisanKeys.has(key)) target = 'bab1Lisan';
+        else if (kind === 'tulis' && BAB2_VALID_KEYS.tulisKeys.has(key)) target = 'bab2Tulis';
+        else if (kind === 'lisan' && BAB2_VALID_KEYS.lisanKeys.has(key)) target = 'bab2Lisan';
+        if (!target) continue;
+
+        let bucket = buckets.get(sid);
+        if (!bucket) {
+          bucket = {
+            bab1Tulis: [],
+            bab1Lisan: [],
+            bab2Tulis: [],
+            bab2Lisan: [],
+            completedKeys: new Set<string>(),
+            lastIso: null,
+            lastActivityAt: null,
+          };
+          buckets.set(sid, bucket);
+        }
+
+        bucket[target].push(score);
+        bucket.completedKeys.add(`${kind}:${key}`);
+        const updatedDate = new Date(row.updated_at);
+        const iso = updatedDate.toISOString();
+        if (!bucket.lastIso || iso > bucket.lastIso) {
+          bucket.lastIso = iso;
+          bucket.lastActivityAt = formatDateTimeId(updatedDate);
+        }
+      }
+
+      const computeBabAvg = (tulis: number[], lisan: number[]): number | null => {
+        const tAvg =
+          tulis.length > 0
+            ? Math.round(tulis.reduce((sum, v) => sum + v, 0) / tulis.length)
+            : null;
+        const lAvg =
+          lisan.length > 0
+            ? Math.round(lisan.reduce((sum, v) => sum + v, 0) / lisan.length)
+            : null;
+        if (tAvg !== null && lAvg !== null) return Math.round((tAvg + lAvg) / 2);
+        return tAvg ?? lAvg;
+      };
+
+      const rankings = Array.from(buckets.entries())
+        .map(([studentId, b]) => {
+          const bab1Avg = computeBabAvg(b.bab1Tulis, b.bab1Lisan);
+          const bab2Avg = computeBabAvg(b.bab2Tulis, b.bab2Lisan);
+          const overallAvg =
+            bab1Avg !== null && bab2Avg !== null
+              ? Math.round((bab1Avg + bab2Avg) / 2)
+              : (bab1Avg ?? bab2Avg);
+          return {
+            studentId,
+            bab1Avg,
+            bab2Avg,
+            overallAvg,
+            completedCount: b.completedKeys.size,
+            totalComponents: TOTAL_R2_RANKING_COMPONENTS,
+            lastActivityAt: b.lastActivityAt,
+          };
+        })
+        .sort((a, b) => {
+          const scoreDiff = (b.overallAvg ?? -1) - (a.overallAvg ?? -1);
+          if (scoreDiff !== 0) return scoreDiff;
+          const compDiff = b.completedCount - a.completedCount;
+          if (compDiff !== 0) return compDiff;
+          return a.studentId.localeCompare(b.studentId);
+        });
+
+      return res.status(200).json({ rankings });
     }
 
     if (req.query.action === 'admin-scores') {
@@ -1084,6 +1224,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!isValidScopeForBab(babId, bina) || !VALID_LISAN_MODES.has(mode) || !audioBase64) {
       return res.status(400).json({ error: 'Data rekaman audio tidak valid.' });
+    }
+
+    if (actorRole === 'student') {
+      const open = await isReguler2BabOpen(db, babId);
+      if (!open) {
+        return res.status(403).json({
+          error: `Akses Ujian Lisan Reguler 2 ${babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'} sedang ditutup oleh pengajar.`,
+        });
+      }
     }
 
     const audioBuf = Buffer.from(audioBase64, 'base64');

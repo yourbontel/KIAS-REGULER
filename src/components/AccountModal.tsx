@@ -28,6 +28,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(busy);
+  onCloseRef.current = onClose;
+  busyRef.current = busy;
 
   useEffect(() => {
     setOldPassword('');
@@ -42,11 +46,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     firstInputRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        if (!busyRef.current) onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && dialogRef.current) {
@@ -68,9 +74,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -108,8 +115,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      onClick={() => {
+        if (!busy) onClose();
+      }}
     >
       <div
         ref={dialogRef}
@@ -131,8 +140,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-white rounded-lg transition-colors shrink-0"
+            disabled={busy}
+            onClick={() => {
+              if (!busy) onClose();
+            }}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-white disabled:opacity-50 rounded-lg transition-colors shrink-0"
             aria-label="Tutup"
           >
             <X className="w-4 h-4" />
@@ -160,7 +172,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               onChange={(e) => setOldPassword(e.target.value)}
               autoComplete="current-password"
               placeholder="Masukkan password lama..."
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#065F46] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#065F46] transition-colors"
             />
           </div>
 
@@ -178,7 +190,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               onChange={(e) => setNewPassword(e.target.value)}
               autoComplete="new-password"
               placeholder={`Minimal ${minLength} karakter...`}
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#065F46] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#065F46] transition-colors"
             />
           </div>
 
@@ -196,12 +208,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
               placeholder="Ketik ulang password baru..."
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#065F46] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#065F46] transition-colors"
             />
           </div>
 
           <button
             type="button"
+            aria-pressed={showPasswords}
             onClick={() => setShowPasswords((v) => !v)}
             className="min-h-[40px] px-1 inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] rounded-lg transition-colors"
           >
@@ -239,8 +252,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={onClose}
-              className="min-h-[44px] px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
+              disabled={busy}
+              onClick={() => {
+                if (!busy) onClose();
+              }}
+              className="min-h-[44px] px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] disabled:opacity-50 rounded-lg transition-colors"
             >
               Tutup
             </button>

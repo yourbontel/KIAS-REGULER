@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { PASSING_SCORE, QuizAttemptReviewItem } from '../data/students';
 import { EXAM_SECTIONS } from '../utils/quizGenerator';
+import { ArabicInlineText } from './ArabicInlineText';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -366,7 +367,9 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                   </div>
 
                   <div className="text-sm font-medium text-[#0F172A]">
-                    <div>{item.promptId}</div>
+                    <div className="leading-relaxed">
+                      <ArabicInlineText text={item.promptId} />
+                    </div>
                     <div
                       dir="rtl"
                       lang="ar"
@@ -375,8 +378,8 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                       {item.arabicHighlight}
                     </div>
                     {item.arabicSubtext && (
-                      <div className="text-xs text-[#475569] mt-1">
-                        {item.arabicSubtext}
+                      <div className="text-xs text-[#475569] mt-1 leading-relaxed">
+                        <ArabicInlineText text={item.arabicSubtext} />
                       </div>
                     )}
                   </div>
@@ -508,7 +511,7 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
 
                   <div className="text-xs text-[#475569] bg-[#F4F0EA] p-3 rounded-lg border border-[#D6D3CD] leading-relaxed">
                     <strong className="text-[#0F172A]">Kaidah:</strong>{' '}
-                    {item.explanation}
+                    <ArabicInlineText text={item.explanation} />
                   </div>
                 </div>
               );

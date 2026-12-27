@@ -131,6 +131,7 @@ interface BabExamViewProps {
   onClearRequestedBab?: () => void;
   canAccessReguler2Exam?: boolean;
   canGradeReguler2Lisan?: boolean;
+  onActiveExamChange?: (active: boolean) => void;
 }
 
 export const BabExamView: React.FC<BabExamViewProps> = ({
@@ -148,6 +149,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
   onClearRequestedBab,
   canAccessReguler2Exam = false,
   canGradeReguler2Lisan = false,
+  onActiveExamChange,
 }) => {
   const [studentSearch, setStudentSearch] = useState('');
   const [openSectionDropdown, setOpenSectionDropdown] = useState<string | null>(null);
@@ -369,7 +371,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                   aria-label="Kelompok"
                   value={filterGender}
                   onChange={(e) => onChangeGender(e.target.value as StudentGender)}
-                  className="min-h-[40px] px-2.5 text-xs bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A]"
+                  className="min-h-[40px] px-2.5 text-base sm:text-xs bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A]"
                 >
                   <option value="Ikhwan">Ikhwan</option>
                   <option value="Akhwat">Akhwat</option>
@@ -379,7 +381,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                 aria-label="Pilih Siswa"
                 value={activeStudent?.id || ''}
                 onChange={(e) => onSelectStudent(e.target.value)}
-                className="w-full min-h-[44px] px-2.5 text-xs font-medium bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A]"
+                className="w-full min-h-[44px] px-2.5 text-base sm:text-xs font-medium bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A]"
               >
                 {filteredGroupStudents.map((st) => (
                   <option key={st.id} value={st.id}>
@@ -465,7 +467,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                 aria-label="Kelompok"
                 value={filterGender}
                 onChange={(e) => onChangeGender(e.target.value as StudentGender)}
-                className="min-h-[40px] px-2.5 text-xs bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A]"
+                className="min-h-[40px] px-2.5 text-base sm:text-xs bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A]"
               >
                 <option value="Ikhwan">Ikhwan</option>
                 <option value="Akhwat">Akhwat</option>
@@ -479,7 +481,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
                 placeholder="Cari nama siswa..."
-                className="w-full min-h-[40px] pl-9 pr-3 text-xs bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B]"
+                className="w-full min-h-[40px] pl-9 pr-3 text-base sm:text-xs bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569]"
               />
             </div>
 
@@ -487,7 +489,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
               aria-label="Pilih Siswa"
               value={activeStudent?.id || ''}
               onChange={(e) => onSelectStudent(e.target.value)}
-              className="w-full min-h-[44px] px-2.5 text-xs font-medium bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A]"
+              className="w-full min-h-[44px] px-2.5 text-base sm:text-xs font-medium bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A]"
             >
               {filteredGroupStudents.map((st) => (
                 <option key={st.id} value={st.id}>
@@ -528,7 +530,10 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
         )}
 
         {activeClass === 'Reguler 2' && canAccessReguler2Exam ? (
-          <Reguler2BabExamRunner canGradeLisan={canGradeReguler2Lisan} />
+          <Reguler2BabExamRunner
+            canGradeLisan={canGradeReguler2Lisan}
+            onActiveExamChange={onActiveExamChange}
+          />
         ) : groupedBabs.length === 0 ? (
           <div className="bg-white border border-[#D6D3CD] rounded-xl p-8 text-center space-y-1.5">
             <div className="text-sm font-semibold text-[#0F172A]">
@@ -630,7 +635,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                             <div
                               className={`text-xl font-semibold tabular-nums mt-0.5 ${
                                 stat.bestScore === null
-                                  ? 'text-[#64748B]'
+                                  ? 'text-[#475569]'
                                   : stat.passed
                                   ? 'text-[#065F46]'
                                   : 'text-[#991B1B]'
@@ -760,7 +765,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                                                 sectionAttempt &&
                                                 openAttemptReview(sectionAttempt)
                                               }
-                                              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3 text-xs font-semibold rounded-lg bg-[#0F172A] hover:bg-slate-800 disabled:opacity-50 text-white transition-colors"
+                                              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3 text-xs font-semibold rounded-lg bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-50 text-white transition-colors"
                                             >
                                               <Eye className="w-3.5 h-3.5" />
                                               Lihat Jawaban
@@ -903,7 +908,7 @@ export const BabExamView: React.FC<BabExamViewProps> = ({
                               onClick={() => startExamForBab(bab)}
                               className={`w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 text-xs font-semibold rounded-lg transition-colors ${
                                 hasAttempt
-                                  ? 'bg-[#0F172A] hover:bg-slate-800 text-white'
+                                  ? 'bg-[#0F172A] hover:bg-[#1E293B] text-white'
                                   : 'bg-[#065F46] hover:bg-[#064E3B] text-white'
                               }`}
                             >

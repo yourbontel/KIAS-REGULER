@@ -45,6 +45,7 @@ import {
   saveQuizAttemptToDb,
 } from '../utils/studentData';
 import { ExamResultReview } from './ExamResultReview';
+import { ArabicInlineText } from './ArabicInlineText';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -105,6 +106,7 @@ export const ExamSessionPage: React.FC = () => {
 
   const startedAtRef = useRef<string>(new Date().toISOString());
   const submittingRef = useRef(false);
+  const allowUnloadRef = useRef(false);
 
   const targetBab: ShorofBab | undefined = useMemo(
     () => ALL_SHOROF_BABS.find((b) => b.id === babId),
@@ -303,6 +305,7 @@ export const ExamSessionPage: React.FC = () => {
       !submittedResult && !existingSectionAttempt && questions.length > 0 && !remoteLoadError;
     if (!isInProgress) return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (allowUnloadRef.current) return;
       e.preventDefault();
       e.returnValue = '';
     };
@@ -738,7 +741,7 @@ export const ExamSessionPage: React.FC = () => {
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 rounded-lg transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               Kembali ke Daftar Bab
@@ -837,7 +840,7 @@ export const ExamSessionPage: React.FC = () => {
         Ditandai ({markedQuestions.length})
       </span>
       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD]">
-        <span className="w-2 h-2 rounded-full bg-[#64748B]" aria-hidden="true" />
+        <span className="w-2 h-2 rounded-full bg-[#475569]" aria-hidden="true" />
         Belum
       </span>
     </div>
@@ -1003,7 +1006,7 @@ export const ExamSessionPage: React.FC = () => {
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="mt-3 inline-flex items-center gap-1.5 min-h-[40px] rounded-lg bg-[#0F172A] px-4 text-xs font-semibold text-white hover:bg-slate-800"
+              className="mt-3 inline-flex items-center gap-1.5 min-h-[40px] rounded-lg bg-[#0F172A] px-4 text-xs font-semibold text-white hover:bg-[#1E293B]"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Kembali ke Daftar Bab
@@ -1025,7 +1028,7 @@ export const ExamSessionPage: React.FC = () => {
 
                 <div>
                   <p className="text-sm sm:text-base font-semibold text-[#0F172A] mb-3.5 leading-relaxed">
-                    {currentQuestion.promptId}
+                    <ArabicInlineText text={currentQuestion.promptId} />
                   </p>
 
                   <div className="p-4 sm:p-6 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]">
@@ -1038,7 +1041,7 @@ export const ExamSessionPage: React.FC = () => {
                     </div>
                     {currentQuestion.arabicSubtext && (
                       <div className="text-xs text-[#475569] mt-2 leading-relaxed">
-                        {currentQuestion.arabicSubtext}
+                        <ArabicInlineText text={currentQuestion.arabicSubtext} />
                       </div>
                     )}
                   </div>
@@ -1457,6 +1460,7 @@ export const ExamSessionPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    allowUnloadRef.current = true;
                     clearExamDraft(activeStudent.id, targetBab.id, activeSectionNumber);
                     setShowExitConfirm(false);
                     navigateBackToHome();

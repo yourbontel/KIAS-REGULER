@@ -12,6 +12,7 @@ import {
   formatNahwuNumber,
 } from '../utils/nahwuGrades';
 import { downloadCsv } from '../utils/csv';
+import { SuccessToast } from './SuccessToast';
 
 interface NahwuRecapViewProps {
   students: Student[];
@@ -27,6 +28,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
   const [selectedClass, setSelectedClass] = useState<StudentClass>('Reguler 1');
   const [genderFilter, setGenderFilter] = useState<'Semua' | StudentGender>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [csvToast, setCsvToast] = useState<string | null>(null);
 
   const realStudents = useMemo(
     () => students.filter((s) => !s.id.startsWith('demo-')),
@@ -85,6 +87,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
   }, [realStudents, genderFilter, searchQuery]);
 
   const handleExportCSV = () => {
+    if (filteredStudents.length === 0) return;
     const headers = [
       'Nama Siswa',
       'Kelas',
@@ -127,6 +130,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
       ];
     });
     downloadCsv('Rekap_Nilai_Nahwu_Reguler_1.csv', headers, rows);
+    setCsvToast(`CSV rekap Nahwu (${rows.length} siswa) berhasil diunduh.`);
   };
 
   return (
@@ -229,7 +233,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
               aria-label="Filter Kelas Rekap Nahwu"
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value as StudentClass)}
-              className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
+              className="min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
             >
               <option value="Reguler 1">Reguler 1 (Aktif)</option>
               <option value="Reguler 2">Reguler 2 (Segera Hadir)</option>
@@ -243,7 +247,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
                   onChange={(e) =>
                     setGenderFilter(e.target.value as 'Semua' | StudentGender)
                   }
-                  className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
+                  className="min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
                 >
                   <option value="Semua">Ikhwan &amp; Akhwat</option>
                   <option value="Ikhwan">Ikhwan</option>
@@ -258,7 +262,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari siswa..."
-                    className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
+                    className="w-full min-h-[40px] pl-9 pr-10 py-2 text-base sm:text-xs text-[#0F172A] placeholder:text-[#475569] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
                   />
                   {searchQuery && (
                     <button
@@ -274,8 +278,9 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
 
                 <button
                   type="button"
+                  disabled={filteredStudents.length === 0}
                   onClick={handleExportCSV}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] hover:bg-[#92400E] rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] hover:bg-[#92400E] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh CSV
@@ -297,17 +302,17 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
           </div>
         ) : (
           <>
-            <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] lg:hidden">
+            <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] xl:hidden">
               Geser tabel ke kanan untuk melihat seluruh kolom nilai →
             </div>
-            <div className="overflow-auto max-h-[72vh]">
+            <div className="overflow-auto max-h-[72vh] isolate">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
                     <th className="py-3 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center tabular-nums sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
                       No
                     </th>
-                    <th className="py-3 px-4 min-w-[168px] sm:min-w-[200px] sticky top-0 z-20 sm:left-[44px] sm:z-30 bg-[#F4F0EA] sm:border-r sm:border-[#D6D3CD] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                    <th className="py-3 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[200px] sm:max-w-[220px] sticky top-0 left-0 z-30 sm:left-[44px] bg-[#F4F0EA] border-r border-[#D6D3CD] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                       Nama Siswa
                     </th>
                     <th className="py-3 px-3 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">UTS (30)</th>
@@ -345,12 +350,17 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
                       const s = computeNahwuGradeSummary(nahwuScoresMap[st.id]);
                       return (
                         <tr key={st.id} className="group hover:bg-[#FAF8F4]">
-                          <td className="py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#64748B] tabular-nums sm:sticky sm:left-0 sm:z-10 bg-white group-hover:bg-[#FAF8F4]">
+                          <td className="py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#475569] tabular-nums sm:sticky sm:left-0 sm:z-10 bg-white group-hover:bg-[#FAF8F4]">
                             {String(idx + 1).padStart(2, '0')}
                           </td>
-                          <td className="py-2.5 px-4 sm:sticky sm:left-[44px] sm:z-10 bg-white group-hover:bg-[#FAF8F4] sm:border-r sm:border-[#E7E4DE] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
-                            <div className="font-semibold text-[#0F172A]">{st.name}</div>
-                            <div className="text-[11px] text-[#475569]">
+                          <td className="py-2.5 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[200px] sm:max-w-[220px] sticky left-0 z-10 sm:left-[44px] bg-white group-hover:bg-[#FAF8F4] border-r border-[#E7E4DE] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                            <div
+                              className="font-semibold text-[#0F172A] truncate sm:whitespace-normal sm:break-words"
+                              title={st.name}
+                            >
+                              {st.name}
+                            </div>
+                            <div className="text-[11px] text-[#475569] truncate sm:whitespace-normal">
                               {st.kelas} · {st.gender} · {st.kota}
                             </div>
                           </td>
@@ -392,7 +402,7 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
                                 {formatNahwuNumber(s.finalScore)}
                               </span>
                             ) : (
-                              <span className="text-[#64748B]">—</span>
+                              <span className="text-[#475569]">—</span>
                             )}
                           </td>
                           <td className="py-2.5 px-4 text-center whitespace-nowrap">
@@ -424,6 +434,12 @@ export const NahwuRecapView: React.FC<NahwuRecapViewProps> = ({
           </>
         )}
       </div>
+
+      <SuccessToast
+        title="Ekspor CSV Berhasil"
+        message={csvToast}
+        onClose={() => setCsvToast(null)}
+      />
     </div>
   );
 };

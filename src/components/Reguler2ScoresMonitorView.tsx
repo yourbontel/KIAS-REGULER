@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Award,
   BookOpen,
   CheckCircle2,
@@ -86,6 +87,45 @@ function scoreBadgeClass(score: number): string {
     : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]';
 }
 
+const HAS_ARABIC_RE = /[\u0600-\u06FF]/;
+const HAS_LATIN_RE = /[A-Za-z]/;
+const ARABIC_RUN_RE =
+  /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
+
+function renderArabicAwareText(text: string): React.ReactNode {
+  if (!HAS_ARABIC_RE.test(text)) return text;
+  if (!HAS_LATIN_RE.test(text)) {
+    return (
+      <span dir="rtl" lang="ar" className="font-arabic text-base leading-[2.0] inline-block">
+        {text}
+      </span>
+    );
+  }
+  const parts = text.split(ARABIC_RUN_RE);
+  return parts.map((part, idx) =>
+    HAS_ARABIC_RE.test(part) ? (
+      <bdi
+        key={idx}
+        dir="rtl"
+        lang="ar"
+        className="font-arabic text-base leading-[2.0] inline-block px-0.5"
+      >
+        {part}
+      </bdi>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
+
+function renderScoreStatusIcon(score: number, sizeClass = 'w-3 h-3') {
+  return score >= PASSING_SCORE ? (
+    <CheckCircle2 className={`${sizeClass} shrink-0`} aria-hidden="true" />
+  ) : (
+    <AlertTriangle className={`${sizeClass} shrink-0`} aria-hidden="true" />
+  );
+}
+
 interface ReviewModalState {
   studentId: string;
   studentName: string;
@@ -143,6 +183,25 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
   const [detailStudentId, setDetailStudentId] = useState<string | null>(null);
   const [reviewModal, setReviewModal] = useState<ReviewModalState | null>(null);
   const [resetBusyKey, setResetBusyKey] = useState<string | null>(null);
+  const [pendingResetTarget, setPendingResetTarget] = useState<{
+    studentId: string;
+    studentName: string;
+    babId: Reguler2BabId;
+    scope?: Reguler2ExamScope;
+    format?: Reguler2ExamFormat;
+    label: string;
+  } | null>(null);
+  const resetDialogRef = useRef<HTMLDivElement | null>(null);
+  const resetTriggerRef = useRef<HTMLElement | null>(null);
+  const isResetConfirmBusy = Boolean(
+    pendingResetTarget &&
+      resetBusyKey ===
+        `${pendingResetTarget.studentId}:${pendingResetTarget.scope || 'all'}:${
+          pendingResetTarget.format || 'all'
+        }`
+  );
+  const isResetConfirmBusyRef = useRef(isResetConfirmBusy);
+  isResetConfirmBusyRef.current = isResetConfirmBusy;
 
   useEffect(() => {
     if (controlledGender !== undefined) {
@@ -174,16 +233,36 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
   }, [loadOverview]);
 
   useEffect(() => {
-    if (!detailStudentId && !reviewModal) return;
+    if (!detailStudentId && !reviewModal && !pendingResetTarget) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (reviewModal) setReviewModal(null);
-        else setDetailStudentId(null);
+        if (pendingResetTarget) {
+          if (!isResetConfirmBusyRef.current) setPendingResetTarget(null);
+        } else if (reviewModal) {
+          setReviewModal(null);
+        } else {
+          setDetailStudentId(null);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [detailStudentId, reviewModal]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [detailStudentId, reviewModal, pendingResetTarget]);
+
+  useEffect(() => {
+    if (!pendingResetTarget) return;
+    resetTriggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    resetDialogRef.current?.focus();
+    return () => {
+      resetTriggerRef.current?.focus();
+    };
+  }, [pendingResetTarget]);
 
   const studentsById = useMemo(
     () => new Map(students.map((st) => [st.id, st])),
@@ -457,48 +536,60 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
     }
   };
 
-  const handleResetTulis = async (params: {
+  const handleResetTulis = (params: {
     studentId: string;
     studentName: string;
     babId?: Reguler2BabId;
     scope?: Reguler2ExamScope;
     format?: Reguler2ExamFormat;
   }) => {
+    if (resetBusyKey) return;
     const targetBab = params.babId ?? babTab;
     const label =
       params.scope && params.format
         ? `${getScopeLabel(params.scope)} · ${REGULER2_EXAM_FORMAT_META[params.format].label}`
         : `SEMUA nilai Ujian Tulisan (${REGULER2_BAB_META[targetBab].title})`;
-    const confirmed = window.confirm(
-      `Reset ${label} untuk ${params.studentName}?\n\nSantri akan dapat mengerjakan ulang format yang di-reset.`
-    );
-    if (!confirmed) return;
+    setPendingResetTarget({
+      studentId: params.studentId,
+      studentName: params.studentName,
+      babId: targetBab,
+      scope: params.scope,
+      format: params.format,
+      label,
+    });
+  };
 
-    const busyKey = `${params.studentId}:${params.scope || 'all'}:${params.format || 'all'}`;
+  const handleConfirmResetTulis = async () => {
+    const target = pendingResetTarget;
+    if (!target) return;
+    const busyKey = `${target.studentId}:${target.scope || 'all'}:${target.format || 'all'}`;
+    if (resetBusyKey === busyKey) return;
     setResetBusyKey(busyKey);
     setNotice(null);
     try {
       await resetAdminReguler2TulisAttempt({
-        babId: targetBab,
-        studentId: params.studentId,
-        scope: params.scope,
-        format: params.format,
+        babId: target.babId,
+        studentId: target.studentId,
+        scope: target.scope,
+        format: target.format,
       });
+      setPendingResetTarget(null);
       setNotice({
         type: 'success',
-        text: `Berhasil mereset ${label} untuk ${params.studentName}.`,
+        text: `Berhasil mereset ${target.label} untuk ${target.studentName}.`,
       });
       if (
         reviewModal &&
-        reviewModal.studentId === params.studentId &&
-        (!params.scope || reviewModal.scope === params.scope) &&
-        (!params.format || reviewModal.format === params.format)
+        reviewModal.studentId === target.studentId &&
+        (!target.scope || reviewModal.scope === target.scope) &&
+        (!target.format || reviewModal.format === target.format)
       ) {
         setReviewModal(null);
       }
       await loadOverview();
       window.dispatchEvent(new Event('reguler2-scores-updated'));
     } catch (err) {
+      setPendingResetTarget(null);
       setNotice({
         type: 'error',
         text: err instanceof Error ? err.message : 'Gagal mereset nilai tulisan.',
@@ -663,7 +754,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
               <button
                 type="button"
                 onClick={() => onOpenLisanResults(babTab)}
-                className="font-semibold text-[#065F46] hover:underline"
+                className="min-h-[40px] inline-flex items-center px-2.5 rounded-lg text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5] hover:underline transition-colors"
               >
                 Nilai Lisan →
               </button>
@@ -742,12 +833,12 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] bg-white border border-[#D6D3CD] rounded-lg px-3 py-1.5 cursor-pointer select-none">
+              <label className="min-h-[40px] inline-flex items-center gap-2 text-xs font-medium text-[#475569] bg-white border border-[#8C877D] rounded-lg px-3 py-1.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={showDemo}
                   onChange={(e) => setShowDemo(e.target.checked)}
-                  className="rounded border-[#D6D3CD] text-[#065F46] focus:ring-[#065F46]"
+                  className="w-4 h-4 rounded border-[#8C877D] text-[#065F46] focus:ring-[#065F46]"
                 />
                 Akun Demo
               </label>
@@ -767,7 +858,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   type="button"
                   onClick={handleExportCsv}
                   disabled={visibleStudents.length === 0}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#004532] disabled:bg-[#E7E4DE] disabled:text-[#475569] rounded-lg transition-colors"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:bg-[#E7E4DE] disabled:text-[#475569] rounded-lg transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh CSV
@@ -841,7 +932,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
               aria-label="Filter Kelompok"
               value={genderFilter}
               onChange={(e) => setGenderFilter(e.target.value as 'Semua' | StudentGender)}
-              className="min-h-[40px] px-3 py-1.5 text-xs font-medium bg-white border border-[#D6D3CD] rounded-lg text-[#0F172A]"
+              className="min-h-[40px] px-3 py-1.5 text-base sm:text-xs font-medium bg-white border border-[#8C877D] rounded-lg text-[#0F172A]"
             >
               <option value="Semua">Ikhwan &amp; Akhwat</option>
               <option value="Ikhwan">Ikhwan</option>
@@ -853,7 +944,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                 aria-label="Filter Status Pengerjaan"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                className="min-h-[40px] px-3 py-1.5 text-xs font-medium bg-white border border-[#D6D3CD] rounded-lg text-[#0F172A]"
+                className="min-h-[40px] px-3 py-1.5 text-base sm:text-xs font-medium bg-white border border-[#8C877D] rounded-lg text-[#0F172A]"
               >
                 <option value="all">Semua Status</option>
                 <option value="started">Sudah Ada Nilai / Rekaman</option>
@@ -872,18 +963,28 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                 placeholder={
                   subView === 'history' ? 'Cari nama / kode verifikasi...' : 'Cari nama / kota...'
                 }
-                className="min-h-[40px] pl-9 pr-3 py-1.5 text-xs bg-white border border-[#D6D3CD] rounded-lg w-full text-[#0F172A] placeholder:text-[#64748B]"
+                className="min-h-[40px] pl-9 pr-3 py-1.5 text-base sm:text-xs bg-white border border-[#8C877D] rounded-lg w-full text-[#0F172A] placeholder:text-[#475569]"
               />
             </div>
           </div>
 
-          <div className="text-[11px] text-[#475569]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569]">
             {subView === 'matrix' ? (
-              <span>
-                Menampilkan <strong className="text-[#0F172A] tabular-nums">{visibleStudents.length}</strong>{' '}
-                santri · KKM <strong className="text-[#065F46] tabular-nums">{PASSING_SCORE}</strong>
-                {scopeTab !== 'overview' && ' · Klik angka Tulis untuk tinjau jawaban'}
-              </span>
+              <>
+                <span>
+                  Menampilkan <strong className="text-[#0F172A] tabular-nums">{visibleStudents.length}</strong>{' '}
+                  santri · KKM <strong className="text-[#065F46] tabular-nums">{PASSING_SCORE}</strong>
+                  {scopeTab !== 'overview' && ' · Klik angka Tulis untuk tinjau jawaban'}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] font-semibold">
+                  <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                  Lulus (≥{PASSING_SCORE})
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] font-semibold">
+                  <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                  &lt;KKM
+                </span>
+              </>
             ) : (
               <span>
                 Menampilkan <strong className="text-[#0F172A] tabular-nums">{visibleRecentSessions.length}</strong>{' '}
@@ -897,11 +998,11 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
         {subView === 'matrix' && (
           <div>
             {!loading && visibleStudents.length > 0 && (
-              <div className="sm:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] text-[11px] font-medium text-[#065F46] text-center">
+              <div className="xl:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] text-[11px] font-medium text-[#065F46] text-center">
                 ← Geser tabel ke kiri/kanan untuk melihat semua kolom →
               </div>
             )}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto isolate">
             {loading && Object.keys(scoresByStudent).length === 0 ? (
               <div className="py-14 flex items-center justify-center gap-2 text-xs text-[#475569]">
                 <RefreshCw className="w-4 h-4 animate-spin text-[#065F46]" />
@@ -978,30 +1079,38 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                               >
                                 {sum.tulisAvg !== null ? (
                                   <span
-                                    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-semibold ${scoreBadgeClass(
+                                    aria-label={`Tulis ${sum.tulisAvg} (${
+                                      sum.tulisAvg >= PASSING_SCORE ? 'Lulus' : 'Di bawah KKM'
+                                    })`}
+                                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[11px] font-semibold ${scoreBadgeClass(
                                       sum.tulisAvg
                                     )}`}
                                   >
-                                    T:{sum.tulisAvg}
+                                    {renderScoreStatusIcon(sum.tulisAvg, 'w-2.5 h-2.5')}
+                                    <span>T:{sum.tulisAvg}</span>
                                   </span>
                                 ) : (
-                                  <span className="text-[#64748B] text-[11px]">—</span>
+                                  <span className="text-[#475569] text-[11px]">—</span>
                                 )}
-                                <span className="text-[#64748B]">/</span>
+                                <span className="text-[#475569]">/</span>
                                 {sum.lisanAvg !== null ? (
                                   <span
-                                    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-semibold ${scoreBadgeClass(
+                                    aria-label={`Lisan ${sum.lisanAvg} (${
+                                      sum.lisanAvg >= PASSING_SCORE ? 'Lulus' : 'Di bawah KKM'
+                                    })`}
+                                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[11px] font-semibold ${scoreBadgeClass(
                                       sum.lisanAvg
                                     )}`}
                                   >
-                                    L:{sum.lisanAvg}
+                                    {renderScoreStatusIcon(sum.lisanAvg, 'w-2.5 h-2.5')}
+                                    <span>L:{sum.lisanAvg}</span>
                                   </span>
                                 ) : hasPendingRec ? (
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold">
                                     Rec
                                   </span>
                                 ) : (
-                                  <span className="text-[#64748B] text-[11px]">—</span>
+                                  <span className="text-[#475569] text-[11px]">—</span>
                                 )}
                               </button>
                             </td>
@@ -1018,27 +1127,35 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                         <td className="py-2.5 px-3 text-center tabular-nums">
                           {overall.tulisAvg !== null ? (
                             <span
-                              className={`inline-block min-w-[2.4rem] px-2 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
+                              className={`inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded border font-semibold text-xs whitespace-nowrap ${scoreBadgeClass(
                                 overall.tulisAvg
                               )}`}
                             >
-                              {overall.tulisAvg}
+                              {renderScoreStatusIcon(overall.tulisAvg)}
+                              <span>{overall.tulisAvg}</span>
+                              <span className="text-[11px] font-medium">
+                                {overall.tulisAvg >= PASSING_SCORE ? 'Lulus' : '<KKM'}
+                              </span>
                             </span>
                           ) : (
-                            <span className="text-[#64748B]">—</span>
+                            <span className="text-[#475569]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-center tabular-nums">
                           {overall.lisanAvg !== null ? (
                             <span
-                              className={`inline-block min-w-[2.4rem] px-2 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
+                              className={`inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded border font-semibold text-xs whitespace-nowrap ${scoreBadgeClass(
                                 overall.lisanAvg
                               )}`}
                             >
-                              {overall.lisanAvg}
+                              {renderScoreStatusIcon(overall.lisanAvg)}
+                              <span>{overall.lisanAvg}</span>
+                              <span className="text-[11px] font-medium">
+                                {overall.lisanAvg >= PASSING_SCORE ? 'Lulus' : '<KKM'}
+                              </span>
                             </span>
                           ) : (
-                            <span className="text-[#64748B]">—</span>
+                            <span className="text-[#475569]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
@@ -1130,14 +1247,18 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                     )
                                   }
                                   title={`Klik untuk lihat jawaban ${fmt.label} (${entry.correct}/${entry.total} · ${entry.updatedAt})`}
-                                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center px-2 py-1 rounded-lg border font-semibold text-xs hover:ring-2 hover:ring-[#065F46]/30 transition-all ${scoreBadgeClass(
+                                  aria-label={`${fmt.label}: ${entry.score} (${
+                                    entry.score >= PASSING_SCORE ? 'Lulus' : 'Di bawah KKM'
+                                  })`}
+                                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-0.5 px-2 py-1 rounded-lg border font-semibold text-xs hover:ring-2 hover:ring-[#065F46]/30 transition-all ${scoreBadgeClass(
                                     entry.score
                                   )}`}
                                 >
-                                  {entry.score}
+                                  {renderScoreStatusIcon(entry.score, 'w-2.5 h-2.5')}
+                                  <span>{entry.score}</span>
                                 </button>
                               ) : (
-                                <span className="text-[#64748B]">—</span>
+                                <span className="text-[#475569]">—</span>
                               )}
                             </td>
                           );
@@ -1146,18 +1267,20 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           {sum.tulisAvg !== null ? (
                             <div className="space-y-0.5">
                               <span
-                                className={`inline-block min-w-[2.4rem] px-1.5 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
+                                className={`inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded border font-semibold text-xs whitespace-nowrap ${scoreBadgeClass(
                                   sum.tulisAvg
                                 )}`}
                               >
-                                {sum.tulisAvg}
+                                {renderScoreStatusIcon(sum.tulisAvg)}
+                                <span>{sum.tulisAvg}</span>
                               </span>
                               <div className="text-[11px] text-[#475569]">
-                                {sum.tulisCompleted}/{sum.tulisTotal}
+                                {sum.tulisCompleted}/{sum.tulisTotal} ·{' '}
+                                {sum.tulisAvg >= PASSING_SCORE ? 'Lulus' : '<KKM'}
                               </div>
                             </div>
                           ) : (
-                            <span className="text-[#64748B]">—</span>
+                            <span className="text-[#475569]">—</span>
                           )}
                         </td>
                         {LISAN_MODES.map((mode) => {
@@ -1169,11 +1292,15 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                               {entry ? (
                                 <span
                                   title={entry.note || `Dinilai ${entry.updatedAt}`}
-                                  className={`inline-block min-w-[2.3rem] px-1.5 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
+                                  aria-label={`${mode.label}: ${entry.score} (${
+                                    entry.score >= PASSING_SCORE ? 'Lulus' : 'Di bawah KKM'
+                                  })`}
+                                  className={`inline-flex items-center justify-center gap-0.5 px-1.5 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
                                     entry.score
                                   )}`}
                                 >
-                                  {entry.score}
+                                  {renderScoreStatusIcon(entry.score, 'w-2.5 h-2.5')}
+                                  <span>{entry.score}</span>
                                 </span>
                               ) : hasRecording ? (
                                 <button
@@ -1185,7 +1312,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                   Rekaman
                                 </button>
                               ) : (
-                                <span className="text-[#64748B]">—</span>
+                                <span className="text-[#475569]">—</span>
                               )}
                             </td>
                           );
@@ -1194,31 +1321,37 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           {sum.lisanAvg !== null ? (
                             <div className="space-y-0.5">
                               <span
-                                className={`inline-block min-w-[2.4rem] px-1.5 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
+                                className={`inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded border font-semibold text-xs whitespace-nowrap ${scoreBadgeClass(
                                   sum.lisanAvg
                                 )}`}
                               >
-                                {sum.lisanAvg}
+                                {renderScoreStatusIcon(sum.lisanAvg)}
+                                <span>{sum.lisanAvg}</span>
                               </span>
                               <div className="text-[11px] text-[#475569]">
-                                {sum.lisanCompleted}/{sum.lisanTotal}
+                                {sum.lisanCompleted}/{sum.lisanTotal} ·{' '}
+                                {sum.lisanAvg >= PASSING_SCORE ? 'Lulus' : '<KKM'}
                               </div>
                             </div>
                           ) : (
-                            <span className="text-[#64748B]">—</span>
+                            <span className="text-[#475569]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-center tabular-nums">
                           {sum.finalScore !== null ? (
                             <span
-                              className={`inline-block min-w-[2.6rem] px-2 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
+                              className={`inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded border font-semibold text-xs whitespace-nowrap ${scoreBadgeClass(
                                 sum.finalScore
                               )}`}
                             >
-                              {sum.finalScore}
+                              {renderScoreStatusIcon(sum.finalScore)}
+                              <span>{sum.finalScore}</span>
+                              <span className="text-[11px] font-medium">
+                                {sum.finalScore >= PASSING_SCORE ? 'Lulus' : '<KKM'}
+                              </span>
                             </span>
                           ) : (
-                            <span className="text-xs text-[#64748B]">—</span>
+                            <span className="text-xs text-[#475569]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
@@ -1245,11 +1378,11 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
         {subView === 'history' && (
           <div>
             {visibleRecentSessions.length > 0 && (
-              <div className="sm:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] text-[11px] font-medium text-[#065F46] text-center">
+              <div className="lg:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] text-[11px] font-medium text-[#065F46] text-center">
                 ← Geser tabel ke kiri/kanan untuk melihat semua kolom →
               </div>
             )}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto isolate">
             {visibleRecentSessions.length === 0 ? (
               <div className="py-14 text-center text-xs text-[#475569]">
                 Belum ada riwayat pengerjaan Ujian Tulisan pada filter ini.
@@ -1316,9 +1449,11 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                               sess.score
                             )}`}
                           >
-                            {sess.score}
+                            {renderScoreStatusIcon(sess.score)}
+                            <span>{sess.score}</span>
                             <span className="text-[11px] font-medium">
-                              ({sess.correctCount}/{sess.totalQuestions})
+                              ({sess.correctCount}/{sess.totalQuestions} ·{' '}
+                              {sess.score >= PASSING_SCORE ? 'Lulus' : '<KKM'})
                             </span>
                           </span>
                         </td>
@@ -1437,13 +1572,21 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           {sum.lisanCompleted}/3)
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded border font-semibold ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold ${
                             sum.finalScore === null
                               ? 'bg-white border-[#D6D3CD] text-[#475569]'
                               : scoreBadgeClass(sum.finalScore)
                           }`}
                         >
-                          Akhir: {sum.finalScore ?? '—'}
+                          {sum.finalScore !== null && renderScoreStatusIcon(sum.finalScore)}
+                          <span>
+                            Akhir: {sum.finalScore ?? '—'}
+                            {sum.finalScore !== null
+                              ? sum.finalScore >= PASSING_SCORE
+                                ? ' · Lulus'
+                                : ' · <KKM'
+                              : ''}
+                          </span>
                         </span>
                       </div>
                     </div>
@@ -1475,11 +1618,12 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                 {entry ? (
                                   <div className="flex items-center gap-1.5 shrink-0">
                                     <span
-                                      className={`px-2 py-0.5 rounded border font-semibold tabular-nums ${scoreBadgeClass(
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold tabular-nums ${scoreBadgeClass(
                                         entry.score
                                       )}`}
                                     >
-                                      {entry.score}
+                                      {renderScoreStatusIcon(entry.score)}
+                                      <span>{entry.score}</span>
                                     </span>
                                     <button
                                       type="button"
@@ -1557,11 +1701,12 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                 </div>
                                 {entry ? (
                                   <span
-                                    className={`px-2 py-0.5 rounded border font-semibold tabular-nums shrink-0 ${scoreBadgeClass(
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold tabular-nums shrink-0 ${scoreBadgeClass(
                                       entry.score
                                     )}`}
                                   >
-                                    {entry.score}
+                                    {renderScoreStatusIcon(entry.score)}
+                                    <span>{entry.score}</span>
                                   </span>
                                 ) : hasRec ? (
                                   <button
@@ -1723,29 +1868,106 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           )}
                         </div>
 
-                        <p dir="auto" className="text-xs sm:text-sm font-medium text-[#0F172A] leading-relaxed">{rec.prompt}</p>
+                        <p
+                          dir="auto"
+                          className={`text-xs sm:text-sm font-medium text-[#0F172A] ${
+                            HAS_ARABIC_RE.test(rec.prompt) ? 'leading-[1.9]' : 'leading-relaxed'
+                          }`}
+                        >
+                          {renderArabicAwareText(rec.prompt)}
+                        </p>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                          <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3 py-2">
-                            <span className="text-[#475569]">Jawaban Santri: </span>
-                            <span dir="auto" className="font-semibold text-[#0F172A]">
-                              {rec.userAnswerSummary}
+                          <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3 py-2 flex flex-wrap items-baseline gap-1.5">
+                            <span className="text-[#475569] shrink-0">Jawaban Santri:</span>
+                            <span className="font-semibold text-[#0F172A]">
+                              {renderArabicAwareText(rec.userAnswerSummary)}
                             </span>
                           </div>
-                          <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2">
-                            <span className="text-[#065F46]">Kunci Jawaban: </span>
-                            <span dir="auto" className="font-semibold text-[#0F172A]">
-                              {rec.correctAnswerSummary}
+                          <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2 flex flex-wrap items-baseline gap-1.5">
+                            <span className="text-[#065F46] shrink-0">Kunci Jawaban:</span>
+                            <span className="font-semibold text-[#0F172A]">
+                              {renderArabicAwareText(rec.correctAnswerSummary)}
                             </span>
                           </div>
                         </div>
 
-                        <p dir="auto" className="text-xs text-[#475569] leading-relaxed">{rec.explanation}</p>
+                        <p
+                          dir="auto"
+                          className={`text-xs text-[#475569] ${
+                            HAS_ARABIC_RE.test(rec.explanation) ? 'leading-[1.9]' : 'leading-relaxed'
+                          }`}
+                        >
+                          {renderArabicAwareText(rec.explanation)}
+                        </p>
                       </div>
                     ))}
                   </div>
                 </>
               ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* MODAL 3: KONFIRMASI RESET NILAI TULISAN (Kitab-Cetak) */}
+      {pendingResetTarget && (
+        <div
+          className="fixed inset-0 z-[60] bg-[#0F172A]/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="r2-reset-tulis-confirm-title"
+          onClick={() => {
+            if (!isResetConfirmBusy) setPendingResetTarget(null);
+          }}
+        >
+          <div
+            ref={resetDialogRef}
+            tabIndex={-1}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-[#D6D3CD] shadow-xl outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5 min-w-0">
+                  <h2
+                    id="r2-reset-tulis-confirm-title"
+                    className="font-display text-base sm:text-lg font-semibold text-[#0F172A]"
+                  >
+                    Reset Nilai Ujian Tulisan?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    Anda akan mereset{' '}
+                    <strong className="text-[#0F172A]">{pendingResetTarget.label}</strong> untuk{' '}
+                    <strong className="text-[#0F172A]">{pendingResetTarget.studentName}</strong>.
+                  </p>
+                  <p className="text-xs text-[#475569] leading-relaxed">
+                    Santri akan dapat mengerjakan ulang format ujian yang di-reset.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#E7E4DE]">
+                <button
+                  type="button"
+                  disabled={isResetConfirmBusy}
+                  onClick={() => setPendingResetTarget(null)}
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={isResetConfirmBusy}
+                  onClick={() => void handleConfirmResetTulis()}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {isResetConfirmBusy ? 'Mereset...' : 'Ya, Reset Nilai'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

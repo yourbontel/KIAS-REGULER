@@ -107,11 +107,28 @@ export function clearLegacyLocalReguler2Scores(): void {
   }
 }
 
+export interface FetchReguler2ScoresOptions {
+  babId?: Reguler2BabId;
+  studentId?: string;
+}
+
+export interface Reguler2RankingRow {
+  studentId: string;
+  bab1Avg: number | null;
+  bab2Avg: number | null;
+  overallAvg: number | null;
+  completedCount: number;
+  totalComponents: number;
+  lastActivityAt: string | null;
+}
+
 export async function fetchReguler2ScoresFromServer(
-  studentId?: string
+  options?: FetchReguler2ScoresOptions
 ): Promise<ServerReguler2ScoresResponse> {
-  const qs = studentId ? `&studentId=${encodeURIComponent(studentId)}` : '';
-  const res = await fetch(`/api/reguler2-exam?action=scores${qs}`, {
+  const params = new URLSearchParams({ action: 'scores' });
+  if (options?.babId) params.set('babId', options.babId);
+  if (options?.studentId) params.set('studentId', options.studentId);
+  const res = await fetch(`/api/reguler2-exam?${params.toString()}`, {
     cache: 'no-store',
     credentials: 'same-origin',
   });
@@ -120,6 +137,22 @@ export async function fetchReguler2ScoresFromServer(
     throw new Error(data?.error || `Gagal memuat nilai Reguler 2 (HTTP ${res.status}).`);
   }
   return data as ServerReguler2ScoresResponse;
+}
+
+export async function fetchReguler2RankingFromServer(): Promise<{
+  rankings: Reguler2RankingRow[];
+}> {
+  const res = await fetch('/api/reguler2-exam?action=ranking', {
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal memuat peringkat Reguler 2 (HTTP ${res.status}).`);
+  }
+  return {
+    rankings: Array.isArray(data?.rankings) ? (data.rankings as Reguler2RankingRow[]) : [],
+  };
 }
 
 export async function startReguler2TulisSession(

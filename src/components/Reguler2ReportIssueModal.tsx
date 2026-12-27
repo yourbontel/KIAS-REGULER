@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Flag,
   RefreshCw,
@@ -81,6 +82,30 @@ const MODE_SHORT_LABEL: Record<string, string> = {
   gundul: 'Koreksi Tashrif',
 };
 
+const HAS_ARABIC_RE = /[\u0600-\u06FF]/;
+const HAS_LATIN_RE = /[A-Za-z]/;
+const ARABIC_RUN_RE =
+  /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
+
+function renderArabicAwareContent(text: string): React.ReactNode {
+  if (!HAS_ARABIC_RE.test(text)) return text;
+  const parts = text.split(ARABIC_RUN_RE);
+  return parts.map((part, i) =>
+    HAS_ARABIC_RE.test(part) ? (
+      <bdi
+        key={i}
+        dir="rtl"
+        lang="ar"
+        className="font-arabic text-base leading-[2.0] inline-block px-0.5"
+      >
+        {part}
+      </bdi>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+}
+
 interface Reguler2ReportIssueModalProps {
   target: Reguler2ReportTarget | null;
   onClose: () => void;
@@ -106,13 +131,18 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
 
   useEffect(() => {
     if (!target) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !isSubmitting) {
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [target, isSubmitting, onClose]);
 
   if (!target) return null;
@@ -194,7 +224,7 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] w-full rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-xs sm:text-sm font-semibold transition-colors"
+              className="min-h-[44px] w-full rounded-lg bg-[#065F46] hover:bg-[#064E3B] text-white text-xs sm:text-sm font-semibold transition-colors"
             >
               Tutup &amp; Lanjutkan
             </button>
@@ -213,9 +243,26 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
                   {target.scopeLabel || SCOPE_SHORT_LABEL[target.scope] || target.scope}
                 </span>
               </div>
-              <p dir="auto" className="text-xs text-[#0F172A] font-medium line-clamp-2 leading-relaxed">
-                {target.questionLabel || target.questionId}
-              </p>
+              {(() => {
+                const labelText = target.questionLabel || target.questionId;
+                const isPureArabic = HAS_ARABIC_RE.test(labelText) && !HAS_LATIN_RE.test(labelText);
+                return isPureArabic ? (
+                  <p
+                    dir="rtl"
+                    lang="ar"
+                    className="font-arabic text-base font-semibold text-[#0F172A] leading-[2.0] break-words"
+                  >
+                    {labelText}
+                  </p>
+                ) : (
+                  <p
+                    dir="auto"
+                    className="text-xs sm:text-sm text-[#0F172A] font-medium leading-[1.9] break-words"
+                  >
+                    {renderArabicAwareContent(labelText)}
+                  </p>
+                );
+              })()}
             </div>
 
             <div className="space-y-2">
@@ -273,7 +320,7 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={1000}
                 placeholder="Contoh: harakat dhammah pada kata يَنْصُرُ tertulis fathah, atau audio soal no 3 terpotong..."
-                className="w-full min-h-[88px] rounded-lg border border-[#D6D3CD] bg-white px-3 py-2 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#065F46] focus:ring-2 focus:ring-[#065F46]/20 focus-visible:outline-2 focus-visible:outline-[#065F46]"
+                className="w-full min-h-[88px] rounded-lg border border-[#8C877D] bg-white px-3 py-2 text-base sm:text-sm text-[#0F172A] placeholder:text-[#475569] focus:border-[#065F46] focus:ring-2 focus:ring-[#065F46]/20 focus-visible:outline-2 focus-visible:outline-[#065F46]"
               />
             </div>
 
@@ -323,6 +370,34 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'open' | 'resolved'>('open');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDeleteItem, setPendingDeleteItem] = useState<Reguler2QuestionReportItem | null>(
+    null
+  );
+  const deleteDialogRef = useRef<HTMLDivElement | null>(null);
+  const deleteTriggerRef = useRef<HTMLElement | null>(null);
+  const isDeletingPending = Boolean(pendingDeleteItem && busyId === pendingDeleteItem.id);
+  const isDeletingPendingRef = useRef(isDeletingPending);
+  isDeletingPendingRef.current = isDeletingPending;
+
+  useEffect(() => {
+    if (!pendingDeleteItem) return;
+    deleteTriggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    deleteDialogRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isDeletingPendingRef.current) {
+        setPendingDeleteItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      deleteTriggerRef.current?.focus();
+    };
+  }, [pendingDeleteItem]);
 
   const loadReports = async () => {
     setLoading(true);
@@ -363,11 +438,13 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
     }
   };
 
-  const handleDelete = async (item: Reguler2QuestionReportItem) => {
-    if (!window.confirm('Hapus laporan soal ini dari database?')) return;
+  const handleConfirmDelete = async () => {
+    const item = pendingDeleteItem;
+    if (!item || busyId === item.id) return;
     setBusyId(item.id);
     try {
       await deleteAdminReguler2QuestionReport(item.id);
+      setPendingDeleteItem(null);
       await loadReports();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menghapus laporan.');
@@ -489,8 +566,30 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
                 <div className="rounded-lg bg-white border border-[#E7E4DE] px-3 py-2 space-y-0.5">
                   <div className="text-[11px] font-mono text-[#475569]">ID: {item.questionId}</div>
                   {item.questionLabel && (
-                    <div dir="auto" className="text-xs font-medium text-[#0F172A] leading-relaxed">
-                      {item.questionLabel}
+                    <div
+                      dir={
+                        HAS_ARABIC_RE.test(item.questionLabel) &&
+                        !HAS_LATIN_RE.test(item.questionLabel)
+                          ? 'rtl'
+                          : 'auto'
+                      }
+                      lang={
+                        HAS_ARABIC_RE.test(item.questionLabel) &&
+                        !HAS_LATIN_RE.test(item.questionLabel)
+                          ? 'ar'
+                          : undefined
+                      }
+                      className={
+                        HAS_ARABIC_RE.test(item.questionLabel) &&
+                        !HAS_LATIN_RE.test(item.questionLabel)
+                          ? 'font-arabic text-base font-semibold text-[#0F172A] leading-[2.0] break-words'
+                          : 'text-xs sm:text-sm font-medium text-[#0F172A] leading-[1.9] break-words'
+                      }
+                    >
+                      {HAS_ARABIC_RE.test(item.questionLabel) &&
+                      !HAS_LATIN_RE.test(item.questionLabel)
+                        ? item.questionLabel
+                        : renderArabicAwareContent(item.questionLabel)}
                     </div>
                   )}
                 </div>
@@ -514,7 +613,7 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
                       onClick={() => void handleToggleStatus(item)}
                       className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-50 ${
                         item.status === 'open'
-                          ? 'bg-[#065F46] border-[#065F46] text-white hover:bg-[#004532]'
+                          ? 'bg-[#065F46] border-[#065F46] text-white hover:bg-[#064E3B]'
                           : 'bg-white border-[#D6D3CD] text-[#475569] hover:text-[#0F172A]'
                       }`}
                     >
@@ -533,7 +632,7 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
                     <button
                       type="button"
                       disabled={isBusy}
-                      onClick={() => void handleDelete(item)}
+                      onClick={() => setPendingDeleteItem(item)}
                       className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded-lg border border-[#FECACA] bg-white hover:bg-[#FEF2F2] text-[#991B1B] text-xs font-semibold transition-colors disabled:opacity-50"
                       title="Hapus laporan"
                       aria-label={`Hapus laporan ${item.questionId}`}
@@ -547,6 +646,69 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
           })
         )}
       </div>
+
+      {pendingDeleteItem && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="r2-delete-report-title"
+          onClick={() => {
+            if (!isDeletingPending) setPendingDeleteItem(null);
+          }}
+        >
+          <div
+            ref={deleteDialogRef}
+            tabIndex={-1}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-[#D6D3CD] shadow-xl outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5 min-w-0">
+                  <h2
+                    id="r2-delete-report-title"
+                    className="font-display text-base sm:text-lg font-semibold text-[#0F172A]"
+                  >
+                    Hapus Laporan Soal?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    Laporan untuk soal{' '}
+                    <strong className="font-mono text-[#0F172A] break-all">
+                      {pendingDeleteItem.questionId}
+                    </strong>{' '}
+                    dari <strong className="text-[#0F172A]">{pendingDeleteItem.studentName}</strong>{' '}
+                    akan dihapus permanen dari database.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#E7E4DE]">
+                <button
+                  type="button"
+                  disabled={isDeletingPending}
+                  onClick={() => setPendingDeleteItem(null)}
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingPending}
+                  onClick={() => void handleConfirmDelete()}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {isDeletingPending ? 'Menghapus...' : 'Ya, Hapus Laporan'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

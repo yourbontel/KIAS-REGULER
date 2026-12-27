@@ -199,12 +199,36 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+const HAS_ARABIC_RE = /[\u0600-\u06FF]/;
+const ARABIC_RUN_RE =
+  /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
+
+function renderArabicAwareLabel(text: string): React.ReactNode {
+  if (!HAS_ARABIC_RE.test(text)) return text;
+  const parts = text.split(ARABIC_RUN_RE);
+  return parts.map((part, idx) =>
+    HAS_ARABIC_RE.test(part) ? (
+      <bdi
+        key={idx}
+        dir="rtl"
+        lang="ar"
+        className="font-arabic text-base font-bold leading-[2.0] inline-block px-0.5"
+      >
+        {part}
+      </bdi>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
+
 interface Reguler2LisanViewProps {
   babId?: Reguler2BabId;
   canGradeLisan?: boolean;
   resultsOnly?: boolean;
   embedded?: boolean;
   onSessionChange?: (active: boolean) => void;
+  onSessionActiveChange?: (active: boolean) => void;
 }
 
 export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
@@ -213,6 +237,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   resultsOnly = false,
   embedded = false,
   onSessionChange,
+  onSessionActiveChange,
 }) => {
   const babMeta = REGULER2_BAB_META[babId];
   const activeShighatColumns = useMemo(
@@ -233,6 +258,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const [selectedBina, setSelectedBina] = useState<LisanBinaScope>('shahih');
   const [activeMode, setActiveMode] = useState<LisanMode>('sambung');
   const [sfxMuted, setSfxMuted] = useState(false);
+  const sfxMutedRef = useRef(false);
+  sfxMutedRef.current = sfxMuted;
+  const [examOpen, setExamOpen] = useState(true);
   const [showRefTable, setShowRefTable] = useState(false);
 
   // --- Flashcard Kilat state ---
@@ -422,7 +450,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setFcFinished(false);
     setCrPhase('idle');
     setKtPhase('idle');
-    onSessionChange?.(false);
+    notifySessionChange(false);
     resampleSessionItems('shahih', babId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [babId]);
@@ -448,7 +476,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     type: OscillatorType = 'sine',
     gainVal = 0.12
   ) => {
-    if (sfxMuted) return;
+    if (sfxMutedRef.current) return;
     try {
       const Ctx =
         window.AudioContext ||
@@ -616,8 +644,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     let cancelled = false;
     const syncFromServer = async () => {
       try {
-        const data = await fetchReguler2ScoresFromServer();
+        const data = await fetchReguler2ScoresFromServer({ babId });
         if (!cancelled) {
+          setExamOpen(data.examOpen !== false);
           setLisanScores(data.lisanScores || {});
           if (data.lisanRecordings) {
             const hydrated: Record<string, RecordedAudioItem> = {};
@@ -650,7 +679,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canGradeLisan]);
+  }, [babId, canGradeLisan]);
 
   useEffect(() => {
     if (resultsOnly) {
@@ -743,6 +772,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const wasSavedOnServer = Boolean(
       existing && (existing.uploadStatus === 'saved' || !existing.isBlobUrl)
     );
+    if (key === scoreKey) {
+      setSessionSubmitted(false);
+      setShowSubmittedKey(false);
+    }
     setRecordings((prev) => {
       const curr = prev[key];
       if (!curr) return prev;
@@ -772,7 +805,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const prepareAutoMicStream = async (): Promise<boolean> => {
     if (isRecordingRef.current) return true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setRecError('Browser ini tidak mendukung rekaman mikrofon.');
+      setRecError(
+        'Browser ini tidak mendukung rekaman mikrofon. Gunakan Chrome, Edge, atau Safari versi terbaru.'
+      );
       return false;
     }
     if (
@@ -786,8 +821,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       setRecError(null);
       prewarmedStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
       return true;
-    } catch {
-      setRecError('Izin mikrofon ditolak atau tidak tersedia.');
+    } catch (err) {
+      const errName = err instanceof DOMException ? err.name : '';
+      if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        setRecError(
+          'Perangkat mikrofon tidak ditemukan. Pastikan mikrofon terhubung atau aktif di perangkat Anda.'
+        );
+      } else {
+        setRecError(
+          'Izin mikrofon ditolak atau diblokir oleh browser. Sesi ujian lisan tidak dapat dimulai sebelum mikrofon diizinkan.'
+        );
+      }
       return false;
     }
   };
@@ -873,6 +917,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         const mime = recorder.mimeType || 'audio/webm';
         const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
         const blob = new Blob(audioChunksRef.current, { type: mime });
+        if (blob.size === 0) {
+          setRecError(
+            'Rekaman audio kosong (0 byte). Pastikan mikrofon aktif, tidak dibisukan, dan tidak sedang dipakai aplikasi lain, lalu ulangi rekaman.'
+          );
+          return;
+        }
         const url = URL.createObjectURL(blob);
         const durationSec = Math.max(1, recSecondsRef.current);
         const fileName = `${meta.fileBase}.${ext}`;
@@ -1025,7 +1075,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }, 1000);
     };
 
-    if (sfxMuted) {
+    if (sfxMutedRef.current) {
       startCountdown();
       return;
     }
@@ -1089,9 +1139,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const sessionId = ++fcSessionRef.current;
     setFcRunning(true);
     setFcFinished(false);
-    await prepareAutoMicStream();
-    if (fcSessionRef.current !== sessionId) {
+    const micReady = await prepareAutoMicStream();
+    if (!micReady || fcSessionRef.current !== sessionId) {
       releasePrewarmedStream();
+      setFcRunning(false);
+      setFcSpeaking(false);
       return;
     }
     runFlashcardAtIndex(0, sessionId);
@@ -1155,7 +1207,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     fallbackLang: 'ar-SA' | 'id-ID' = 'ar-SA',
     maxDurationSec?: number
   ) => {
-    if (sfxMuted || typeof window === 'undefined') {
+    if (sfxMutedRef.current || typeof window === 'undefined') {
       fallbackTimerRef.current = window.setTimeout(onComplete, 1800);
       return;
     }
@@ -1314,7 +1366,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           step.maxDurationSec
         );
       };
-      if (step.delayBeforeMs && step.delayBeforeMs > 0 && !sfxMuted) {
+      if (step.delayBeforeMs && step.delayBeforeMs > 0 && !sfxMutedRef.current) {
         fallbackTimerRef.current = window.setTimeout(startNow, step.delayBeforeMs);
       } else {
         startNow();
@@ -1327,7 +1379,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     fallbackTimerRef: React.MutableRefObject<number | null>
   ) => {
     playWin();
-    if (sfxMuted) return;
+    if (sfxMutedRef.current) return;
     if (fallbackTimerRef.current !== null) {
       window.clearTimeout(fallbackTimerRef.current);
       fallbackTimerRef.current = null;
@@ -1485,9 +1537,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       setCrSecLeft(filteredSambungItems[safeIdx].replySeconds);
     }
 
-    await prepareAutoMicStream();
-    if (crSessionRef.current !== sessionId) {
+    const micReady = await prepareAutoMicStream();
+    if (!micReady || crSessionRef.current !== sessionId) {
       releasePrewarmedStream();
+      setCrPhase('idle');
       return;
     }
     runSambungAtIndex(safeIdx, sessionId);
@@ -1661,9 +1714,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       setKtSecLeft(filteredKoreksiItems[safeIdx].replySeconds);
     }
 
-    await prepareAutoMicStream();
-    if (ktSessionRef.current !== sessionId) {
+    const micReady = await prepareAutoMicStream();
+    if (!micReady || ktSessionRef.current !== sessionId) {
       releasePrewarmedStream();
+      setKtPhase('idle');
       return;
     }
     runKoreksiAtIndex(safeIdx, sessionId);
@@ -1736,7 +1790,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setActiveMode(nextMode);
   };
 
+  const onSessionChangeRef = useRef(onSessionChange);
+  onSessionChangeRef.current = onSessionChange;
+  const onSessionActiveChangeRef = useRef(onSessionActiveChange);
+  onSessionActiveChangeRef.current = onSessionActiveChange;
+  const notifySessionChange = (active: boolean) => {
+    onSessionChangeRef.current?.(active);
+    onSessionActiveChangeRef.current?.(active);
+  };
+
   const handleStartSession = () => {
+    if (!examOpen && !canGradeLisan && !isActiveModeSubmitted) {
+      return;
+    }
     stopAllTimers();
     stopRecording();
     setRecError(null);
@@ -1745,7 +1811,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     if (isActiveModeSubmitted) {
       setSessionSubmitted(true);
       setPhase('session');
-      onSessionChange?.(true);
+      notifySessionChange(true);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1759,13 +1825,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setKtPhase('idle');
     setSessionSubmitted(false);
     setPhase('ready');
-    onSessionChange?.(true);
+    notifySessionChange(true);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const handleConfirmReady = async () => {
+    if (!examOpen && !canGradeLisan && !isActiveModeSubmitted) {
+      return;
+    }
     setShowRefTable(false);
     if (isActiveModeSubmitted) {
       setSessionSubmitted(true);
@@ -1810,14 +1879,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setShowRefTable(false);
     setShowExitConfirmModal(false);
     setPhase('lobby');
-    onSessionChange?.(false);
+    notifySessionChange(false);
   };
 
-  const onSessionChangeRef = useRef(onSessionChange);
-  onSessionChangeRef.current = onSessionChange;
   useEffect(() => {
     return () => {
       onSessionChangeRef.current?.(false);
+      onSessionActiveChangeRef.current?.(false);
     };
   }, []);
 
@@ -1873,6 +1941,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   useEffect(() => {
     if (!showExitConfirmModal && !showSubmitConfirmModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (showSubmitConfirmModal) setShowSubmitConfirmModal(false);
@@ -1880,7 +1950,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [showExitConfirmModal, showSubmitConfirmModal]);
 
   const handleConfirmSubmitRecording = () => {
@@ -2145,12 +2218,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   key={row.num}
                   className="rounded-lg border border-[#D6D3CD] bg-white overflow-hidden"
                 >
-                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-semibold shrink-0 tabular-nums">
+                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-semibold shrink-0 mt-1 tabular-nums">
                         {row.num}
                       </span>
-                      <span className="text-xs font-semibold text-[#0F172A] truncate">{row.title}</span>
+                      <span
+                        dir="auto"
+                        className="text-xs sm:text-sm font-semibold text-[#0F172A] leading-[2.0] break-words"
+                      >
+                        {renderArabicAwareLabel(row.title)}
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -2224,12 +2302,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   key={row.num}
                   className="rounded-lg border border-[#D6D3CD] bg-white overflow-hidden"
                 >
-                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-semibold shrink-0 tabular-nums">
+                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-semibold shrink-0 mt-1 tabular-nums">
                         {row.num}
                       </span>
-                      <span className="text-xs font-semibold text-[#0F172A] truncate">{row.label}</span>
+                      <span
+                        dir="auto"
+                        className="text-xs sm:text-sm font-semibold text-[#0F172A] leading-[2.0] break-words"
+                      >
+                        {renderArabicAwareLabel(row.label)}
+                      </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {row.errors.length > 0 && (
@@ -2288,11 +2371,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     </div>
 
                     {row.artiId && (
-                      <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3.5 py-2.5 space-y-1">
+                      <div
+                        dir="ltr"
+                        lang="id"
+                        className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3.5 py-2.5 space-y-1 text-left"
+                      >
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
                           Arti Kalimat
                         </div>
-                        <p className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
+                        <p dir="ltr" lang="id" className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
                           {row.artiId}
                         </p>
                       </div>
@@ -2600,6 +2687,16 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       <button
                         type="button"
                         onClick={() => {
+                          if (phase === 'session') {
+                            stopAllTimers();
+                            if (isRecordingRef.current) {
+                              stopRecording(true);
+                            }
+                            setFcRunning(false);
+                            setFcSpeaking(false);
+                            setCrPhase('idle');
+                            setKtPhase('idle');
+                          }
                           setSelectedBina(rec.bina as LisanBinaScope);
                           setActiveMode(rec.mode);
                           setGradingTarget({
@@ -2613,7 +2710,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                           isSelected
                             ? 'bg-[#0F172A] text-white'
-                            : 'bg-[#065F46] text-white hover:bg-[#004532]'
+                            : 'bg-[#065F46] text-white hover:bg-[#064E3B]'
                         }`}
                       >
                         {isSelected ? 'Sedang Dinilai' : 'Nilai Santri Ini'}
@@ -2675,7 +2772,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   onChange={(e) => setScoreInput(e.target.value)}
                   placeholder="Skor 0–100"
                   aria-label="Skor Ujian Lisan (0 sampai 100)"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#D6D3CD] bg-white text-sm font-semibold text-[#0F172A] placeholder:text-[#64748B] tabular-nums focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#8C877D] bg-white text-base sm:text-sm font-semibold text-[#0F172A] placeholder:text-[#475569] tabular-nums focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
               </div>
               <div className="sm:col-span-8">
@@ -2685,7 +2782,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Catatan singkat (opsional)..."
                   aria-label="Catatan hasil penilaian"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#D6D3CD] bg-white text-xs text-[#0F172A] placeholder:text-[#64748B] focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#8C877D] bg-white text-base sm:text-sm text-[#0F172A] placeholder:text-[#475569] focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
               </div>
             </div>
@@ -2696,7 +2793,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 disabled={
                   scoreInput.trim() === '' || Number(scoreInput) < 0 || Number(scoreInput) > 100
                 }
-                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#065F46] hover:bg-[#004532] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white text-xs font-semibold transition-colors"
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white text-xs font-semibold transition-colors"
               >
                 {scoreSavedToast ? (
                   <>
@@ -2740,7 +2837,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={handleCopyPrompt}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#004532] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#064E3B] transition-colors"
             >
               {promptCopied ? (
                 <>
@@ -2991,7 +3088,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSubmitConfirmModal(true)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-xs font-semibold transition-colors"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] text-white text-xs font-semibold transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
                 Lanjut Kirim untuk Dinilai
@@ -3433,7 +3530,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {modeRec && (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] tabular-nums">
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded border tabular-nums ${
+                              modeRec.uploadStatus === 'error'
+                                ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                : modeRec.uploadStatus === 'saved'
+                                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                            }`}
+                          >
                             <Mic className="w-3 h-3" />
                             {formatTimer(modeRec.durationSec)}
                           </span>
@@ -3556,15 +3661,21 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]">
                         <span
                           className={`min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${
-                            rec.uploadStatus === 'pending'
-                              ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
-                              : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                            rec.uploadStatus === 'saved'
+                              ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                              : rec.uploadStatus === 'error'
+                              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                              : 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
                           }`}
                         >
-                          <Database className="w-3.5 h-3.5" />
-                          {rec.uploadStatus === 'pending'
-                            ? 'Belum Dikonfirmasi'
-                            : 'Tersimpan di Database'}
+                          <Database className="w-3.5 h-3.5 shrink-0" />
+                          {rec.uploadStatus === 'saved'
+                            ? 'Tersimpan di Database'
+                            : rec.uploadStatus === 'uploading'
+                            ? 'Mengirim ke Database...'
+                            : rec.uploadStatus === 'error'
+                            ? 'Gagal Simpan · Kirim Ulang'
+                            : 'Belum Dikonfirmasi'}
                         </span>
                         {(rec.uploadStatus !== 'saved' || canGradeLisan) && (
                           <button
@@ -3590,6 +3701,21 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             )}
           </div>
 
+          {!examOpen && !canGradeLisan && (
+            <div
+              role="status"
+              className="flex items-center gap-2.5 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs font-medium text-[#92400E]"
+            >
+              <Lock className="w-4 h-4 text-[#92400E] shrink-0" />
+              <span>
+                Akses Ujian Lisan {babMeta.title} Reguler 2 sedang ditutup oleh pengajar.
+                {isActiveModeSubmitted
+                  ? ' Anda tetap dapat membuka rekaman dan kunci jawaban yang sudah dikirim.'
+                  : ''}
+              </span>
+            </div>
+          )}
+
           {/* Launch Bar (Identical to Ujian Tulisan) */}
           <div className="bg-white border border-[#D6D3CD] rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] tabular-nums">
@@ -3614,16 +3740,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={handleStartSession}
-              className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors shrink-0 ${
+              disabled={!examOpen && !canGradeLisan && !isActiveModeSubmitted}
+              className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors shrink-0 disabled:bg-[#E7E4DE] disabled:text-[#475569] disabled:border-transparent ${
                 isActiveModeSubmitted
                   ? 'bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0]'
-                  : 'bg-[#065F46] hover:bg-[#004532] text-white'
+                  : 'bg-[#065F46] hover:bg-[#064E3B] text-white'
               }`}
             >
               {isActiveModeSubmitted ? (
                 <>
                   <Lock className="w-4 h-4" />
                   Jawaban Sudah Dikirim · Lihat Rekaman
+                </>
+              ) : !examOpen && !canGradeLisan ? (
+                <>
+                  <Lock className="w-4 h-4" />
+                  Ujian Lisan Sedang Ditutup
                 </>
               ) : (
                 <>
@@ -3790,7 +3922,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmReady}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-sm font-semibold transition-colors"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#065F46] hover:bg-[#064E3B] text-white text-sm font-semibold transition-colors"
                 >
                   <Check className="w-4 h-4" />
                   Saya Siap, Buka Soal
@@ -3839,27 +3971,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               onClick={() =>
                 setSfxMuted((m) => {
                   const next = !m;
-                  if (next) {
-                    if (promptAudioRef.current) {
-                      const activeAudio = promptAudioRef.current;
-                      try {
-                        activeAudio.muted = true;
-                        activeAudio.pause();
-                      } catch {
-                        // ignore
-                      }
-                    }
-                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                      try {
-                        window.speechSynthesis.cancel();
-                      } catch {
-                        // ignore
-                      }
-                    }
-                  } else if (promptAudioRef.current) {
+                  sfxMutedRef.current = next;
+                  if (promptAudioRef.current) {
+                    const activeAudio = promptAudioRef.current;
                     try {
-                      promptAudioRef.current.muted = false;
-                      void promptAudioRef.current.play().catch(() => {});
+                      activeAudio.muted = next;
+                      if (!next && activeAudio.paused) {
+                        void activeAudio.play().catch(() => {});
+                      }
                     } catch {
                       // ignore
                     }
@@ -3904,6 +4023,87 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       </div>
 
       {!(phase === 'session' && !isActiveModeSubmitted && !sessionSubmitted) && showRefTable && renderRefTable()}
+
+      {/* Top-of-session Alert: Izin Mikrofon Ditolak / Bermasalah */}
+      {recError && !isActiveModeSubmitted && (
+        <div
+          role="alert"
+          className="rounded-xl border-2 border-[#FECACA] bg-[#FEF2F2] p-4 space-y-3 text-left"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-white border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0 mt-0.5">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div className="space-y-1 flex-1 min-w-0">
+              <div className="text-sm font-semibold text-[#991B1B]">
+                Mikrofon Belum Diizinkan — Sesi Dibatalkan
+              </div>
+              <p className="text-xs sm:text-sm text-[#991B1B] leading-relaxed">{recError}</p>
+              <ol className="list-decimal list-inside text-xs text-[#7F1D1D] space-y-0.5 pt-1 leading-relaxed">
+                <li>Ketuk ikon gembok / mikrofon di sebelah alamat situs pada browser Anda.</li>
+                <li>Ubah izin <strong>Mikrofon (Microphone)</strong> menjadi <strong>Izinkan (Allow)</strong>.</li>
+                <li>Tekan tombol <strong>Izinkan Mikrofon &amp; Coba Lagi</strong> di bawah untuk memulai sesi.</li>
+              </ol>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pl-0 sm:pl-12">
+            <button
+              type="button"
+              onClick={() => {
+                if (activeMode === 'sambung') {
+                  void handleStartSambung(0);
+                } else if (activeMode === 'gundul') {
+                  void handleStartKoreksi(0);
+                } else {
+                  void handleToggleFlashcard();
+                }
+              }}
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs font-semibold transition-colors"
+            >
+              <Mic className="w-4 h-4" />
+              Izinkan Mikrofon &amp; Coba Lagi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Top-of-session Warning: Bunyi Sedang Dimatikan */}
+      {sfxMuted && !isActiveModeSubmitted && (
+        <div
+          role="status"
+          className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 text-xs text-[#92400E]">
+            <VolumeX className="w-4 h-4 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              <strong>Bunyi sedang dimatikan.</strong> Mode{' '}
+              <strong>{MODE_META[activeMode].label}</strong> membacakan soal lewat audio — aktifkan
+              bunyi agar suara soal dan tanda BEEP terdengar jelas.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              sfxMutedRef.current = false;
+              setSfxMuted(false);
+              if (promptAudioRef.current) {
+                try {
+                  promptAudioRef.current.muted = false;
+                  if (promptAudioRef.current.paused) {
+                    void promptAudioRef.current.play().catch(() => {});
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            }}
+            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-semibold shrink-0 transition-colors"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            Aktifkan Bunyi
+          </button>
+        </div>
+      )}
 
       {/* ==================== MODE 1: FLASHCARD KILAT ==================== */}
       {activeMode === 'flashcard' && (
@@ -3966,7 +4166,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         setFcIndex(0);
                         setFcSecLeft(fcSpeedSec);
                       }}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#004532] transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#064E3B] transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Ulangi Sesi
@@ -4026,7 +4226,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       type="button"
                       onClick={handleToggleFlashcard}
                       className={`min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-colors ${
-                        fcRunning ? 'bg-[#0F172A] hover:bg-[#1E293B]' : 'bg-[#065F46] hover:bg-[#004532]'
+                        fcRunning ? 'bg-[#0F172A] hover:bg-[#1E293B]' : 'bg-[#065F46] hover:bg-[#064E3B]'
                       }`}
                     >
                       {fcRunning ? (
@@ -4085,49 +4285,62 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               renderSubmittedLockStage()
             ) : (
             <>
-            <div className="flex flex-wrap gap-2">
-              {filteredSambungItems.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    stopAllTimers();
-                    pauseRecording();
-                    setCrActiveId(item.id);
-                    setCrPhase('idle');
-                    setCrSecLeft(item.replySeconds);
-                  }}
-                  aria-label={`Soal ${idx + 1}`}
-                  className={`min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                    activeCrItem.id === item.id
-                      ? 'bg-[#065F46] text-white border-[#065F46]'
-                      : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#065F46]'
-                  }`}
+            {(() => {
+              const activeCrIdx = Math.max(
+                0,
+                filteredSambungItems.findIndex((it) => it.id === activeCrItem.id)
+              );
+              return (
+                <div
+                  role="list"
+                  aria-label="Progres soal Sambung Suara"
+                  className="flex flex-wrap items-center gap-2"
                 >
-                  {idx + 1}
-                </button>
-              ))}
-            </div>
+                  {filteredSambungItems.map((item, idx) => {
+                    const isCurrent = activeCrItem.id === item.id;
+                    const isPast = crPhase === 'done' || (crPhase !== 'idle' && idx < activeCrIdx);
+                    return (
+                      <span
+                        key={item.id}
+                        role="listitem"
+                        aria-current={isCurrent ? 'step' : undefined}
+                        aria-label={`Soal ${idx + 1}${isCurrent ? ' (aktif)' : isPast ? ' (selesai)' : ''}`}
+                        className={`min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center justify-center gap-1 tabular-nums select-none ${
+                          isCurrent
+                            ? 'bg-[#065F46] text-white border-[#065F46]'
+                            : isPast
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                            : 'bg-white text-[#475569] border-[#D6D3CD]'
+                        }`}
+                      >
+                        <span>{idx + 1}</span>
+                        {isPast && !isCurrent && <Check className="w-3 h-3" aria-hidden="true" />}
+                      </span>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-5 sm:p-6 space-y-4 text-center">
-              <div>
+              <div className="flex justify-center">
                 {crPhase === 'idle' && (
-                  <span className="px-3 py-1 rounded bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-semibold">
+                  <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-semibold leading-snug">
                     Siap Mendengarkan Bacaan Awal ({activeCrItem.binaLabel})
                   </span>
                 )}
                 {crPhase === 'prompting' && (
-                  <span className="px-3 py-1 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold">
+                  <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold leading-snug">
                     Audio Bacaan Awal Sedang Diputar...
                   </span>
                 )}
                 {crPhase === 'replying' && (
-                  <span className="px-3 py-1 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold tabular-nums">
+                  <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold leading-snug tabular-nums">
                     {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Menyambung Sisa Shighat ({crSecLeft} dtk)
                   </span>
                 )}
                 {crPhase === 'done' && (
-                  <span className="px-3 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
+                  <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold leading-snug">
                     Sesi Sambung Suara Selesai!
                   </span>
                 )}
@@ -4151,7 +4364,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <button
                       type="button"
                       onClick={handleAdvanceSambung}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#064E3B] transition-colors"
                     >
                       <Check className="w-4 h-4" />
                       {crActiveIdxRef.current < filteredSambungItems.length - 1
@@ -4180,7 +4393,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleStartSambung(0)}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#064E3B] transition-colors"
                   >
                     {crPhase === 'done' ? <RotateCcw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                     {crPhase === 'done'
@@ -4221,124 +4434,148 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               renderSubmittedLockStage()
             ) : (
             <>
-            {filteredKoreksiItems.length > 1 && (
-              <div className="flex flex-wrap gap-2">
-                {filteredKoreksiItems.map((item, idx) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      stopAllTimers();
-                      pauseRecording();
-                      setKtActiveId(item.id);
-                      setKtPhase('idle');
-                      setKtSecLeft(item.replySeconds);
-                    }}
-                    aria-label={`Soal ${idx + 1}`}
-                    className={`min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                      activeKtItem.id === item.id
-                        ? 'bg-[#065F46] text-white border-[#065F46]'
-                        : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#065F46]'
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-5 sm:p-6 space-y-4 text-center">
-              <div>
-                {ktPhase === 'idle' && (
-                  <span className="px-3 py-1 rounded bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-semibold">
-                    Siap Mendengarkan Audio Tashrif ({activeKtItem.binaLabel})
-                  </span>
-                )}
-                {ktPhase === 'speaking' && (
-                  <span className="px-3 py-1 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold">
-                    Audio Tashrif Sedang Dibacakan
-                    {ktPlayCount > 0 ? ` (Pemutaran ${ktPlayCount}/3)` : ''}... Simak Bagian yang Salah!
-                  </span>
-                )}
-                {ktPhase === 'replying' && (
-                  <span className="px-3 py-1 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold tabular-nums">
-                    {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Membenarkan Tashrif ({ktSecLeft} dtk)
-                  </span>
-                )}
-                {ktPhase === 'done' && (
-                  <span className="px-3 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
-                    Sesi Koreksi Tashrif Selesai!
-                  </span>
-                )}
-              </div>
-
-              <div className="rounded-xl bg-white border border-[#D6D3CD] p-5 space-y-2">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F4] border border-[#D6D3CD] text-[#92400E]">
-                  <Volume2 className={`w-6 h-6 ${ktPhase === 'speaking' ? 'animate-pulse' : ''}`} />
+            {(() => {
+              const activeKtIdx = Math.max(
+                0,
+                filteredKoreksiItems.findIndex((it) => it.id === activeKtItem.id)
+              );
+              return (
+              <>
+              {filteredKoreksiItems.length > 1 && (
+                <div
+                  role="list"
+                  aria-label="Progres soal Koreksi Tashrif"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {filteredKoreksiItems.map((item, idx) => {
+                    const isCurrent = activeKtItem.id === item.id;
+                    const isPast = ktPhase === 'done' || (ktPhase !== 'idle' && idx < activeKtIdx);
+                    return (
+                      <span
+                        key={item.id}
+                        role="listitem"
+                        aria-current={isCurrent ? 'step' : undefined}
+                        aria-label={`Soal ${idx + 1}${isCurrent ? ' (aktif)' : isPast ? ' (selesai)' : ''}`}
+                        className={`min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center justify-center gap-1 tabular-nums select-none ${
+                          isCurrent
+                            ? 'bg-[#065F46] text-white border-[#065F46]'
+                            : isPast
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                            : 'bg-white text-[#475569] border-[#D6D3CD]'
+                        }`}
+                      >
+                        <span>{idx + 1}</span>
+                        {isPast && !isCurrent && <Check className="w-3 h-3" aria-hidden="true" />}
+                      </span>
+                    );
+                  })}
                 </div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-[#92400E]">
-                  Audio Soal ({activeKtItem.errors.length} Kesalahan Tersembunyi)
+              )}
+
+              <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-5 sm:p-6 space-y-4 text-center">
+                <div className="flex justify-center">
+                  {ktPhase === 'idle' && (
+                    <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-semibold leading-snug">
+                      Siap Mendengarkan Audio Tashrif ({activeKtItem.binaLabel})
+                    </span>
+                  )}
+                  {ktPhase === 'speaking' && (
+                    <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold leading-snug">
+                      Audio Tashrif Sedang Dibacakan
+                      {ktPlayCount > 0 ? ` (Pemutaran ${ktPlayCount}/3)` : ''}... Simak Bagian yang Salah!
+                    </span>
+                  )}
+                  {ktPhase === 'replying' && (
+                    <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold leading-snug tabular-nums">
+                      {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Membenarkan Tashrif ({ktSecLeft} dtk)
+                    </span>
+                  )}
+                  {ktPhase === 'done' && (
+                    <span className="inline-flex items-center justify-center text-center px-3 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold leading-snug">
+                      Sesi Koreksi Tashrif Selesai!
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-[#475569] max-w-md mx-auto">
-                  Siapkan kertas/catatan untuk menandai kata yang salah. Audio soal diulang <strong>3×</strong>; setelah bunyi <strong>BEEP</strong>, ucapkan pembetulannya dengan lantang.
-                </p>
-                {activeKtItem.artiId && (
-                  <div className="mt-3 rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-4 py-3 text-left max-w-xl mx-auto space-y-1">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
-                      Arti Kalimat
-                    </div>
-                    <p className="text-sm sm:text-base text-[#0F172A] leading-relaxed">
-                      {activeKtItem.artiId}
-                    </p>
+
+                <div className="rounded-xl bg-white border border-[#D6D3CD] p-5 space-y-2">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F4] border border-[#D6D3CD] text-[#92400E]">
+                    <Volume2 className={`w-6 h-6 ${ktPhase === 'speaking' ? 'animate-pulse' : ''}`} />
                   </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap justify-center gap-2.5">
-                {ktPhase === 'replying' ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleAdvanceKoreksi}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#92400E]">
+                    Audio Soal ({activeKtItem.errors.length} Kesalahan Tersembunyi)
+                  </div>
+                  <p className="text-xs text-[#475569] max-w-md mx-auto">
+                    Siapkan kertas/catatan untuk menandai kata yang salah. Audio soal diulang <strong>3×</strong>; setelah bunyi <strong>BEEP</strong>, ucapkan pembetulannya dengan lantang.
+                  </p>
+                  {activeKtItem.artiId && (
+                    <div
+                      dir="ltr"
+                      lang="id"
+                      className="mt-3 rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-4 py-3 text-left max-w-xl mx-auto space-y-1.5"
                     >
-                      <Check className="w-4 h-4" />
-                      {ktActiveIdxRef.current < filteredKoreksiItems.length - 1
-                        ? 'Selesai Jawab → Soal Berikutnya'
-                        : 'Selesai Jawab & Simpan'}
-                    </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
+                          Arti Kalimat
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#475569] bg-white border border-[#D6D3CD] px-2 py-0.5 rounded tabular-nums">
+                          Soal {activeKtIdx + 1} / {filteredKoreksiItems.length}
+                        </span>
+                      </div>
+                      <p dir="ltr" lang="id" className="text-sm sm:text-base text-[#0F172A] leading-relaxed">
+                        {activeKtItem.artiId}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap justify-center gap-2.5">
+                  {ktPhase === 'replying' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleAdvanceKoreksi}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#064E3B] transition-colors"
+                      >
+                        <Check className="w-4 h-4" />
+                        {ktActiveIdxRef.current < filteredKoreksiItems.length - 1
+                          ? 'Selesai Jawab → Soal Berikutnya'
+                          : 'Selesai Jawab & Simpan'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleStopKoreksi}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
+                      >
+                        <Square className="w-4 h-4" />
+                        Hentikan Sesi
+                      </button>
+                    </>
+                  ) : ktPhase === 'speaking' ? (
                     <button
                       type="button"
                       onClick={handleStopKoreksi}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
                     >
                       <Square className="w-4 h-4" />
                       Hentikan Sesi
                     </button>
-                  </>
-                ) : ktPhase === 'speaking' ? (
-                  <button
-                    type="button"
-                    onClick={handleStopKoreksi}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
-                  >
-                    <Square className="w-4 h-4" />
-                    Hentikan Sesi
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void handleStartKoreksi(0)}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
-                  >
-                    {ktPhase === 'done' ? <RotateCcw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    {ktPhase === 'done'
-                      ? `Ulangi Sesi (${filteredKoreksiItems.length} Soal)`
-                      : `Mulai Sesi Otomatis (${filteredKoreksiItems.length} Soal)`}
-                  </button>
-                )}
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleStartKoreksi(0)}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#064E3B] transition-colors"
+                    >
+                      {ktPhase === 'done' ? <RotateCcw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      {ktPhase === 'done'
+                        ? `Ulangi Sesi (${filteredKoreksiItems.length} Soal)`
+                        : `Mulai Sesi Otomatis (${filteredKoreksiItems.length} Soal)`}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+              </>
+              );
+            })()}
             </>
             )}
 
@@ -4483,7 +4720,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmSubmitRecording}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-xs sm:text-sm font-semibold transition-colors"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] text-white text-xs sm:text-sm font-semibold transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" />
                   Ya, Kirim untuk Dinilai

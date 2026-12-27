@@ -89,6 +89,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return students.filter((s) => {
+      if (s.id.startsWith('demo-')) return false;
       if (filterClass !== 'Semua' && s.kelas !== filterClass) return false;
       if (filterGender !== 'Semua' && s.gender !== filterGender) return false;
       if (!q) return true;
@@ -138,12 +139,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
     };
   }, [selectedStudentId, statusRetryKey]);
 
-  // Escape + focus trap & restore for identity confirmation modal
+  // Refs for tabs, search focus restore, and identity confirmation modal
+  const studentTabRef = useRef<HTMLButtonElement>(null);
+  const adminTabRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const shouldFocusSearchRef = useRef(false);
   const identityDialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!showIdentityConfirmPopup) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     identityDialogRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -170,9 +177,46 @@ export const LoginView: React.FC<LoginViewProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      previouslyFocused?.focus();
+      document.body.style.overflow = previousOverflow;
+      if (!shouldFocusSearchRef.current && previouslyFocused?.isConnected) {
+        previouslyFocused.focus();
+      }
     };
   }, [showIdentityConfirmPopup]);
+
+  useEffect(() => {
+    if (!selectedStudentId && shouldFocusSearchRef.current) {
+      shouldFocusSearchRef.current = false;
+      window.requestAnimationFrame(() => {
+        searchInputRef.current?.focus();
+      });
+    }
+  }, [selectedStudentId]);
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next: LoginTab = activeTab === 'student' ? 'superadmin' : 'student';
+      setActiveTab(next);
+      if (next === 'student') {
+        setAdminError(null);
+        studentTabRef.current?.focus();
+      } else {
+        setStudentError(null);
+        adminTabRef.current?.focus();
+      }
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setActiveTab('student');
+      setAdminError(null);
+      studentTabRef.current?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setActiveTab('superadmin');
+      setStudentError(null);
+      adminTabRef.current?.focus();
+    }
+  };
 
   const hasExistingPassword = passwordStatus === 'active';
 
@@ -186,6 +230,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   const resetSelectedStudent = () => {
+    shouldFocusSearchRef.current = true;
     setSelectedStudentId('');
     setPasswordStatus('idle');
     setPasswordStatusError(null);
@@ -308,7 +353,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
       {/* Main Centered Login Container */}
       <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
-        <div className="w-full max-w-[540px]">
+        <div className="w-full max-w-[560px]">
           <div className="text-center mb-5 sm:mb-6">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1 rounded mb-3">
               <Lock className="w-3.5 h-3.5" />
@@ -337,17 +382,22 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <div
               role="tablist"
               aria-label="Pilih peran masuk"
+              onKeyDown={handleTabKeyDown}
               className="grid grid-cols-2 border-b border-[#D6D3CD] bg-[#F4F0EA] p-1.5 gap-1.5"
             >
               <button
+                ref={studentTabRef}
+                id="login-tab-student"
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'student'}
+                aria-controls="login-panel-student"
+                tabIndex={activeTab === 'student' ? 0 : -1}
                 onClick={() => {
                   setActiveTab('student');
                   setAdminError(null);
                 }}
-                className={`min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                className={`min-h-[44px] flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                   activeTab === 'student'
                     ? 'bg-white text-[#065F46] border border-[#D6D3CD]'
                     : 'border border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -357,14 +407,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 Login Siswa
               </button>
               <button
+                ref={adminTabRef}
+                id="login-tab-superadmin"
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'superadmin'}
+                aria-controls="login-panel-superadmin"
+                tabIndex={activeTab === 'superadmin' ? 0 : -1}
                 onClick={() => {
                   setActiveTab('superadmin');
                   setStudentError(null);
                 }}
-                className={`min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                className={`min-h-[44px] flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                   activeTab === 'superadmin'
                     ? 'bg-white text-[#0F172A] border border-[#D6D3CD]'
                     : 'border border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -377,7 +431,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
             {/* STUDENT LOGIN TAB */}
             {activeTab === 'student' && (
-              <div className="p-4 sm:p-7 space-y-5">
+              <div
+                id="login-panel-student"
+                role="tabpanel"
+                aria-labelledby="login-tab-student"
+                className="p-4 sm:p-7 space-y-5"
+              >
                 {!selectedStudent ? (
                   <>
                     {demoStudents.length > 0 && (
@@ -394,7 +453,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                               className="min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
                             >
                               <span className="truncate">Demo {demo.kelas}</span>
-                              <span className="text-[11px] font-medium text-emerald-100 shrink-0">
+                              <span className="text-[11px] font-medium text-[#ECFDF5] shrink-0">
                                 Pilih →
                               </span>
                             </button>
@@ -422,7 +481,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         <div
                           role="group"
                           aria-label="Filter Kelas"
-                          className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]"
+                          className="min-w-0 grid grid-cols-[minmax(0,0.82fr)_minmax(0,1fr)_minmax(0,1fr)] gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]"
                         >
                           {(
                             [
@@ -438,7 +497,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => setFilterClass(opt.value)}
-                                className={`min-h-[40px] py-1.5 px-2 rounded text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                className={`min-w-0 min-h-[40px] py-1.5 px-1.5 rounded text-[11px] font-semibold transition-colors whitespace-nowrap ${
                                   active
                                     ? 'bg-white text-[#065F46] ring-1 ring-[#A7F3D0]'
                                     : 'text-[#475569] hover:text-[#0F172A]'
@@ -453,7 +512,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         <div
                           role="group"
                           aria-label="Filter Kelompok"
-                          className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]"
+                          className="min-w-0 grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]"
                         >
                           {(
                             [
@@ -469,7 +528,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => setFilterGender(opt.value)}
-                                className={`min-h-[40px] py-1.5 px-2 rounded text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                className={`min-w-0 min-h-[40px] py-1.5 px-1.5 rounded text-[11px] font-semibold transition-colors whitespace-nowrap ${
                                   active
                                     ? 'bg-white text-[#065F46] ring-1 ring-[#A7F3D0]'
                                     : 'text-[#475569] hover:text-[#0F172A]'
@@ -486,12 +545,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       <div className="relative">
                         <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
+                          ref={searchInputRef}
                           id="student-search-input"
                           type="text"
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Ketik nama lengkap atau asal kota Anda..."
-                          className="w-full min-h-[44px] pl-10 pr-12 py-2.5 text-sm bg-white border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:border-[#065F46] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+                          placeholder="Cari nama atau kota asal..."
+                          className={`w-full min-h-[44px] pl-10 ${
+                            searchQuery ? 'pr-12' : 'pr-3.5'
+                          } py-2.5 text-base sm:text-sm bg-white border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:border-[#065F46] transition-colors`}
                         />
                         {searchQuery && (
                           <button
@@ -589,6 +651,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                       <button
                         type="button"
+                        aria-expanded={showUnlistedForm}
+                        aria-controls="unlisted-student-form"
                         onClick={() => {
                           setShowUnlistedForm((shown) => !shown);
                           setUnlistedError(null);
@@ -601,6 +665,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                       {showUnlistedForm && (
                         <form
+                          id="unlisted-student-form"
                           onSubmit={handleUnlistedSubmit}
                           className="overflow-hidden rounded-xl border border-[#A7F3D0] bg-white"
                         >
@@ -634,7 +699,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                 required
                                 placeholder="Contoh: Ahmad Fauzan"
                                 autoComplete="name"
-                                className="w-full min-h-[44px] rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#0F172A] transition placeholder:text-[#64748B] focus:border-[#065F46] focus:bg-white focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20"
+                                className="w-full min-h-[44px] rounded-lg border border-[#8C877D] bg-[#FAF8F4] px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] transition placeholder:text-[#475569] focus:border-[#065F46] focus:bg-white"
                               />
                             </div>
 
@@ -653,7 +718,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                     onChange={(event) =>
                                       setUnlistedClass(event.target.value as StudentClass)
                                     }
-                                    className="w-full min-h-[44px] appearance-none rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] px-3.5 py-2.5 pr-10 text-sm font-semibold text-[#0F172A] transition hover:border-[#065F46] focus:border-[#065F46] focus:bg-white focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20"
+                                    className="w-full min-h-[44px] appearance-none rounded-lg border border-[#8C877D] bg-[#FAF8F4] px-3.5 py-2.5 pr-10 text-base sm:text-sm font-semibold text-[#0F172A] transition hover:border-[#065F46] focus:border-[#065F46] focus:bg-white"
                                   >
                                     <option value="Reguler 1">Reguler 1</option>
                                     <option value="Reguler 2">Reguler 2</option>
@@ -678,7 +743,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                     onChange={(event) =>
                                       setUnlistedGender(event.target.value as StudentGender)
                                     }
-                                    className="w-full min-h-[44px] appearance-none rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] px-3.5 py-2.5 pr-10 text-sm font-semibold text-[#0F172A] transition hover:border-[#065F46] focus:border-[#065F46] focus:bg-white focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20"
+                                    className="w-full min-h-[44px] appearance-none rounded-lg border border-[#8C877D] bg-[#FAF8F4] px-3.5 py-2.5 pr-10 text-base sm:text-sm font-semibold text-[#0F172A] transition hover:border-[#065F46] focus:border-[#065F46] focus:bg-white"
                                   >
                                     <option value="Ikhwan">Ikhwan (Putra)</option>
                                     <option value="Akhwat">Akhwat (Putri)</option>
@@ -706,7 +771,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                                 maxLength={120}
                                 placeholder="Contoh: Bekasi"
                                 autoComplete="address-level2"
-                                className="w-full min-h-[44px] rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#0F172A] transition placeholder:text-[#64748B] focus:border-[#065F46] focus:bg-white focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20"
+                                className="w-full min-h-[44px] rounded-lg border border-[#8C877D] bg-[#FAF8F4] px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] transition placeholder:text-[#475569] focus:border-[#065F46] focus:bg-white"
                               />
                             </div>
 
@@ -747,7 +812,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                           <UserCheck className="w-3.5 h-3.5" />
                           Siswa Terpilih
                         </div>
-                        <div className="text-sm sm:text-base font-semibold text-[#0F172A] truncate">
+                        <div className="text-sm sm:text-base font-semibold text-[#0F172A] break-words">
                           {selectedStudent.name}
                         </div>
                         <div className="text-xs text-[#475569] mt-0.5">
@@ -824,14 +889,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                               onChange={(e) => setStudentPassword(e.target.value)}
                               autoComplete="new-password"
                               placeholder="Minimal 4 karakter..."
-                              autoFocus
-                              className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#065F46] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+                              className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#065F46] transition-colors"
                             />
                             <button
                               type="button"
+                              aria-pressed={showStudentPass}
                               onClick={() => setShowStudentPass((v) => !v)}
                               className="min-w-[40px] min-h-[40px] absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA] transition-colors"
-                              aria-label="Tampilkan atau sembunyikan password"
+                              aria-label={showStudentPass ? 'Sembunyikan password' : 'Tampilkan password'}
                             >
                               {showStudentPass ? (
                                 <EyeOff className="w-4 h-4" />
@@ -856,7 +921,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                             onChange={(e) => setStudentConfirmPassword(e.target.value)}
                             autoComplete="new-password"
                             placeholder="Ketik ulang password yang sama..."
-                            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#065F46] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+                            className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#065F46] transition-colors"
                           />
                         </div>
 
@@ -877,7 +942,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                               setIdentityConfirmed(e.target.checked);
                               setStudentError(null);
                             }}
-                            className="mt-0.5 w-4 h-4 rounded border-[#D6D3CD] text-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46] shrink-0"
+                            className="mt-0.5 w-4 h-4 rounded border-[#8C877D] accent-[#065F46] text-[#065F46] shrink-0"
                           />
                           <span>
                             Saya memastikan bahwa nama{' '}
@@ -907,14 +972,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                               onChange={(e) => setStudentPassword(e.target.value)}
                               autoComplete="current-password"
                               placeholder="Password akun Anda..."
-                              autoFocus
-                              className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#065F46] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+                              className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#065F46] transition-colors"
                             />
                             <button
                               type="button"
+                              aria-pressed={showStudentPass}
                               onClick={() => setShowStudentPass((v) => !v)}
                               className="min-w-[40px] min-h-[40px] absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA] transition-colors"
-                              aria-label="Tampilkan atau sembunyikan password"
+                              aria-label={showStudentPass ? 'Sembunyikan password' : 'Tampilkan password'}
                             >
                               {showStudentPass ? (
                                 <EyeOff className="w-4 h-4" />
@@ -960,7 +1025,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
             {/* ADMIN / PENGELOLA LOGIN TAB */}
             {activeTab === 'superadmin' && (
-              <form onSubmit={handleAdminSubmit} className="p-4 sm:p-7 space-y-4">
+              <form
+                id="login-panel-superadmin"
+                role="tabpanel"
+                aria-labelledby="login-tab-superadmin"
+                onSubmit={handleAdminSubmit}
+                className="p-4 sm:p-7 space-y-4"
+              >
                 <div className="p-3.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-xs text-[#475569] leading-relaxed">
                   Masuk menggunakan kredensial pengelola (<strong className="text-[#0F172A]">Superadmin</strong>, <strong className="text-[#065F46]">Admin Shorof</strong>, atau <strong className="text-[#92400E]">Admin Nahwu</strong>) yang telah diberikan.
                 </div>
@@ -979,7 +1050,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     onChange={(e) => setAdminUsername(e.target.value)}
                     placeholder="Masukkan username admin..."
                     autoComplete="username"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#0F172A] transition-colors"
                   />
                 </div>
 
@@ -998,13 +1069,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       onChange={(e) => setAdminPassword(e.target.value)}
                       placeholder="Masukkan password admin..."
                       autoComplete="current-password"
-                      className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 text-sm bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:border-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#065F46] focus-visible:ring-2 focus-visible:ring-[#065F46]/20 transition-colors"
+                      className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 text-base sm:text-sm bg-[#FAF8F4] border border-[#8C877D] rounded-lg text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus:border-[#0F172A] transition-colors"
                     />
                     <button
                       type="button"
+                      aria-pressed={showAdminPass}
                       onClick={() => setShowAdminPass((v) => !v)}
                       className="min-w-[40px] min-h-[40px] absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA] transition-colors"
-                      aria-label="Tampilkan atau sembunyikan password"
+                      aria-label={showAdminPass ? 'Sembunyikan password' : 'Tampilkan password'}
                     >
                       {showAdminPass ? (
                         <EyeOff className="w-4 h-4" />
@@ -1078,7 +1150,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 type="button"
                 onClick={() => setShowIdentityConfirmPopup(false)}
                 aria-label="Tutup konfirmasi"
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-white transition-colors shrink-0"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-white transition-colors shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1105,11 +1177,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 Setelah disimpan, akun atas nama tersebut hanya bisa dibuka menggunakan password yang baru Anda buat.
               </p>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={resetSelectedStudent}
-                  className="min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
+                  className="w-full sm:flex-1 min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
                 >
                   Bukan, Ganti Nama
                 </button>
@@ -1117,7 +1189,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   type="button"
                   onClick={handleConfirmIdentityAndRegister}
                   disabled={studentBusy}
-                  className="flex-1 min-h-[44px] py-2.5 px-4 text-xs sm:text-sm font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors"
+                  className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 text-xs sm:text-sm font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors"
                 >
                   Ya, Benar Nama Saya
                 </button>

@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Calculator,
   CheckCircle2,
   Download,
   RotateCcw,
   Save,
   Search,
+  Undo2,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -25,6 +27,7 @@ import {
 import { type ExamAccessConfig } from '../utils/examAccess';
 import { downloadCsv } from '../utils/csv';
 import type { ManualScoreInputEntry } from '../utils/studentData';
+import { SuccessToast } from './SuccessToast';
 
 interface ManualScoresViewProps {
   students: Student[];
@@ -37,6 +40,14 @@ interface ManualScoresViewProps {
 
 type StatusFilter = 'all' | 'has_manual' | 'complete' | 'incomplete';
 
+type PendingGuardAction =
+  | { kind: 'student'; studentId: string; scrollToForm: boolean }
+  | { kind: 'gender'; nextGender: 'Semua' | StudentGender }
+  | { kind: 'search'; nextSearch: string }
+  | { kind: 'confirm-clear-save' };
+
+const DECIMAL_SCORE_RE = /^\d+(?:[.,]\d+)?$/;
+
 function toInputString(val: number | null | undefined): string {
   if (val === null || val === undefined || !Number.isFinite(val)) return '';
   return String(val);
@@ -46,9 +57,12 @@ function parseOptionalScoreInput(raw: string): {
   valid: boolean;
   value: number | null;
 } {
-  const trimmed = raw.trim().replace(',', '.');
+  const trimmed = raw.trim();
   if (!trimmed) return { valid: true, value: null };
-  const num = Number(trimmed);
+  if (!DECIMAL_SCORE_RE.test(trimmed)) {
+    return { valid: false, value: null };
+  }
+  const num = Number(trimmed.replace(',', '.'));
   if (!Number.isFinite(num) || num < 0 || num > 100) {
     return { valid: false, value: null };
   }
@@ -71,6 +85,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
 
   // Single-student quick form state
   const formRef = useRef<HTMLFormElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const [formStudentSearch, setFormStudentSearch] = useState<string>('');
   const [formStudentId, setFormStudentId] = useState<string>('');
   const [formUts, setFormUts] = useState<string>('');
@@ -78,6 +93,8 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [savingForm, setSavingForm] = useState(false);
+  const [pendingGuard, setPendingGuard] = useState<PendingGuardAction | null>(null);
+  const [csvToast, setCsvToast] = useState<string | null>(null);
 
   // Sync with parent cohort selector
   useEffect(() => {
@@ -125,6 +142,50 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
     }
   }, [formFilteredStudents, formStudentId, manualScoresMap]);
 
+  // Modal keyboard focus trap + body scroll lock
+  const isModalOpen = Boolean(pendingGuard);
+  const savingFormRef = useRef(savingForm);
+  savingFormRef.current = savingForm;
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    modalRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !savingFormRef.current) {
+        setPendingGuard(null);
+        return;
+      }
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (
+          e.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === modalRef.current)
+        ) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previouslyFocused?.focus();
+    };
+  }, [isModalOpen]);
+
   // Group attempts per student once
   const attemptsByStudent = useMemo(() => {
     const map: Record<string, QuizAttempt[]> = {};
@@ -156,12 +217,12 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
     );
   }, [formStudentId, formUts, formUas, manualScoresMap]);
 
-  const handleSelectStudentForForm = (studentId: string, scrollToForm = false) => {
-    if (studentId !== formStudentId && isFormDirty) {
-      if (!window.confirm('Perubahan nilai di form belum disimpan. Ganti siswa?')) {
-        return;
-      }
-    }
+  const selectedFormStudent = useMemo(
+    () => students.find((s) => s.id === formStudentId) || null,
+    [students, formStudentId]
+  );
+
+  const applyStudentSelection = (studentId: string, scrollToForm = false) => {
     if (
       formStudentSearch.trim() &&
       !formFilteredStudents.some((s) => s.id === studentId)
@@ -179,10 +240,50 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
     }
   };
 
-  const selectedFormStudent = useMemo(
-    () => students.find((s) => s.id === formStudentId) || null,
-    [students, formStudentId]
-  );
+  const handleSelectStudentForForm = (studentId: string, scrollToForm = false) => {
+    if (studentId !== formStudentId && isFormDirty) {
+      setPendingGuard({ kind: 'student', studentId, scrollToForm });
+      return;
+    }
+    applyStudentSelection(studentId, scrollToForm);
+  };
+
+  const handleFormGenderChange = (nextGender: 'Semua' | StudentGender) => {
+    if (
+      isFormDirty &&
+      selectedFormStudent &&
+      nextGender !== 'Semua' &&
+      selectedFormStudent.gender !== nextGender
+    ) {
+      setPendingGuard({ kind: 'gender', nextGender });
+      return;
+    }
+    setGenderFilter(nextGender);
+  };
+
+  const handleFormSearchChange = (nextSearch: string) => {
+    if (isFormDirty && selectedFormStudent) {
+      const q = nextSearch.trim().toLowerCase();
+      const stillMatches =
+        !q ||
+        selectedFormStudent.name.toLowerCase().includes(q) ||
+        selectedFormStudent.kota.toLowerCase().includes(q);
+      if (!stillMatches) {
+        setPendingGuard({ kind: 'search', nextSearch });
+        return;
+      }
+    }
+    setFormStudentSearch(nextSearch);
+  };
+
+  const handleRevertForm = () => {
+    if (!formStudentId) return;
+    const saved = manualScoresMap[formStudentId];
+    setFormUts(toInputString(saved?.utsScore));
+    setFormUas(toInputString(saved?.uasScore));
+    setFormError(null);
+    setFormSuccess(null);
+  };
 
   const formParsed = useMemo(() => {
     const uts = parseOptionalScoreInput(formUts);
@@ -197,16 +298,10 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
     return { uts, uas, summary };
   }, [formUts, formUas, selectedFormStudent, webAvgByStudent]);
 
-  const handleSubmitForm = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSaveForm = async () => {
     if (!selectedFormStudent) return;
     setFormError(null);
     setFormSuccess(null);
-
-    if (!formParsed.uts.valid || !formParsed.uas.valid) {
-      setFormError('Nilai UTS dan UAS harus berupa angka antara 0 sampai 100.');
-      return;
-    }
 
     setSavingForm(true);
     const error = await onSaveManualScores([
@@ -223,9 +318,60 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
       return;
     }
 
+    const clearedAll =
+      formParsed.uts.value === null && formParsed.uas.value === null;
     setFormSuccess(
-      `Nilai UTS & UAS untuk ${selectedFormStudent.name} berhasil disimpan.`
+      clearedAll
+        ? `Nilai UTS & UAS untuk ${selectedFormStudent.name} berhasil dikosongkan.`
+        : `Nilai UTS & UAS untuk ${selectedFormStudent.name} berhasil disimpan.`
     );
+  };
+
+  const handleSubmitForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFormStudent) return;
+    setFormError(null);
+    setFormSuccess(null);
+
+    if (!formParsed.uts.valid || !formParsed.uas.valid) {
+      setFormError(
+        'Nilai UTS dan UAS harus berupa angka antara 0 sampai 100 (boleh memakai koma atau titik desimal).'
+      );
+      return;
+    }
+
+    if (formParsed.uts.value === null && formParsed.uas.value === null) {
+      setPendingGuard({ kind: 'confirm-clear-save' });
+      return;
+    }
+
+    await executeSaveForm();
+  };
+
+  const handleConfirmGuardAction = async () => {
+    if (!pendingGuard) return;
+    if (pendingGuard.kind === 'student') {
+      const { studentId, scrollToForm } = pendingGuard;
+      setPendingGuard(null);
+      applyStudentSelection(studentId, scrollToForm);
+      return;
+    }
+    if (pendingGuard.kind === 'gender') {
+      const { nextGender } = pendingGuard;
+      setPendingGuard(null);
+      setGenderFilter(nextGender);
+      return;
+    }
+    if (pendingGuard.kind === 'search') {
+      const { nextSearch } = pendingGuard;
+      setPendingGuard(null);
+      setFormStudentSearch(nextSearch);
+      return;
+    }
+    if (pendingGuard.kind === 'confirm-clear-save') {
+      await executeSaveForm();
+      setPendingGuard(null);
+    }
   };
 
   const handleClearFormInputs = () => {
@@ -284,6 +430,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
   }, [classStudents, manualScoresMap, webAvgByStudent]);
 
   const handleExportCSV = () => {
+    if (filteredTableStudents.length === 0) return;
     const headers = [
       'Nama Siswa',
       'Kelas',
@@ -318,6 +465,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
       ];
     });
     downloadCsv('Nilai_Semester_1_Reguler_1.csv', headers, rows);
+    setCsvToast(`CSV nilai UTS & UAS (${rows.length} siswa) berhasil diunduh.`);
   };
 
   return (
@@ -358,15 +506,23 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
       {/* Single-Student Form */}
       <form
         ref={formRef}
+        noValidate
         onSubmit={handleSubmitForm}
         className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden scroll-mt-24"
       >
         <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3 bg-[#F4F0EA]">
-          <div>
-            <h3 className="text-sm font-bold text-[#0F172A]">
-              Form Input Nilai UTS &amp; UAS Semester 1 (Reguler 1)
-            </h3>
-            <p className="text-xs text-[#475569] mt-0.5">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-[#0F172A]">
+                Form Input Nilai UTS &amp; UAS Semester 1 (Reguler 1)
+              </h3>
+              {isFormDirty && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                  Perubahan belum disimpan
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[#475569]">
               Pilih siswa Reguler 1 atau klik langsung tombol &ldquo;Pilih di Form&rdquo; pada tabel di bawah.
             </p>
           </div>
@@ -406,9 +562,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 id="form-gender-filter"
                 value={genderFilter}
                 onChange={(e) =>
-                  setGenderFilter(e.target.value as 'Semua' | StudentGender)
+                  handleFormGenderChange(e.target.value as 'Semua' | StudentGender)
                 }
-                className="w-full min-h-[44px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 <option value="Semua">Ikhwan &amp; Akhwat</option>
                 <option value="Ikhwan">Ikhwan</option>
@@ -429,14 +585,14 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                   id="form-student-search"
                   type="text"
                   value={formStudentSearch}
-                  onChange={(e) => setFormStudentSearch(e.target.value)}
+                  onChange={(e) => handleFormSearchChange(e.target.value)}
                   placeholder="Ketik nama atau kota..."
-                  className="w-full min-h-[44px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                  className="w-full min-h-[44px] pl-9 pr-10 py-2 text-base sm:text-xs text-[#0F172A] placeholder:text-[#475569] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
                 />
                 {formStudentSearch && (
                   <button
                     type="button"
-                    onClick={() => setFormStudentSearch('')}
+                    onClick={() => handleFormSearchChange('')}
                     aria-label="Hapus pencarian siswa"
                     className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[44px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] rounded-lg"
                   >
@@ -465,7 +621,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 value={formStudentId}
                 onChange={(e) => handleSelectStudentForForm(e.target.value)}
                 disabled={formFilteredStudents.length === 0}
-                className="w-full min-h-[44px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46] disabled:opacity-50"
+                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46] disabled:opacity-50"
               >
                 {formFilteredStudents.length === 0 ? (
                   <option value="">
@@ -529,27 +685,25 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 </label>
                 <input
                   id="input-uts-score"
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  min={0}
-                  max={100}
-                  step="0.01"
+                  autoComplete="off"
                   value={formUts}
                   onChange={(e) => {
                     setFormUts(e.target.value);
                     setFormError(null);
                     setFormSuccess(null);
                   }}
-                  placeholder="0 - 100"
-                  className={`w-full min-h-[44px] px-3 py-2 text-sm font-semibold tabular-nums rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  placeholder="0 - 100 (cth: 85,5)"
+                  className={`w-full min-h-[44px] px-3 py-2 text-base sm:text-sm font-semibold tabular-nums rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     formParsed.uts.valid
-                      ? 'border-[#D6D3CD] bg-[#FAF8F4] text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus-visible:outline-[#065F46]'
-                      : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] focus-visible:outline-[#991B1B]'
+                      ? 'border-[#8C877D] bg-[#FAF8F4] text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus-visible:outline-[#065F46]'
+                      : 'border-[#991B1B] bg-[#FEF2F2] text-[#991B1B] focus-visible:outline-[#991B1B]'
                   }`}
                 />
                 <div className="text-[11px] text-[#475569] mt-1.5 tabular-nums">
                   {!formParsed.uts.valid ? (
-                    <span className="text-[#991B1B] font-medium">Rentang valid: 0–100</span>
+                    <span className="text-[#991B1B] font-medium">Rentang valid: 0–100 (angka desimal)</span>
                   ) : formParsed.summary.utsWeighted !== null ? (
                     `Kontribusi: ${formatGradeNumber(formParsed.summary.utsWeighted)} poin`
                   ) : (
@@ -567,27 +721,25 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 </label>
                 <input
                   id="input-uas-score"
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  min={0}
-                  max={100}
-                  step="0.01"
+                  autoComplete="off"
                   value={formUas}
                   onChange={(e) => {
                     setFormUas(e.target.value);
                     setFormError(null);
                     setFormSuccess(null);
                   }}
-                  placeholder="0 - 100"
-                  className={`w-full min-h-[44px] px-3 py-2 text-sm font-semibold tabular-nums rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  placeholder="0 - 100 (cth: 88,5)"
+                  className={`w-full min-h-[44px] px-3 py-2 text-base sm:text-sm font-semibold tabular-nums rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     formParsed.uas.valid
-                      ? 'border-[#D6D3CD] bg-[#FAF8F4] text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus-visible:outline-[#065F46]'
-                      : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] focus-visible:outline-[#991B1B]'
+                      ? 'border-[#8C877D] bg-[#FAF8F4] text-[#0F172A] placeholder:text-[#475569] focus:bg-white focus-visible:outline-[#065F46]'
+                      : 'border-[#991B1B] bg-[#FEF2F2] text-[#991B1B] focus-visible:outline-[#991B1B]'
                   }`}
                 />
                 <div className="text-[11px] text-[#475569] mt-1.5 tabular-nums">
                   {!formParsed.uas.valid ? (
-                    <span className="text-[#991B1B] font-medium">Rentang valid: 0–100</span>
+                    <span className="text-[#991B1B] font-medium">Rentang valid: 0–100 (angka desimal)</span>
                   ) : formParsed.summary.uasWeighted !== null ? (
                     `Kontribusi: ${formatGradeNumber(formParsed.summary.uasWeighted)} poin`
                   ) : (
@@ -607,7 +759,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                         formParsed.summary.finalScore === null
                           ? 'bg-white text-[#475569] border-[#D6D3CD]'
                           : !formParsed.summary.isComplete
-                          ? 'bg-[#F4F0EA] text-[#0F172A] border-[#D6D3CD]'
+                          ? 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                           : formParsed.summary.passed
                           ? 'bg-[#065F46] text-white border-[#065F46]'
                           : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
@@ -651,24 +803,39 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={handleClearFormInputs}
-              disabled={savingForm || (!formUts && !formUas)}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors disabled:opacity-40"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Kosongkan Input
-            </button>
-            <button
-              type="submit"
-              disabled={savingForm || !selectedFormStudent}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors disabled:opacity-50"
-            >
-              <Save className="w-3.5 h-3.5" />
-              {savingForm ? 'Menyimpan...' : 'Simpan Nilai UTS & UAS'}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <div>
+              {isFormDirty && (
+                <button
+                  type="button"
+                  onClick={handleRevertForm}
+                  disabled={savingForm}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#92400E] bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#FDE68A] rounded-lg transition-colors disabled:opacity-50"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                  Batalkan
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={handleClearFormInputs}
+                disabled={savingForm || (!formUts && !formUas)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-[#8C877D] hover:bg-[#F4F0EA] rounded-lg transition-colors disabled:bg-[#F4F0EA] disabled:text-[#475569] disabled:border-[#D6D3CD] disabled:cursor-not-allowed"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Kosongkan Input
+              </button>
+              <button
+                type="submit"
+                disabled={savingForm || !selectedFormStudent}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {savingForm ? 'Menyimpan...' : 'Simpan Nilai UTS & UAS'}
+              </button>
+            </div>
           </div>
         </div>
       </form>
@@ -690,7 +857,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               aria-label="Filter Status Nilai UTS UAS"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+              className="min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
             >
               <option value="all">Semua Siswa</option>
               <option value="has_manual">Sudah Ada UTS / UAS</option>
@@ -706,7 +873,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari siswa..."
-                className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
+                className="w-full min-h-[40px] pl-9 pr-10 py-2 text-base sm:text-xs text-[#0F172A] placeholder:text-[#475569] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               />
               {searchQuery && (
                 <button
@@ -722,8 +889,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
 
             <button
               type="button"
+              disabled={filteredTableStudents.length === 0}
               onClick={handleExportCSV}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Unduh CSV
@@ -731,17 +899,17 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           </div>
         </div>
 
-        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] md:hidden">
+        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] xl:hidden">
           Geser tabel ke kanan untuk melihat seluruh kolom nilai →
         </div>
-        <div className="overflow-auto max-h-[72vh]">
+        <div className="overflow-auto max-h-[72vh] isolate">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
                 <th className="py-3 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center tabular-nums sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
                   No
                 </th>
-                <th className="py-3 px-4 min-w-[168px] sm:min-w-[200px] sticky top-0 z-20 sm:left-[44px] sm:z-30 bg-[#F4F0EA] sm:border-r sm:border-[#D6D3CD] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                <th className="py-3 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[200px] sm:max-w-[220px] sticky top-0 left-0 z-30 sm:left-[44px] bg-[#F4F0EA] border-r border-[#D6D3CD] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                   Nama Siswa
                 </th>
                 <th className="py-3 px-4 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
@@ -800,26 +968,31 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                       }
                     >
                       <td
-                        className={`py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#64748B] tabular-nums sm:sticky sm:left-0 sm:z-10 ${
+                        className={`py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#475569] tabular-nums sm:sticky sm:left-0 sm:z-10 ${
                           isFocused ? 'bg-[#ECFDF5]' : 'bg-white group-hover:bg-[#FAF8F4]'
                         }`}
                       >
                         {String(idx + 1).padStart(2, '0')}
                       </td>
                       <td
-                        className={`py-2.5 px-4 sm:sticky sm:left-[44px] sm:z-10 sm:border-r sm:border-[#E7E4DE] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] ${
+                        className={`py-2.5 px-3 sm:px-4 min-w-[136px] max-w-[136px] sm:min-w-[200px] sm:max-w-[220px] sticky left-0 z-10 sm:left-[44px] border-r border-[#E7E4DE] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] ${
                           isFocused
                             ? 'bg-[#ECFDF5]'
                             : 'bg-white group-hover:bg-[#FAF8F4]'
                         }`}
                       >
-                        <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-                          <span>{st.name}</span>
+                        <div className="font-semibold text-[#0F172A] flex items-center gap-1.5 min-w-0">
+                          <span
+                            className="truncate sm:whitespace-normal sm:break-words"
+                            title={st.name}
+                          >
+                            {st.name}
+                          </span>
                           {isFocused && (
                             <UserCheck className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
                           )}
                         </div>
-                        <div className="text-[11px] text-[#475569]">
+                        <div className="text-[11px] text-[#475569] truncate sm:whitespace-normal">
                           {st.kelas} · {st.gender} · {st.kota}
                         </div>
                       </td>
@@ -834,7 +1007,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                             </div>
                           </div>
                         ) : (
-                          <span className="text-[#64748B]">—</span>
+                          <span className="text-[#475569]">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-center tabular-nums">
@@ -848,7 +1021,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                             </div>
                           </div>
                         ) : (
-                          <span className="text-[#64748B]">—</span>
+                          <span className="text-[#475569]">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-center tabular-nums">
@@ -862,7 +1035,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                             </div>
                           </div>
                         ) : (
-                          <span className="text-[#64748B]">—</span>
+                          <span className="text-[#475569]">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-right tabular-nums">
@@ -879,7 +1052,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                             {formatGradeNumber(summary.finalScore)}
                           </span>
                         ) : (
-                          <span className="text-[#64748B]">—</span>
+                          <span className="text-[#475569]">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-center whitespace-nowrap">
@@ -890,7 +1063,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                         ) : !summary.isComplete ? (
                           <span
                             title="Menunggu komponen Web/UTS/UAS lengkap"
-                            className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F4F0EA] text-[#0F172A] border border-[#D6D3CD]"
+                            className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]"
                           >
                             Sementara
                           </span>
@@ -925,6 +1098,123 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Kitab-Cetak Dirty Guard / Clear-All-Scores Confirmation Modal */}
+      {pendingGuard && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={() => {
+            if (!savingForm) setPendingGuard(null);
+          }}
+        >
+          <div
+            ref={modalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="manual-scores-guard-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white border border-[#D6D3CD] rounded-xl shadow-xl text-left outline-none"
+          >
+            <div
+              className={`px-5 py-4 border-b border-[#D6D3CD] flex items-center justify-between gap-3 ${
+                pendingGuard.kind === 'confirm-clear-save'
+                  ? 'bg-[#FEF2F2]'
+                  : 'bg-[#FEF3C7]'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                    pendingGuard.kind === 'confirm-clear-save'
+                      ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FECACA]'
+                      : 'bg-white text-[#92400E] border-[#FDE68A]'
+                  }`}
+                >
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    id="manual-scores-guard-title"
+                    className="font-display text-sm sm:text-base font-semibold text-[#0F172A]"
+                  >
+                    {pendingGuard.kind === 'confirm-clear-save'
+                      ? 'Kosongkan Seluruh Nilai UTS & UAS?'
+                      : 'Perubahan Nilai Belum Disimpan'}
+                  </h2>
+                  <p className="text-[11px] text-[#475569]">
+                    {selectedFormStudent?.name || 'Siswa terpilih'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingGuard(null)}
+                disabled={savingForm}
+                aria-label="Tutup dialog konfirmasi"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-black/5 disabled:opacity-50 shrink-0 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div
+                className={`text-xs rounded-lg px-3.5 py-2.5 leading-relaxed border ${
+                  pendingGuard.kind === 'confirm-clear-save'
+                    ? 'text-[#991B1B] bg-[#FEF2F2] border-[#FECACA]'
+                    : 'text-[#92400E] bg-[#FEF3C7] border-[#FDE68A]'
+                }`}
+              >
+                {pendingGuard.kind === 'confirm-clear-save' ? (
+                  <>
+                    <strong>Perhatian:</strong> Nilai UTS dan UAS untuk{' '}
+                    <strong>{selectedFormStudent?.name}</strong> keduanya dikosongkan. Menyimpan ini akan menghapus catatan nilai manual siswa dari database.
+                  </>
+                ) : (
+                  <>
+                    <strong>Perhatian:</strong> Perubahan nilai UTS/UAS untuk{' '}
+                    <strong>{selectedFormStudent?.name}</strong> belum disimpan. Jika Anda melanjutkan, perubahan yang belum disimpan akan dibuang.
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPendingGuard(null)}
+                  disabled={savingForm}
+                  className="flex-1 min-h-[44px] py-2.5 px-4 text-xs font-semibold text-[#0F172A] bg-white border border-[#8C877D] hover:bg-[#F4F0EA] rounded-lg transition-colors disabled:opacity-50"
+                >
+                  Kembali ke Form
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmGuardAction()}
+                  disabled={savingForm}
+                  className={`flex-1 min-h-[44px] py-2.5 px-4 text-xs font-semibold text-white rounded-lg transition-colors disabled:opacity-50 ${
+                    pendingGuard.kind === 'confirm-clear-save'
+                      ? 'bg-[#991B1B] hover:bg-[#7F1D1D]'
+                      : 'bg-[#B45309] hover:bg-[#92400E]'
+                  }`}
+                >
+                  {pendingGuard.kind === 'confirm-clear-save'
+                    ? savingForm
+                      ? 'Menyimpan...'
+                      : 'Ya, Kosongkan Nilai'
+                    : 'Buang & Lanjutkan'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <SuccessToast
+        title="Ekspor CSV Berhasil"
+        message={csvToast}
+        onClose={() => setCsvToast(null)}
+      />
     </div>
   );
 };

@@ -21,7 +21,6 @@ interface SubjectSelectViewProps {
   loggedInStudent: Student | null;
   totalStudents: number;
   shorofAttemptCount: number;
-  nahwuAttemptCount: number;
   onSelectSubject: (subject: SubjectId) => void;
   onOpenAccountModal: () => void;
   onRequestLogout: () => void;
@@ -37,11 +36,11 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
   loggedInStudent,
   totalStudents,
   shorofAttemptCount,
-  nahwuAttemptCount,
   onSelectSubject,
   onOpenAccountModal,
   onRequestLogout,
 }) => {
+  const isReguler2Student = !isSuperadmin && loggedInStudent?.kelas === 'Reguler 2';
   const isSubjectAllowed = (subjectId: SubjectId) => {
     if (!isSuperadmin) return true;
     return !adminScope || adminScope === 'all' || adminScope === subjectId;
@@ -50,7 +49,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#D6D3CD]">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-[#D6D3CD]">
         <div className="max-w-[1160px] mx-auto flex items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-[#065F46] text-white flex items-center justify-center shrink-0">
@@ -83,7 +82,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
               onClick={onOpenAccountModal}
               title="Ganti Password"
               aria-label="Ganti Password"
-              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <KeyRound className="w-3.5 h-3.5 text-[#475569]" />
               <span className="hidden sm:inline">Password</span>
@@ -93,7 +92,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
               type="button"
               onClick={onRequestLogout}
               title="Keluar dari akun"
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-rose-100 border border-[#FECACA] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FECACA]/50 border border-[#FECACA] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Keluar</span>
@@ -122,17 +121,17 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           {SUBJECTS.map((subj) => {
             const isShorof = subj.id === 'shorof';
-            const attemptCount = isShorof ? shorofAttemptCount : nahwuAttemptCount;
             const allowed = isSubjectAllowed(subj.id);
+            const isNahwuPendingForReg2 = !isShorof && allowed && isReguler2Student;
             return (
               <article
                 key={subj.id}
-                className={`group relative text-left bg-white rounded-xl border p-5 sm:p-7 transition-colors flex flex-col justify-between ${
+                className={`group relative text-left rounded-xl border p-5 sm:p-7 transition-colors flex flex-col justify-between ${
                   !allowed
-                    ? 'border-[#D6D3CD] opacity-65 bg-[#F4F0EA]'
+                    ? 'border-[#D6D3CD] bg-[#F4F0EA]'
                     : isShorof
-                    ? 'border-[#A7F3D0] hover:border-[#065F46]'
-                    : 'border-[#FDE68A] hover:border-[#B45309]'
+                    ? 'bg-white border-[#A7F3D0] hover:border-[#065F46]'
+                    : 'bg-white border-[#FDE68A] hover:border-[#B45309]'
                 }`}
               >
                 <div>
@@ -140,7 +139,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                     <div
                       className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 border ${
                         !allowed
-                          ? 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
+                          ? 'bg-white text-[#475569] border-[#D6D3CD]'
                           : isShorof
                           ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                           : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
@@ -158,13 +157,17 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                     <span
                       className={`px-2.5 py-1 rounded text-[11px] font-semibold border ${
                         !allowed
-                          ? 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
+                          ? 'bg-white text-[#475569] border-[#D6D3CD]'
                           : isShorof
                           ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                           : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                       }`}
                     >
-                      {allowed ? subj.statusBadge : 'Akses Terbatas'}
+                      {!allowed
+                        ? 'Akses Terbatas'
+                        : isNahwuPendingForReg2
+                        ? 'Reguler 2 Menyusul'
+                        : subj.statusBadge}
                     </span>
                   </div>
 
@@ -194,6 +197,12 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                   <p className="text-xs sm:text-sm text-[#475569] mt-3 leading-relaxed">
                     {subj.description}
                   </p>
+
+                  {isNahwuPendingForReg2 && (
+                    <div className="mt-3 rounded-lg border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-xs font-medium text-[#92400E]">
+                      Belum tersedia untuk Reguler 2 — menyusul
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-[#E7E4DE] flex flex-wrap items-center justify-between gap-3">
@@ -203,14 +212,16 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                     ) : isShorof ? (
                       isSuperadmin ? (
                         <>
-                          <span className="tabular-nums font-semibold text-[#0F172A]">{attemptCount}</span> sesi tercatat ·{' '}
+                          <span className="tabular-nums font-semibold text-[#0F172A]">{shorofAttemptCount}</span> sesi tercatat ·{' '}
                           <span className="tabular-nums font-semibold text-[#0F172A]">{totalStudents}</span> siswa
                         </>
                       ) : (
                         <>
-                          <span className="tabular-nums font-semibold text-[#0F172A]">{attemptCount}</span> sesi dikerjakan
+                          <span className="tabular-nums font-semibold text-[#0F172A]">{shorofAttemptCount}</span> sesi dikerjakan
                         </>
                       )
+                    ) : isNahwuPendingForReg2 ? (
+                      'Belum tersedia untuk Reguler 2 — menyusul'
                     ) : (
                       'Reguler 1 aktif · UTS, UAS, Tugas & 4× Kuis'
                     )}
@@ -220,7 +231,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                     type="button"
                     disabled={!allowed}
                     onClick={() => allowed && onSelectSubject(subj.id)}
-                    className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                       !allowed
                         ? 'text-[#475569] cursor-not-allowed'
                         : isShorof

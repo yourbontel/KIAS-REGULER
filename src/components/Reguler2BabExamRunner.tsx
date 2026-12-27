@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -15,7 +17,9 @@ import {
   MousePointerClick,
   Play,
   Puzzle,
+  RefreshCw,
   RotateCcw,
+  Send,
   ShieldCheck,
   Sparkles,
   XCircle,
@@ -67,6 +71,144 @@ import {
 } from './Reguler2ReportIssueModal';
 
 const BAB_ORDER: Reguler2BabId[] = ['r2-bab-1', 'r2-bab-2'];
+const R2_TULIS_DRAFT_PREFIX = 'albarkah_r2_tulis_draft_v1:';
+const HAS_ARABIC_RE = /[\u0600-\u06FF]/;
+const HAS_LATIN_RE = /[A-Za-z]/;
+const ARABIC_RUN_RE =
+  /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
+
+interface Reguler2TulisDraft {
+  sessionId: string;
+  babId: Reguler2BabId;
+  scope: Reguler2ExamScope;
+  format: Reguler2ExamFormat;
+  expiresAtMs: number;
+  questions: ClientReguler2ExamQuestion[];
+  currentIndex: number;
+  answersByQId: Record<string, ClientReguler2AnswerPayload>;
+  savedAt: number;
+}
+
+function makeTulisDraftKey(
+  actorId: string,
+  babId: Reguler2BabId,
+  scope: Reguler2ExamScope,
+  format: Reguler2ExamFormat
+): string {
+  return `${R2_TULIS_DRAFT_PREFIX}${actorId || 'anon'}:${babId}:${scope}:${format}`;
+}
+
+function saveTulisDraft(key: string, draft: Reguler2TulisDraft): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(draft));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearTulisDraft(key: string | null): void {
+  if (!key) return;
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function findActiveTulisDraft(
+  actorId: string,
+  actorRole: 'admin' | 'student',
+  tulisScores: TulisScoreMap
+): { key: string; draft: Reguler2TulisDraft } | null {
+  if (!actorId) return null;
+  const prefix = `${R2_TULIS_DRAFT_PREFIX}${actorId}:`;
+  const now = Date.now();
+  const isNonDemoStudent = actorRole === 'student' && !actorId.startsWith('demo-');
+  let best: { key: string; draft: Reguler2TulisDraft } | null = null;
+  try {
+    const keysToScan: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) keysToScan.push(k);
+    }
+    for (const k of keysToScan) {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      let parsed: Reguler2TulisDraft | null = null;
+      try {
+        parsed = JSON.parse(raw) as Reguler2TulisDraft;
+      } catch {
+        localStorage.removeItem(k);
+        continue;
+      }
+      if (
+        !parsed ||
+        typeof parsed.sessionId !== 'string' ||
+        !Array.isArray(parsed.questions) ||
+        parsed.questions.length === 0 ||
+        typeof parsed.expiresAtMs !== 'number'
+      ) {
+        localStorage.removeItem(k);
+        continue;
+      }
+      const scoreKey = makeReguler2ScoreKey(parsed.babId, parsed.scope, parsed.format);
+      if (parsed.expiresAtMs <= now || (isNonDemoStudent && Boolean(tulisScores[scoreKey]))) {
+        localStorage.removeItem(k);
+        continue;
+      }
+      if (!best || (parsed.savedAt || 0) > (best.draft.savedAt || 0)) {
+        best = { key: k, draft: parsed };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return best;
+}
+
+function isAnswerComplete(
+  q: ClientReguler2ExamQuestion,
+  payload?: ClientReguler2AnswerPayload
+): boolean {
+  if (!payload || payload.format !== q.format) return false;
+  if (q.format === 'mcq' && payload.format === 'mcq') {
+    return Boolean(payload.selectedOptionId);
+  }
+  if (q.format === 'assemble' && payload.format === 'assemble') {
+    return payload.selectedTileIndices.length > 0;
+  }
+  if (q.format === 'matching' && payload.format === 'matching') {
+    return Object.keys(payload.matchedPairs).length === q.leftItems.length;
+  }
+  if (q.format === 'tap_word' && payload.format === 'tap_word') {
+    return Number.isInteger(payload.selectedTokenIndex);
+  }
+  return false;
+}
+
+function renderArabicAwareText(
+  text: string,
+  arabicClass = 'font-arabic text-base sm:text-lg leading-[2.0] inline-block px-0.5'
+): React.ReactNode {
+  if (!HAS_ARABIC_RE.test(text)) return text;
+  if (!HAS_LATIN_RE.test(text)) {
+    return (
+      <span dir="rtl" lang="ar" className={arabicClass}>
+        {text}
+      </span>
+    );
+  }
+  const parts = text.split(ARABIC_RUN_RE);
+  return parts.map((part, idx) =>
+    HAS_ARABIC_RE.test(part) ? (
+      <bdi key={idx} dir="rtl" lang="ar" className={arabicClass}>
+        {part}
+      </bdi>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
 
 function formatCountdown(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
@@ -107,12 +249,14 @@ function getFormatIcon(format: Reguler2ExamFormat) {
   }
 }
 
-interface Reguler2BabExamRunnerProps {
+export interface Reguler2BabExamRunnerProps {
   canGradeLisan?: boolean;
+  onActiveExamChange?: (active: boolean) => void;
 }
 
 export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   canGradeLisan = false,
+  onActiveExamChange,
 }) => {
   const [babId, setBabId] = useState<Reguler2BabId>('r2-bab-1');
   const [scope, setScope] = useState<Reguler2ExamScope>('shahih');
@@ -166,13 +310,43 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   const syncScoresFromServer = async (targetBab: Reguler2BabId = babId) => {
     const reqId = ++latestSyncReqRef.current;
     try {
-      const data = await fetchReguler2ScoresFromServer(targetBab);
+      const data = await fetchReguler2ScoresFromServer({ babId: targetBab });
       if (reqId !== latestSyncReqRef.current) return;
-      setTulisScores(data.tulisScores || {});
+      const nextTulis = data.tulisScores || {};
+      setTulisScores(nextTulis);
       setLisanScores(data.lisanScores || {});
       setExamOpen(data.examOpen !== false);
       setActorRole(data.actorRole);
       setActorId(data.actorId || '');
+
+      if (!restoredDraftOnceRef.current && data.actorId && phaseRef.current === 'lobby') {
+        restoredDraftOnceRef.current = true;
+        const found = findActiveTulisDraft(data.actorId, data.actorRole, nextTulis);
+        if (found) {
+          const { key, draft } = found;
+          const safeIdx = Math.max(
+            0,
+            Math.min(draft.currentIndex || 0, draft.questions.length - 1)
+          );
+          activeDraftKeyRef.current = key;
+          autoSubmitTriggeredRef.current = false;
+          setBabId(draft.babId);
+          setScope(draft.scope);
+          setFormatFilter(draft.format);
+          setActiveSessionId(draft.sessionId);
+          setExpiresAtMs(draft.expiresAtMs);
+          setSecondsLeft(Math.max(1, Math.ceil((draft.expiresAtMs - Date.now()) / 1000)));
+          setActiveQuestions(draft.questions);
+          setCurrentIndex(safeIdx);
+          setAnswersByQId(draft.answersByQId || {});
+          setGradedResult(null);
+          setPendingRetrySubmit(false);
+          setTimedOutLock(false);
+          setShowRefTable(false);
+          hydrateQuestionDraftFromMap(draft.questions[safeIdx], draft.answersByQId || {});
+          setPhase('exam');
+        }
+      }
     } catch {
       // Abaikan sementara jika offline; aksi mulai/kirim ujian tetap membutuhkan server
     }
@@ -209,15 +383,60 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
 
   // Active exam state (soal bersih tanpa kunci dari server)
   const [phase, setPhase] = useState<'lobby' | 'exam' | 'result'>('lobby');
+  const phaseRef = useRef<'lobby' | 'exam' | 'result'>('lobby');
+  phaseRef.current = phase;
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [expiresAtMs, setExpiresAtMs] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(REGULER2_TULIS_DURATION_SEC);
   const [activeQuestions, setActiveQuestions] = useState<ClientReguler2ExamQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [collectedAnswers, setCollectedAnswers] = useState<ClientReguler2AnswerPayload[]>([]);
+  const [answersByQId, setAnswersByQId] = useState<Record<string, ClientReguler2AnswerPayload>>(
+    {}
+  );
+  const [pendingRetrySubmit, setPendingRetrySubmit] = useState(false);
+  const [timedOutLock, setTimedOutLock] = useState(false);
+  const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
+  const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
   const [gradedResult, setGradedResult] = useState<SubmitReguler2TulisResponse | null>(null);
   const [isLoadingReview, setIsLoadingReview] = useState(false);
   const autoSubmitTriggeredRef = useRef(false);
+  const activeDraftKeyRef = useRef<string | null>(null);
+  const restoredDraftOnceRef = useRef(false);
+  const onActiveExamChangeRef = useRef(onActiveExamChange);
+  onActiveExamChangeRef.current = onActiveExamChange;
+
+  useEffect(() => {
+    onActiveExamChangeRef.current?.(phase === 'exam' || lisanSessionActive);
+  }, [phase, lisanSessionActive]);
+
+  useEffect(() => {
+    return () => {
+      onActiveExamChangeRef.current?.(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase === 'exam' || phase === 'result') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    if (!showExitConfirmModal && !showSubmitConfirmModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        if (showSubmitConfirmModal) setShowSubmitConfirmModal(false);
+        else setShowExitConfirmModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showExitConfirmModal, showSubmitConfirmModal, isSubmitting]);
 
   useEffect(() => {
     if (phase !== 'exam') return;
@@ -256,6 +475,27 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     setSelectedTapIndex(null);
   };
 
+  const hydrateQuestionDraftFromMap = (
+    q: ClientReguler2ExamQuestion | undefined,
+    map: Record<string, ClientReguler2AnswerPayload>
+  ) => {
+    resetQuestionDraft();
+    if (!q) return;
+    const saved = map[q.id];
+    if (!saved || saved.format !== q.format) return;
+    if (saved.format === 'mcq') {
+      setSelectedMcqId(saved.selectedOptionId);
+    } else if (saved.format === 'assemble') {
+      setSelectedTileIndices([...saved.selectedTileIndices]);
+    } else if (saved.format === 'matching') {
+      setMatchedPairs({ ...saved.matchedPairs });
+    } else if (saved.format === 'tap_word') {
+      setSelectedTapIndex(saved.selectedTokenIndex);
+    }
+  };
+
+  const currentQuestion = activeQuestions[currentIndex];
+
   const buildCurrentAnswerPayload = (): ClientReguler2AnswerPayload | null => {
     if (!currentQuestion) return null;
     if (currentQuestion.format === 'mcq') {
@@ -271,7 +511,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       };
     }
     if (currentQuestion.format === 'matching') {
-      if (Object.keys(matchedPairs).length < currentQuestion.leftItems.length) return null;
+      if (Object.keys(matchedPairs).length === 0) return null;
       return {
         questionId: currentQuestion.id,
         format: 'matching',
@@ -286,12 +526,99 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     };
   };
 
-  const finalizeSessionWithServer = async (finalAnswers: ClientReguler2AnswerPayload[]) => {
+  const mergeCurrentIntoAnswersMap = (
+    baseMap: Record<string, ClientReguler2AnswerPayload>
+  ): Record<string, ClientReguler2AnswerPayload> => {
+    const next = { ...baseMap };
+    if (!currentQuestion) return next;
+    const payload = buildCurrentAnswerPayload();
+    if (payload) {
+      next[currentQuestion.id] = payload;
+    } else {
+      delete next[currentQuestion.id];
+    }
+    return next;
+  };
+
+  const liveAnswersMap = useMemo(
+    () => (phase === 'exam' ? mergeCurrentIntoAnswersMap(answersByQId) : answersByQId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      phase,
+      answersByQId,
+      currentQuestion,
+      selectedMcqId,
+      selectedTileIndices,
+      matchedPairs,
+      selectedTapIndex,
+    ]
+  );
+
+  const liveAnswersMapRef = useRef<Record<string, ClientReguler2AnswerPayload>>(liveAnswersMap);
+  liveAnswersMapRef.current = liveAnswersMap;
+
+  const answeredCount = useMemo(
+    () =>
+      activeQuestions.filter((q) => isAnswerComplete(q, liveAnswersMap[q.id])).length,
+    [activeQuestions, liveAnswersMap]
+  );
+
+  const unansweredIndices = useMemo(
+    () =>
+      activeQuestions
+        .map((q, idx) => (!isAnswerComplete(q, liveAnswersMap[q.id]) ? idx + 1 : null))
+        .filter((n): n is number => n !== null),
+    [activeQuestions, liveAnswersMap]
+  );
+
+  // Persist local draft during active exam session
+  useEffect(() => {
+    if (phase !== 'exam' || !activeSessionId || !expiresAtMs || activeQuestions.length === 0) {
+      return;
+    }
+    const key =
+      activeDraftKeyRef.current || makeTulisDraftKey(actorId, babId, scope, formatFilter);
+    activeDraftKeyRef.current = key;
+    saveTulisDraft(key, {
+      sessionId: activeSessionId,
+      babId,
+      scope,
+      format: formatFilter,
+      expiresAtMs,
+      questions: activeQuestions,
+      currentIndex,
+      answersByQId: liveAnswersMap,
+      savedAt: Date.now(),
+    });
+  }, [
+    phase,
+    activeSessionId,
+    expiresAtMs,
+    activeQuestions,
+    currentIndex,
+    liveAnswersMap,
+    actorId,
+    babId,
+    scope,
+    formatFilter,
+  ]);
+
+  const finalizeSessionWithServer = async (
+    answersMap: Record<string, ClientReguler2AnswerPayload>
+  ) => {
     if (!activeSessionId || isSubmitting) return;
     setIsSubmitting(true);
     setApiError(null);
+    const dedupedAnswers: ClientReguler2AnswerPayload[] = activeQuestions
+      .map((q) => answersMap[q.id])
+      .filter((a): a is ClientReguler2AnswerPayload => Boolean(a));
     try {
-      const result = await submitReguler2TulisSession(activeSessionId, finalAnswers);
+      const result = await submitReguler2TulisSession(activeSessionId, dedupedAnswers);
+      clearTulisDraft(activeDraftKeyRef.current);
+      activeDraftKeyRef.current = null;
+      setPendingRetrySubmit(false);
+      setTimedOutLock(false);
+      setShowSubmitConfirmModal(false);
       setGradedResult(result);
       setTulisScores((prev) => ({
         ...prev,
@@ -308,11 +635,19 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       setExpiresAtMs(null);
       setPhase('result');
     } catch (err) {
-      setApiError(err instanceof Error ? err.message : 'Gagal mengirim jawaban ke server.');
+      setPendingRetrySubmit(true);
+      setApiError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal mengirim jawaban ke server. Periksa koneksi internet lalu tekan Kirim Ulang Jawaban.'
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const finalizeSessionRef = useRef(finalizeSessionWithServer);
+  finalizeSessionRef.current = finalizeSessionWithServer;
 
   const handleViewTulisReview = async () => {
     if (isLoadingReview) return;
@@ -340,13 +675,19 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         return;
       }
       autoSubmitTriggeredRef.current = false;
+      clearTulisDraft(activeDraftKeyRef.current);
+      activeDraftKeyRef.current = makeTulisDraftKey(actorId, babId, scope, formatFilter);
       setActiveSessionId(data.sessionId);
       const expMs = new Date(data.expiresAt).getTime();
       setExpiresAtMs(expMs);
       setSecondsLeft(Math.max(1, Math.ceil((expMs - Date.now()) / 1000)));
       setActiveQuestions(data.questions);
       setCurrentIndex(0);
-      setCollectedAnswers([]);
+      setAnswersByQId({});
+      setPendingRetrySubmit(false);
+      setTimedOutLock(false);
+      setShowExitConfirmModal(false);
+      setShowSubmitConfirmModal(false);
       setGradedResult(null);
       resetQuestionDraft();
       setShowRefTable(false);
@@ -358,26 +699,32 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
     }
   };
 
-  const handleExitToLobby = () => {
-    if (phase === 'exam' && activeSessionId) {
-      const ok = window.confirm(
-        'Keluar sekarang akan membatalkan sesi ujian ini tanpa mengirim jawaban. Yakin ingin keluar?'
-      );
-      if (!ok) return;
-    }
+  const confirmExitToLobby = () => {
+    clearTulisDraft(activeDraftKeyRef.current);
+    activeDraftKeyRef.current = null;
+    setShowExitConfirmModal(false);
+    setShowSubmitConfirmModal(false);
     setPhase('lobby');
     setActiveSessionId(null);
     setExpiresAtMs(null);
     setActiveQuestions([]);
     setCurrentIndex(0);
-    setCollectedAnswers([]);
+    setAnswersByQId({});
+    setPendingRetrySubmit(false);
+    setTimedOutLock(false);
     setGradedResult(null);
     setApiError(null);
     resetQuestionDraft();
     void syncScoresFromServer();
   };
 
-  const currentQuestion = activeQuestions[currentIndex];
+  const handleExitToLobby = () => {
+    if (phase === 'exam' && activeSessionId) {
+      setShowExitConfirmModal(true);
+      return;
+    }
+    confirmExitToLobby();
+  };
 
   // Countdown timer tersinkronisasi dengan expiresAt dari server
   useEffect(() => {
@@ -387,41 +734,59 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
       setSecondsLeft(rem);
       if (rem === 0 && !autoSubmitTriggeredRef.current) {
         autoSubmitTriggeredRef.current = true;
-        const currentPayload = buildCurrentAnswerPayload();
-        const allAnswers = currentPayload
-          ? [...collectedAnswers, currentPayload]
-          : [...collectedAnswers];
-        void finalizeSessionWithServer(allAnswers);
+        setTimedOutLock(true);
+        setShowSubmitConfirmModal(false);
+        const snapshot = liveAnswersMapRef.current;
+        setAnswersByQId(snapshot);
+        void finalizeSessionRef.current(snapshot);
       }
     };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, expiresAtMs, collectedAnswers, selectedMcqId, selectedTileIndices, matchedPairs, selectedTapIndex]);
+  }, [phase, expiresAtMs]);
 
-  const handleCommitAndAdvance = () => {
-    const payload = buildCurrentAnswerPayload();
-    if (!payload || isSubmitting) return;
-    const nextAnswers = [...collectedAnswers, payload];
-    setCollectedAnswers(nextAnswers);
-    if (currentIndex + 1 >= activeQuestions.length) {
-      void finalizeSessionWithServer(nextAnswers);
+  const handleNavigateQuestion = (targetIdx: number) => {
+    if (
+      isSubmitting ||
+      timedOutLock ||
+      targetIdx < 0 ||
+      targetIdx >= activeQuestions.length ||
+      targetIdx === currentIndex
+    ) {
       return;
     }
-    setCurrentIndex((prev) => prev + 1);
-    resetQuestionDraft();
+    const nextMap = mergeCurrentIntoAnswersMap(answersByQId);
+    setAnswersByQId(nextMap);
+    setCurrentIndex(targetIdx);
+    hydrateQuestionDraftFromMap(activeQuestions[targetIdx], nextMap);
   };
 
-  const canSubmitCurrent = (() => {
-    if (!currentQuestion || isSubmitting) return false;
-    if (currentQuestion.format === 'mcq') return selectedMcqId !== null;
-    if (currentQuestion.format === 'assemble') return selectedTileIndices.length > 0;
-    if (currentQuestion.format === 'matching') {
-      return Object.keys(matchedPairs).length === currentQuestion.leftItems.length;
+  const handleRetrySubmit = () => {
+    if (isSubmitting) return;
+    const snapshot = mergeCurrentIntoAnswersMap(answersByQId);
+    setAnswersByQId(snapshot);
+    void finalizeSessionWithServer(snapshot);
+  };
+
+  const handleRequestSubmitModal = () => {
+    if (isSubmitting) return;
+    const snapshot = mergeCurrentIntoAnswersMap(answersByQId);
+    setAnswersByQId(snapshot);
+    if (pendingRetrySubmit || timedOutLock) {
+      void finalizeSessionWithServer(snapshot);
+      return;
     }
-    return selectedTapIndex !== null;
-  })();
+    setShowSubmitConfirmModal(true);
+  };
+
+  const handleConfirmFinalSubmit = () => {
+    if (isSubmitting) return;
+    setShowSubmitConfirmModal(false);
+    const snapshot = mergeCurrentIntoAnswersMap(answersByQId);
+    setAnswersByQId(snapshot);
+    void finalizeSessionWithServer(snapshot);
+  };
 
   // =========================================================================
   // RENDER: LOBBY / CARD DI DAFTAR UJIAN BAB REGULER 2
@@ -970,7 +1335,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   type="button"
                   onClick={() => void handleStartExam()}
                   disabled={isStarting || (!examOpen && actorRole === 'student')}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#004532] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>
@@ -1137,7 +1502,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               <button
                 type="button"
                 onClick={() => void handleStartExam()}
-                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#004532] text-white px-4 py-2 text-xs sm:text-sm font-semibold transition-colors"
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] text-white px-4 py-2 text-xs sm:text-sm font-semibold transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Ulangi Paket Ini
@@ -1190,20 +1555,36 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   </span>
                 )}
               </div>
-              <p dir="auto" className="text-sm font-medium text-[#0F172A] leading-relaxed">{rec.prompt}</p>
+              <p
+                dir="auto"
+                className={`text-sm font-medium text-[#0F172A] ${
+                  HAS_ARABIC_RE.test(rec.prompt) ? 'leading-[1.9]' : 'leading-relaxed'
+                }`}
+              >
+                {renderArabicAwareText(rec.prompt)}
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3 py-2">
-                  <span className="text-[#475569]">Jawaban Anda: </span>
-                  <span dir="auto" className="font-semibold text-[#0F172A]">{rec.userAnswerSummary}</span>
+                <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3 py-2 flex flex-wrap items-baseline gap-1.5">
+                  <span className="text-[#475569] shrink-0">Jawaban Anda:</span>
+                  <span className="font-semibold text-[#0F172A]">
+                    {renderArabicAwareText(rec.userAnswerSummary)}
+                  </span>
                 </div>
-                <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2">
-                  <span className="text-[#065F46]">Kunci Jawaban: </span>
-                  <span dir="auto" className="font-semibold text-[#0F172A]">
-                    {rec.correctAnswerSummary}
+                <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2 flex flex-wrap items-baseline gap-1.5">
+                  <span className="text-[#065F46] shrink-0">Kunci Jawaban:</span>
+                  <span className="font-semibold text-[#0F172A]">
+                    {renderArabicAwareText(rec.correctAnswerSummary)}
                   </span>
                 </div>
               </div>
-              <p dir="auto" className="text-xs text-[#475569] leading-relaxed pt-1">{rec.explanation}</p>
+              <p
+                dir="auto"
+                className={`text-xs text-[#475569] pt-1 ${
+                  HAS_ARABIC_RE.test(rec.explanation) ? 'leading-[1.9]' : 'leading-relaxed'
+                }`}
+              >
+                {renderArabicAwareText(rec.explanation)}
+              </p>
               <div className="pt-2 border-t border-[#E7E4DE] flex justify-end">
                 <button
                   type="button"
@@ -1238,14 +1619,15 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
   // =========================================================================
   if (!currentQuestion) return null;
 
-  const progressPercent = Math.round(((currentIndex + 1) / activeQuestions.length) * 100);
+  const progressPercent = Math.round((answeredCount / Math.max(1, activeQuestions.length)) * 100);
+  const isLastQuestion = currentIndex + 1 >= activeQuestions.length;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Top Runner Header — Sticky selaras tinggi header App.tsx */}
       <div
         className={`sticky z-20 ${
-          canGradeLisan ? 'top-[60px] lg:top-[104px]' : 'top-[60px]'
+          canGradeLisan ? 'top-[56px] sm:top-[60px] lg:top-[104px]' : 'top-[56px] sm:top-[60px]'
         } bg-white/95 backdrop-blur border border-[#D6D3CD] rounded-xl p-3.5 sm:p-4 space-y-3`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1279,18 +1661,52 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between text-xs tabular-nums">
             <span className="font-semibold text-[#0F172A]">
               Soal {currentIndex + 1} / {activeQuestions.length}
             </span>
-            <span className="text-[#475569]">{progressPercent}% selesai</span>
+            <span className="text-[#475569]">
+              {answeredCount}/{activeQuestions.length} terjawab ({progressPercent}%)
+            </span>
           </div>
           <div className="h-2 w-full rounded-full bg-[#F4F0EA] border border-[#E7E4DE] overflow-hidden">
             <div
               className="h-full bg-[#065F46] rounded-full transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
+          </div>
+
+          {/* Question Navigator 1..5 */}
+          <div
+            role="navigation"
+            aria-label="Navigator nomor soal"
+            className="flex flex-wrap items-center gap-1.5 pt-0.5"
+          >
+            {activeQuestions.map((q, idx) => {
+              const isCurrent = idx === currentIndex;
+              const isDone = isAnswerComplete(q, liveAnswersMap[q.id]);
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  disabled={isSubmitting || timedOutLock}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  aria-label={`Soal ${idx + 1}${isDone ? ' (sudah dijawab)' : ' (belum dijawab)'}`}
+                  onClick={() => handleNavigateQuestion(idx)}
+                  className={`min-h-[40px] min-w-[40px] px-2.5 py-1 rounded-lg border text-xs font-semibold tabular-nums inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-60 ${
+                    isCurrent
+                      ? 'bg-[#065F46] text-white border-[#065F46]'
+                      : isDone
+                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] hover:border-[#065F46]'
+                      : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <span>{idx + 1}</span>
+                  {isDone && !isCurrent && <Check className="w-3 h-3" aria-hidden="true" />}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -1303,8 +1719,8 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
               Soal {currentIndex + 1}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded">
-              <Sparkles className="w-3 h-3" />
-              {currentQuestion.shighatTag}
+              <Sparkles className="w-3 h-3 shrink-0" />
+              <span>{renderArabicAwareText(currentQuestion.shighatTag)}</span>
             </span>
           </div>
           <span className="text-xs font-medium text-[#475569]">
@@ -1313,8 +1729,16 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
         </div>
 
         <div className="p-5 sm:p-7 space-y-5">
-          <h3 dir="auto" className="text-base sm:text-lg font-semibold text-[#0F172A] leading-snug">
-            {currentQuestion.prompt}
+          <h3
+            dir="auto"
+            className={`text-base sm:text-lg font-semibold text-[#0F172A] ${
+              HAS_ARABIC_RE.test(currentQuestion.prompt) ? 'leading-[1.9]' : 'leading-relaxed'
+            }`}
+          >
+            {renderArabicAwareText(
+              currentQuestion.prompt,
+              'font-arabic text-xl sm:text-2xl leading-[2.0] inline-block px-0.5'
+            )}
           </h3>
 
         {/* FORMAT 1: PILIHAN GANDA */}
@@ -1340,7 +1764,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                   <button
                     key={opt.id}
                     type="button"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || timedOutLock}
                     onClick={() => setSelectedMcqId(opt.id)}
                     className={`min-h-[56px] rounded-lg border p-4 transition-all ${
                       opt.labelAr && !opt.labelText ? 'text-center' : 'text-left'
@@ -1419,7 +1843,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                         key={`${tileIdx}-${pos}`}
                         type="button"
                         lang="ar"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || timedOutLock}
                         onClick={() =>
                           setSelectedTileIndices((prev) => prev.filter((_, i) => i !== pos))
                         }
@@ -1438,7 +1862,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-[#475569]">
                 <span>Potongan tersedia (ada pengecoh):</span>
-                {selectedTileIndices.length > 0 && !isSubmitting && (
+                {selectedTileIndices.length > 0 && !isSubmitting && !timedOutLock && (
                   <button
                     type="button"
                     onClick={() => setSelectedTileIndices([])}
@@ -1456,11 +1880,11 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       key={`${tile}-${idx}`}
                       type="button"
                       lang="ar"
-                      disabled={used || isSubmitting}
+                      disabled={used || isSubmitting || timedOutLock}
                       onClick={() => setSelectedTileIndices((prev) => [...prev, idx])}
                       className={`min-h-[48px] min-w-[64px] px-4 py-2 rounded-lg border font-arabic text-2xl font-bold leading-[2.0] transition-all ${
                         used
-                          ? 'border-[#E7E4DE] bg-[#F4F0EA] text-[#64748B] cursor-not-allowed'
+                          ? 'border-[#E7E4DE] bg-[#F4F0EA] text-[#475569] cursor-not-allowed'
                           : 'border-[#D6D3CD] bg-white text-[#0F172A] hover:border-[#065F46] hover:bg-[#ECFDF5]'
                       }`}
                     >
@@ -1486,7 +1910,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                 Ketuk 1 kata Arab di kiri, lalu ketuk pasangannya di kanan ({Object.keys(matchedPairs).length}/
                 {matQ.leftItems.length} terpasang).
               </span>
-              {Object.keys(matchedPairs).length > 0 && !isSubmitting && (
+              {Object.keys(matchedPairs).length > 0 && !isSubmitting && !timedOutLock && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1529,7 +1953,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     <button
                       key={pair.id}
                       type="button"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || timedOutLock}
                       onClick={() => {
                         if (assignedRightKey) {
                           setMatchedPairs((prev) => {
@@ -1594,7 +2018,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     <button
                       key={rightItem.rightKey}
                       type="button"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || timedOutLock}
                       onClick={() => {
                         if (!selectedLeftPairId) return;
                         setMatchedPairs((prev) => {
@@ -1609,9 +2033,27 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                       }}
                       className={`w-full min-h-[52px] flex items-center justify-between gap-1.5 sm:gap-3 rounded-lg border px-2.5 sm:px-4 py-2.5 text-left transition-all ${cls}`}
                     >
-                      <span className="text-xs sm:text-sm font-semibold text-[#0F172A] leading-snug">
-                        {rightItem.rightLabel}
-                      </span>
+                      {HAS_ARABIC_RE.test(rightItem.rightLabel) &&
+                      !HAS_LATIN_RE.test(rightItem.rightLabel) ? (
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="font-arabic text-base sm:text-lg font-bold text-[#0F172A] leading-[2.0] flex-1 text-right"
+                        >
+                          {rightItem.rightLabel}
+                        </span>
+                      ) : HAS_ARABIC_RE.test(rightItem.rightLabel) ? (
+                        <span
+                          dir="auto"
+                          className="text-xs sm:text-sm font-semibold text-[#0F172A] leading-[1.9] flex-1"
+                        >
+                          {renderArabicAwareText(rightItem.rightLabel)}
+                        </span>
+                      ) : (
+                        <span className="text-xs sm:text-sm font-semibold text-[#0F172A] leading-relaxed flex-1">
+                          {rightItem.rightLabel}
+                        </span>
+                      )}
                       {linkedLeftIdx >= 0 && color && (
                         <span
                           className={`w-5 h-5 sm:w-6 sm:h-6 rounded text-xs font-bold inline-flex items-center justify-center shrink-0 tabular-nums ${color.badge}`}
@@ -1647,7 +2089,7 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
                     key={`${token}-${idx}`}
                     type="button"
                     lang="ar"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || timedOutLock}
                     onClick={() => setSelectedTapIndex(idx)}
                     className={`min-h-[48px] px-4 py-2 rounded-lg border font-arabic text-2xl sm:text-3xl font-bold leading-[2.0] transition-all ${cls}`}
                   >
@@ -1659,12 +2101,33 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
           </div>
         )}
 
-        {apiError && (
+        {(apiError || pendingRetrySubmit) && (
           <div
             role="alert"
-            className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+            className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            {apiError}
+            <div className="space-y-0.5">
+              <div className="font-semibold">
+                {timedOutLock
+                  ? 'Waktu habis, namun pengiriman jawaban gagal.'
+                  : 'Pengiriman jawaban terganggu.'}
+              </div>
+              <p className="leading-relaxed">
+                {apiError ||
+                  'Jawaban Anda tetap aman tersimpan. Tekan tombol Kirim Ulang Jawaban saat koneksi kembali stabil.'}
+              </p>
+            </div>
+            {pendingRetrySubmit && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleRetrySubmit}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 text-white text-xs font-semibold shrink-0 transition-colors"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSubmitting ? 'animate-spin' : ''}`} />
+                {isSubmitting ? 'Mengirim Ulang...' : 'Kirim Ulang Jawaban'}
+              </button>
+            )}
           </div>
         )}
 
@@ -1689,24 +2152,184 @@ export const Reguler2BabExamRunner: React.FC<Reguler2BabExamRunnerProps> = ({
             <Flag className="w-3.5 h-3.5" />
             <span>Laporkan Masalah</span>
           </button>
-          <button
-            type="button"
-            disabled={!canSubmitCurrent}
-            onClick={handleCommitAndAdvance}
-            className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#004532] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
-          >
-            <span>
-              {isSubmitting
-                ? 'Menilai di Server...'
-                : currentIndex + 1 >= activeQuestions.length
-                ? 'Kirim Jawaban & Lihat Nilai'
-                : 'Simpan & Soal Berikutnya'}
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
+            {!pendingRetrySubmit && !timedOutLock && currentIndex > 0 && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleNavigateQuestion(currentIndex - 1)}
+                className="min-h-[44px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] disabled:opacity-50 text-[#0F172A] px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Sebelumnya</span>
+              </button>
+            )}
+
+            {pendingRetrySubmit || timedOutLock ? (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleRetrySubmit}
+                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+              >
+                <RefreshCw className={`w-4 h-4 ${isSubmitting ? 'animate-spin' : ''}`} />
+                <span>{isSubmitting ? 'Mengirim ke Server...' : 'Kirim Ulang Jawaban'}</span>
+              </button>
+            ) : isLastQuestion ? (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleRequestSubmitModal}
+                className="min-h-[44px] flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+              >
+                <Send className="w-4 h-4" />
+                <span>{isSubmitting ? 'Menilai di Server...' : 'Kirim Jawaban & Lihat Nilai'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleNavigateQuestion(currentIndex + 1)}
+                className="min-h-[44px] flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+              >
+                <span>Soal Berikutnya</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
         </div>
       </div>
+
+      {/* Modal Konfirmasi Kirim Final (Kitab-Cetak) */}
+      {showSubmitConfirmModal && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="r2-submit-confirm-title"
+          onClick={() => {
+            if (!isSubmitting) setShowSubmitConfirmModal(false);
+          }}
+        >
+          <div
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-[#D6D3CD] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2
+                    id="r2-submit-confirm-title"
+                    className="font-display text-base sm:text-lg font-semibold text-[#0F172A]"
+                  >
+                    Kirim Jawaban Ujian Sekarang?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    Anda telah menjawab{' '}
+                    <strong className="text-[#0F172A] tabular-nums">
+                      {answeredCount} dari {activeQuestions.length} soal
+                    </strong>
+                    .
+                  </p>
+                  {unansweredIndices.length > 0 && (
+                    <div className="rounded-lg border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E] leading-relaxed">
+                      <strong>Perhatian:</strong> Soal nomor{' '}
+                      <span className="font-semibold tabular-nums">
+                        {unansweredIndices.join(', ')}
+                      </span>{' '}
+                      belum dijawab lengkap. Anda masih bisa kembali memeriksanya.
+                    </div>
+                  )}
+                  <p className="text-xs text-[#475569] leading-relaxed">
+                    Ujian tulisan ini memiliki{' '}
+                    <strong className="text-[#92400E]">batas 1× percobaan</strong>. Setelah dikirim
+                    ke server, jawaban langsung dinilai dan tidak dapat diubah kembali.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#E7E4DE]">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setShowSubmitConfirmModal(false)}
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  Batal, Periksa Lagi
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleConfirmFinalSubmit}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {isSubmitting ? 'Mengirim...' : 'Ya, Kirim Jawaban'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Keluar Ujian (Kitab-Cetak, pengganti dialog bawaan browser) */}
+      {showExitConfirmModal && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="r2-exit-confirm-title"
+          onClick={() => setShowExitConfirmModal(false)}
+        >
+          <div
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-[#D6D3CD] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2
+                    id="r2-exit-confirm-title"
+                    className="font-display text-base sm:text-lg font-semibold text-[#0F172A]"
+                  >
+                    Keluar dari Sesi Ujian?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    Keluar sekarang akan membatalkan sesi ujian ini dan menghapus draf jawaban Anda
+                    tanpa mengirimkannya ke server. Yakin ingin keluar?
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#E7E4DE]">
+                <button
+                  type="button"
+                  onClick={() => setShowExitConfirmModal(false)}
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  Batal, Tetap di Ujian
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmExitToLobby}
+                  className="min-h-[44px] px-4 py-2 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  Ya, Keluar Sesi
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Reguler2ReportIssueModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );

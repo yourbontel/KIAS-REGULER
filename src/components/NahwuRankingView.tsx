@@ -24,6 +24,7 @@ import {
   formatNahwuNumber,
 } from '../utils/nahwuGrades';
 import { downloadCsv } from '../utils/csv';
+import { SuccessToast } from './SuccessToast';
 
 interface NahwuRankingViewProps {
   students: Student[];
@@ -93,6 +94,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
   );
   const [genderFilter, setGenderFilter] = useState<'Semua' | StudentGender>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [csvToast, setCsvToast] = useState<string | null>(null);
 
   const effectiveKelas: StudentClass =
     !isSuperadmin && loggedInStudent ? loggedInStudent.kelas : kelasFilter;
@@ -118,6 +120,8 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     () => fullRankedList.filter((e) => e.rank !== null),
     [fullRankedList]
   );
+
+  const topThree = useMemo(() => scoredEntries.slice(0, 3), [scoredEntries]);
 
   const visibleList = useMemo(() => {
     if (!isSuperadmin) {
@@ -170,6 +174,8 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
   }, [loggedInStudent, students, nahwuScoresMap, includeDemo]);
 
   const handleExportCSV = () => {
+    const exportList = isSuperadmin ? visibleList : fullRankedList;
+    if (exportList.length === 0) return;
     const headers = [
       'Peringkat',
       'Nama Siswa',
@@ -187,7 +193,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
       'Nilai Akhir (100)',
       'Status',
     ];
-    const rows = fullRankedList.map((entry) => {
+    const rows = exportList.map((entry) => {
       const s = entry.summary;
       const status =
         s.finalScore === null
@@ -216,7 +222,40 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
       ];
     });
     downloadCsv('Ranking_Nahwu_Reguler_1.csv', headers, rows);
+    setCsvToast(`CSV peringkat Nahwu (${rows.length} siswa) berhasil diunduh.`);
   };
+
+  const handleSelectClass = (cls: StudentClass) => {
+    setKelasFilter(cls);
+    onChangeClass?.(cls);
+  };
+
+  const renderClassSegmentedControl = () => (
+    <div
+      role="group"
+      aria-label="Pilih Kelas Peringkat Nahwu"
+      className="inline-flex rounded-lg border border-[#D6D3CD] bg-[#F4F0EA] p-1"
+    >
+      {(['Reguler 1', 'Reguler 2'] as StudentClass[]).map((cls) => {
+        const active = effectiveKelas === cls;
+        return (
+          <button
+            key={cls}
+            type="button"
+            aria-pressed={active}
+            onClick={() => handleSelectClass(cls)}
+            className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+              active
+                ? 'bg-[#B45309] text-white'
+                : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/70'
+            }`}
+          >
+            {cls}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   if (effectiveKelas === 'Reguler 2') {
     return (
@@ -226,25 +265,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
             <div className="text-xs text-[#475569]">
               Pilih kelas untuk melihat papan peringkat Nahwu:
             </div>
-            <div className="inline-flex rounded-lg border border-[#D6D3CD] bg-[#F4F0EA] p-1">
-              {(['Reguler 1', 'Reguler 2'] as StudentClass[]).map((cls) => (
-                <button
-                  key={cls}
-                  type="button"
-                  onClick={() => {
-                    setKelasFilter(cls);
-                    onChangeClass?.(cls);
-                  }}
-                  className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded transition-colors ${
-                    effectiveKelas === cls
-                      ? 'bg-[#B45309] text-white'
-                      : 'text-[#475569] hover:text-[#0F172A]'
-                  }`}
-                >
-                  {cls}
-                </button>
-              ))}
-            </div>
+            {renderClassSegmentedControl()}
           </div>
         )}
 
@@ -274,20 +295,20 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
         className={isMe ? 'bg-[#FEF3C7]' : 'group hover:bg-[#FAF8F4]'}
       >
         <td
-          className={`py-3 px-3 w-20 min-w-[80px] sm:sticky sm:left-0 sm:z-10 ${
+          className={`py-3 px-3 w-[88px] min-w-[88px] max-w-[88px] sm:sticky sm:left-0 sm:z-10 ${
             isMe ? 'bg-[#FEF3C7]' : 'bg-white group-hover:bg-[#FAF8F4]'
           }`}
         >
           {renderRankBadge(entry.rank)}
         </td>
         <td
-          className={`py-3 px-4 sm:sticky sm:left-20 sm:z-10 sm:border-r sm:border-[#E7E4DE] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] ${
+          className={`py-3 px-3 sm:px-4 min-w-[144px] max-w-[144px] sm:min-w-[200px] sm:max-w-[220px] sticky left-0 z-10 sm:left-[88px] border-r border-[#E7E4DE] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] ${
             isMe ? 'bg-[#FEF3C7]' : 'bg-white group-hover:bg-[#FAF8F4]'
           }`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border ${
+              className={`hidden sm:flex w-8 h-8 rounded-full items-center justify-center text-[11px] font-bold shrink-0 border ${
                 entry.student.id.startsWith('demo-')
                   ? 'bg-[#0F172A] text-white border-[#0F172A]'
                   : entry.student.gender === 'Ikhwan'
@@ -299,7 +320,10 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-[#0F172A] truncate">
+                <span
+                  className="font-semibold text-[#0F172A] truncate sm:whitespace-normal sm:break-words"
+                  title={entry.student.name}
+                >
                   {entry.student.name}
                 </span>
                 {isMe && (
@@ -360,7 +384,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
               )}
             </span>
           ) : (
-            <span className="text-[#64748B]">—</span>
+            <span className="text-[#475569]">—</span>
           )}
         </td>
         <td className="py-3 px-4 text-center whitespace-nowrap">
@@ -472,13 +496,85 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
         </div>
       </div>
 
+      {/* Top 3 Podium */}
+      {topThree.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          {topThree.map((entry, idx) => {
+            const rankNum = entry.rank ?? idx + 1;
+            const isFirst = rankNum === 1;
+            const isSecond = rankNum === 2;
+            const accentClass = isFirst
+              ? 'border-[#FDE68A] bg-[#FEF3C7]/45'
+              : isSecond
+              ? 'border-[#D6D3CD] bg-[#F4F0EA]/70'
+              : 'border-[#D6D3CD] bg-white';
+            const isMe = loggedInStudent?.id === entry.student.id;
+
+            return (
+              <div
+                key={entry.student.id}
+                className={`rounded-xl border p-4 sm:p-5 flex flex-col justify-between gap-4 ${accentClass}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  {renderRankBadge(rankNum)}
+                  <span className="text-[11px] font-semibold text-[#475569] tabular-nums">
+                    {entry.summary.isComplete
+                      ? 'Komponen Lengkap'
+                      : `${entry.summary.quizFilledCount}/4 Kuis`}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="text-base font-semibold text-[#0F172A] truncate">
+                      {entry.student.name}
+                    </div>
+                    {isMe && (
+                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#B45309] text-white shrink-0">
+                        Anda
+                      </span>
+                    )}
+                    {entry.student.id.startsWith('demo-') && (
+                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#0F172A] text-white shrink-0">
+                        Demo
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-[#475569] mt-0.5">
+                    {entry.student.kelas} · {entry.student.gender}
+                    {entry.student.kota && entry.student.kota !== '-'
+                      ? ` · ${entry.student.kota}`
+                      : ''}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#D6D3CD] flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-[#475569]">Nilai Akhir: </span>
+                    <strong className="text-base font-semibold text-[#0F172A] tabular-nums">
+                      {formatNahwuNumber(entry.summary.finalScore)}
+                    </strong>
+                  </div>
+                  <div className="text-[#475569] tabular-nums">
+                    Kuis:{' '}
+                    <strong className="text-[#92400E]">
+                      {formatNahwuNumber(entry.summary.quizTotal)}/20
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {/* Filters & Table */}
       <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-[#0F172A]">
+            <h2 className="text-base font-bold text-[#0F172A]">
               Papan Peringkat Nahwu Reguler 1
-            </h3>
+            </h2>
             <p className="text-xs text-[#475569] mt-0.5">
               Diurutkan berdasarkan Nilai Akhir (30% UTS + 40% UAS + 10% Tugas + 20% Kuis). Tanda * menandakan komponen belum lengkap.
             </p>
@@ -494,19 +590,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
 
             {isSuperadmin && (
               <>
-                <select
-                  aria-label="Filter Kelas Peringkat Nahwu"
-                  value={effectiveKelas}
-                  onChange={(e) => {
-                    const nextCls = e.target.value as StudentClass;
-                    setKelasFilter(nextCls);
-                    onChangeClass?.(nextCls);
-                  }}
-                  className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
-                >
-                  <option value="Reguler 1">Reguler 1 (Aktif)</option>
-                  <option value="Reguler 2">Reguler 2 (Segera Hadir)</option>
-                </select>
+                {renderClassSegmentedControl()}
 
                 <select
                   aria-label="Filter Kelompok Peringkat Nahwu"
@@ -514,7 +598,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                   onChange={(e) =>
                     setGenderFilter(e.target.value as 'Semua' | StudentGender)
                   }
-                  className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
+                  className="min-h-[40px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
                 >
                   <option value="Semua">Ikhwan &amp; Akhwat</option>
                   <option value="Ikhwan">Ikhwan</option>
@@ -529,7 +613,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari siswa..."
-                    className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
+                    className="w-full min-h-[40px] pl-9 pr-10 py-2 text-base sm:text-xs text-[#0F172A] placeholder:text-[#475569] bg-[#FAF8F4] border border-[#8C877D] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
                   />
                   {searchQuery && (
                     <button
@@ -545,8 +629,9 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
 
                 <button
                   type="button"
+                  disabled={visibleList.length === 0}
                   onClick={handleExportCSV}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] hover:bg-[#92400E] rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] hover:bg-[#92400E] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh CSV
@@ -556,17 +641,17 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
           </div>
         </div>
 
-        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] md:hidden">
+        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] xl:hidden">
           Geser tabel ke kanan untuk melihat seluruh kolom nilai →
         </div>
-        <div className="overflow-auto max-h-[72vh]">
+        <div className="overflow-auto max-h-[72vh] isolate">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
-                <th className="py-3 px-3 w-20 min-w-[80px] sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
+                <th className="py-3 px-3 w-[88px] min-w-[88px] max-w-[88px] sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
                   Peringkat
                 </th>
-                <th className="py-3 px-4 min-w-[168px] sm:min-w-[220px] sticky top-0 z-20 sm:left-20 sm:z-30 bg-[#F4F0EA] sm:border-r sm:border-[#D6D3CD] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                <th className="py-3 px-3 sm:px-4 min-w-[144px] max-w-[144px] sm:min-w-[200px] sm:max-w-[220px] sticky top-0 left-0 z-30 sm:left-[88px] bg-[#F4F0EA] border-r border-[#D6D3CD] shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                   Siswa
                 </th>
                 <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">UTS (30)</th>
@@ -621,6 +706,12 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
           </table>
         </div>
       </div>
+
+      <SuccessToast
+        title="Ekspor CSV Berhasil"
+        message={csvToast}
+        onClose={() => setCsvToast(null)}
+      />
     </div>
   );
 };

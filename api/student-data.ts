@@ -1131,7 +1131,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'clear-attempts') {
-      await db.query('DELETE FROM quiz_attempts');
+      await db.query(
+        "DELETE FROM quiz_attempts WHERE COALESCE(subject, 'shorof') = 'shorof'"
+      );
       return res.status(200).json({ ok: true });
     }
 
@@ -1239,7 +1241,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const result = await db.query(
-        `DELETE FROM quiz_attempts WHERE ${conditions.join(' AND ')} RETURNING id`,
+        `DELETE FROM quiz_attempts WHERE ${conditions.join(' AND ')} AND COALESCE(subject, 'shorof') = 'shorof' RETURNING id`,
         values
       );
 

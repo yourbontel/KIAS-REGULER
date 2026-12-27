@@ -27,39 +27,14 @@
     --color-danger-soft: #FEF2F2;
     --color-danger-border: #FECACA;
 
-    /* Spacing & radius scale */
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 20px;
-    --space-6: 24px;
-    --space-8: 32px;
-    --space-10: 40px;
-    --space-12: 48px;
-    --radius-none: 0px;
-    --radius-sm: 4px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
+    /* Kitab-Cetak radius tokens (prefixed so Tailwind v4 @theme --radius-lg stays 8px) */
+    --kitab-radius-sm: 4px;
+    --kitab-radius-md: 8px;
+    --kitab-radius-lg: 12px;
+  }
 
-    /* Legacy aliases preserved for backward compatibility */
-    --kitab-canvas: var(--color-canvas);
-    --kitab-surface: var(--color-surface);
-    --kitab-surface-muted: var(--color-surface-muted);
-    --kitab-border: var(--color-border);
-    --kitab-border-subtle: var(--color-border-subtle);
-    --kitab-ink: var(--color-ink);
-    --kitab-ink-muted: var(--color-ink-muted);
-    --kitab-emerald: var(--color-shorof-primary);
-    --kitab-primary-container: var(--color-shorof-soft);
-    --kitab-primary-border: var(--color-shorof-border);
-    --kitab-gold-container: var(--color-nahwu-soft);
-    --kitab-gold-ink: var(--color-nahwu-primary);
-    --kitab-gold-ink-safe: var(--color-nahwu-ink-safe);
-    --kitab-gold-border: var(--color-nahwu-border);
-    --kitab-danger: var(--color-danger);
-    --kitab-danger-soft: var(--color-danger-soft);
-    --kitab-danger-border: var(--color-danger-border);
+  button:not(:disabled) {
+    cursor: pointer;
   }
 
   select option {
@@ -70,6 +45,11 @@
   select option:checked {
     color: var(--color-shorof-primary);
     background-color: var(--color-shorof-soft);
+  }
+
+  [data-subject="nahwu"] select option:checked {
+    color: var(--color-nahwu-ink-safe);
+    background-color: var(--color-nahwu-soft);
   }
 
   body {
@@ -88,17 +68,36 @@
   [role="tab"]:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
     outline: 2px solid var(--color-shorof-primary);
     outline-offset: 2px;
   }
+
+  [data-subject="nahwu"] :is(button, a, [role="tab"], input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-nahwu-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-.font-arabic {
-  font-family: var(--font-arabic);
-  line-height: 2.0;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+@layer components {
+  .font-arabic {
+    font-family: var(--font-arabic);
+    line-height: 2.0;
+  }
 }

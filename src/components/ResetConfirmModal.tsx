@@ -36,15 +36,21 @@ export const ResetConfirmModal: React.FC<ResetConfirmModalProps> = ({
   onConfirm,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCancelRef = useRef(onCancel);
+  const loadingRef = useRef(loading);
+  onCancelRef.current = onCancel;
+  loadingRef.current = loading;
 
   useEffect(() => {
     if (!isOpen) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     dialogRef.current?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loading) {
-        onCancel();
+      if (e.key === 'Escape' && !loadingRef.current) {
+        onCancelRef.current();
         return;
       }
       if (e.key === 'Tab' && dialogRef.current) {
@@ -66,9 +72,10 @@ export const ResetConfirmModal: React.FC<ResetConfirmModalProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus();
     };
-  }, [isOpen, loading, onCancel]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -108,7 +115,7 @@ export const ResetConfirmModal: React.FC<ResetConfirmModalProps> = ({
             onClick={onCancel}
             disabled={loading}
             aria-label="Tutup popup konfirmasi reset"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#FECACA]/40 disabled:opacity-50 shrink-0 transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#FECACA]/40 disabled:opacity-50 shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
