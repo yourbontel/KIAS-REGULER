@@ -99,6 +99,7 @@ export const ExamSessionPage: React.FC = () => {
   const [submitWarning, setSubmitWarning] = useState<string | null>(null);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [isSavingSubmit, setIsSavingSubmit] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -309,18 +310,19 @@ export const ExamSessionPage: React.FC = () => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [submittedResult, existingSectionAttempt, questions.length, remoteLoadError]);
 
-  // Escape key closes open confirmation modals
+  // Escape key closes open confirmation modals or mobile navigator drawer
   useEffect(() => {
-    if (!showSubmitConfirm && !showExitConfirm) return;
+    if (!showSubmitConfirm && !showExitConfirm && !mobileNavOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowSubmitConfirm(false);
         setShowExitConfirm(false);
+        setMobileNavOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showSubmitConfirm, showExitConfirm]);
+  }, [showSubmitConfirm, showExitConfirm, mobileNavOpen]);
 
   // Load review items if a sectioned attempt was already completed prior to refresh
   useEffect(() => {
@@ -535,8 +537,8 @@ export const ExamSessionPage: React.FC = () => {
   };
 
   const renderHeader = () => (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-      <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 py-4">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#D6D3CD]">
+      <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 py-3">
         <a
           href="/"
           onClick={(e) => {
@@ -545,13 +547,13 @@ export const ExamSessionPage: React.FC = () => {
               setShowExitConfirm(true);
             }
           }}
-          className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap"
+          className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#0F172A] whitespace-nowrap min-h-[40px] inline-flex items-center"
         >
           KIAS Reguler
         </a>
 
         {activeStudent && session && (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200 max-w-[240px]">
+          <div className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg text-xs font-semibold border bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] max-w-[220px] sm:max-w-[260px]">
             {session.role === 'superadmin' ? (
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             ) : (
@@ -571,14 +573,14 @@ export const ExamSessionPage: React.FC = () => {
   if (!session || !canAdminAccessSubject(session, 'shorof')) {
     const isRestrictedNahwuAdmin = session?.role === 'superadmin';
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
-          <div className="w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-4">
-            <h1 className="text-lg font-bold text-slate-900">
+          <div className="w-full bg-white border border-[#D6D3CD] rounded-xl p-6 text-center space-y-4">
+            <h1 className="text-lg font-semibold text-[#0F172A]">
               {isRestrictedNahwuAdmin ? 'Akses Terbatas (Khusus Shorof)' : 'Sesi Login Tidak Ditemukan'}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600">
+            <p className="text-xs sm:text-sm text-[#475569]">
               {isRestrictedNahwuAdmin
                 ? 'Akun Admin Nahwu tidak memiliki akses ke halaman ujian Bagian Shorof.'
                 : 'Silakan masuk terlebih dahulu melalui halaman utama untuk mengerjakan ujian.'}
@@ -586,7 +588,7 @@ export const ExamSessionPage: React.FC = () => {
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
             >
               Kembali ke Halaman Utama
             </button>
@@ -598,10 +600,10 @@ export const ExamSessionPage: React.FC = () => {
 
   if (loadingRemote) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
         {renderHeader()}
         <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-16 flex items-center justify-center">
-          <div className="bg-white border border-slate-200 rounded-xl px-6 py-5 text-xs sm:text-sm text-slate-600">
+          <div className="bg-white border border-[#D6D3CD] rounded-xl px-6 py-5 text-xs sm:text-sm text-[#475569]">
             Memuat data ujian...
           </div>
         </main>
@@ -611,20 +613,20 @@ export const ExamSessionPage: React.FC = () => {
 
   if (remoteLoadError) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
-          <div className="w-full bg-white border border-amber-200 rounded-2xl p-6 text-center space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mx-auto">
+          <div className="w-full bg-white border border-[#FDE68A] rounded-xl p-6 text-center space-y-4">
+            <div className="w-11 h-11 rounded-lg bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-5 h-5" />
             </div>
-            <h1 className="text-lg font-bold text-slate-900">Tidak Dapat Memverifikasi Ujian</h1>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{remoteLoadError}</p>
-            <div className="flex items-center justify-center gap-2.5">
+            <h1 className="text-lg font-semibold text-[#0F172A]">Tidak Dapat Memverifikasi Ujian</h1>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">{remoteLoadError}</p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => void fetchRemoteData()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Coba Lagi
@@ -632,7 +634,7 @@ export const ExamSessionPage: React.FC = () => {
               <button
                 type="button"
                 onClick={navigateBackToHome}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
               >
                 Halaman Utama
               </button>
@@ -645,12 +647,12 @@ export const ExamSessionPage: React.FC = () => {
 
   if (!activeStudent) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
-          <div className="w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-4">
-            <h1 className="text-lg font-bold text-slate-900">Data Peserta Tidak Ditemukan</h1>
-            <p className="text-xs sm:text-sm text-slate-600">
+          <div className="w-full bg-white border border-[#D6D3CD] rounded-xl p-6 text-center space-y-4">
+            <h1 className="text-lg font-semibold text-[#0F172A]">Data Peserta Tidak Ditemukan</h1>
+            <p className="text-xs sm:text-sm text-[#475569]">
               {session.role === 'superadmin'
                 ? 'Sertakan parameter peserta yang valid untuk membuka pratinjau ujian.'
                 : 'Akun siswa tidak ditemukan di daftar terdaftar. Silakan login kembali melalui halaman utama.'}
@@ -658,7 +660,7 @@ export const ExamSessionPage: React.FC = () => {
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
             >
               Kembali ke Halaman Utama
             </button>
@@ -670,18 +672,18 @@ export const ExamSessionPage: React.FC = () => {
 
   if (!targetBab || !isBabValidForStudentClass) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
-          <div className="w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-4">
-            <h1 className="text-lg font-bold text-slate-900">Bab Ujian Tidak Tersedia</h1>
-            <p className="text-xs sm:text-sm text-slate-600">
+          <div className="w-full bg-white border border-[#D6D3CD] rounded-xl p-6 text-center space-y-4">
+            <h1 className="text-lg font-semibold text-[#0F172A]">Bab Ujian Tidak Tersedia</h1>
+            <p className="text-xs sm:text-sm text-[#475569]">
               Data bab ujian yang diminta tidak tersedia untuk kelas {activeStudent.kelas}. Silakan pilih bab dari halaman daftar ujian.
             </p>
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
             >
               Kembali ke Daftar Bab
             </button>
@@ -693,21 +695,21 @@ export const ExamSessionPage: React.FC = () => {
 
   if (missingRequiredSection) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
-          <div className="w-full bg-white border border-amber-200 rounded-2xl p-6 text-center space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mx-auto">
+          <div className="w-full bg-white border border-[#FDE68A] rounded-xl p-6 text-center space-y-4">
+            <div className="w-11 h-11 rounded-lg bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-5 h-5" />
             </div>
-            <h1 className="text-lg font-bold text-slate-900">Pilih Bagian Ujian Terlebih Dahulu</h1>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <h1 className="text-lg font-semibold text-[#0F172A]">Pilih Bagian Ujian Terlebih Dahulu</h1>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
               Ujian <strong>{targetBab.kode}</strong> wajib dikerjakan per bagian (Bagian 1–12). Silakan pilih bagian ujian dari halaman Daftar Bab.
             </p>
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               Kembali ke Daftar Bab
@@ -720,15 +722,15 @@ export const ExamSessionPage: React.FC = () => {
 
   if (!existingSectionAttempt && !isTargetExamOpen) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
         {renderHeader()}
         <main className="flex-1 max-w-lg w-full mx-auto px-4 py-16 flex items-center justify-center">
-          <div className="w-full bg-white border border-rose-200 rounded-2xl p-6 text-center space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center mx-auto">
+          <div className="w-full bg-white border border-[#FECACA] rounded-xl p-6 text-center space-y-4">
+            <div className="w-11 h-11 rounded-lg bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center mx-auto">
               <Lock className="w-5 h-5" />
             </div>
-            <h1 className="text-lg font-bold text-slate-900">Akses Soal Ditutup</h1>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <h1 className="text-lg font-semibold text-[#0F172A]">Akses Soal Ditutup</h1>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
               Akses soal untuk <strong>{targetBab.kode}</strong>
               {activeSectionNumber ? ` (${sectionLabel(activeSectionNumber)})` : ''} sedang
               ditutup oleh Admin. Silakan hubungi pengajar atau kembali ke daftar bab.
@@ -736,7 +738,7 @@ export const ExamSessionPage: React.FC = () => {
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 rounded-lg transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               Kembali ke Daftar Bab
@@ -748,43 +750,144 @@ export const ExamSessionPage: React.FC = () => {
   }
 
   const currentQuestion = questions[currentIdx];
+  const isExamActive =
+    !pendingAttempt &&
+    !existingSectionAttempt &&
+    !submittedResult &&
+    !questionGenerationError &&
+    Boolean(currentQuestion);
+
+  const renderNavigatorGrid = (onJump?: () => void) => (
+    <div className="space-y-3">
+      {EXAM_SECTIONS.map((sec) => {
+        const secQuestions = questions
+          .map((q, idx) => ({ q, idx }))
+          .filter((item) => item.q.sectionNumber === sec.number);
+        if (secQuestions.length === 0) return null;
+
+        return (
+          <div key={sec.number} className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-[#0F172A] truncate">
+                {sec.title}
+              </span>
+              <span className="text-[#475569] tabular-nums shrink-0 ml-2">
+                {secQuestions.length} soal
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {secQuestions.map(({ idx }) => {
+                const isAnswered = Boolean(answers[idx]);
+                const isCurrent = idx === currentIdx;
+                const isMarked = markedQuestions.includes(idx);
+                const statusText = [
+                  `Soal ${idx + 1}`,
+                  isCurrent ? 'sedang dibuka' : '',
+                  isAnswered ? 'sudah dijawab' : 'belum dijawab',
+                  isMarked ? 'ditandai bermasalah' : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-label={statusText}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    onClick={() => {
+                      setCurrentIdx(idx);
+                      onJump?.();
+                    }}
+                    className={`min-h-[44px] rounded-lg text-xs font-semibold tabular-nums border transition-colors ${
+                      isCurrent
+                        ? 'border-[#065F46] bg-[#065F46] text-white'
+                        : isMarked
+                        ? 'border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] hover:border-[#B45309]'
+                        : isAnswered
+                        ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
+                        : 'border-[#D6D3CD] bg-white text-[#0F172A] hover:bg-[#F4F0EA]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center justify-center gap-0.5">
+                      {idx + 1}
+                      {isMarked && <Flag className="w-3 h-3" aria-hidden="true" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const renderNavigatorLegend = () => (
+    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569]">
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+        <span className="w-2 h-2 rounded-full bg-[#065F46]" aria-hidden="true" />
+        Aktif
+      </span>
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-white text-[#065F46] border border-[#A7F3D0]">
+        <span className="w-2 h-2 rounded-full bg-[#A7F3D0]" aria-hidden="true" />
+        Dijawab
+      </span>
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+        <span className="w-2 h-2 rounded-full bg-[#B45309]" aria-hidden="true" />
+        Ditandai ({markedQuestions.length})
+      </span>
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#F4F0EA] text-[#475569] border border-[#D6D3CD]">
+        <span className="w-2 h-2 rounded-full bg-[#64748B]" aria-hidden="true" />
+        Belum
+      </span>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
       {renderHeader()}
 
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main className={`flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-7 ${isExamActive ? 'pb-4 lg:pb-8' : 'pb-8'} space-y-4 sm:space-y-6`}>
         {/* Top Exam Header Bar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="font-semibold text-emerald-800">{targetBab.kode}</span>
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-3.5 sm:p-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569]">
+              <span className="font-semibold text-[#065F46]">{targetBab.kode}</span>
               <span aria-hidden="true">·</span>
               <span>{targetBab.kategori}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-medium text-slate-700">
+              <span className="hidden sm:inline" aria-hidden="true">·</span>
+              <span className="hidden sm:inline font-medium text-[#0F172A]">
                 Peserta: {activeStudent.name}
               </span>
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="text-base sm:text-xl font-semibold text-[#0F172A] mt-0.5 flex flex-wrap items-center gap-2">
               <span>Ujian {targetBab.kode}:</span>
-              <span dir="rtl" lang="ar" className="font-arabic text-2xl text-emerald-800">
+              <span dir="rtl" lang="ar" className="font-arabic text-xl sm:text-2xl leading-[1.9] py-0.5 text-[#065F46]">
                 {targetBab.wazanAr}
               </span>
-              <span className="text-sm font-medium text-slate-500">
+              <span className="text-xs sm:text-sm font-medium text-[#475569]">
                 ({targetBab.wazanLatin})
               </span>
             </h1>
             {activeSectionMeta && (
-              <div className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+              <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded">
                 {activeSectionMeta.title}
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
             {!submittedResult && !existingSectionAttempt && !pendingAttempt && (
-              <div className="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-2 rounded-lg tabular-nums">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                className="lg:hidden inline-flex items-center gap-1.5 min-h-[40px] px-3 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg tabular-nums"
+              >
+                {answeredCount}/{questions.length} · Daftar Soal
+              </button>
+            )}
+            {!submittedResult && !existingSectionAttempt && !pendingAttempt && (
+              <div className="hidden lg:inline-flex items-center text-xs font-semibold text-[#0F172A] bg-[#F4F0EA] border border-[#D6D3CD] px-3 min-h-[40px] rounded-lg tabular-nums">
                 Terjawab: {answeredCount} / {questions.length}
               </div>
             )}
@@ -797,7 +900,7 @@ export const ExamSessionPage: React.FC = () => {
                 }
                 navigateBackToHome();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors shrink-0"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               Daftar Bab
@@ -807,17 +910,17 @@ export const ExamSessionPage: React.FC = () => {
 
         {/* Blocking Save Failure Panel (does NOT reveal answer key until saved) */}
         {pendingAttempt && saveError && !submittedResult ? (
-          <div className="bg-white border border-rose-200 rounded-2xl p-6 sm:p-8 max-w-xl mx-auto text-center space-y-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center mx-auto">
+          <div className="bg-white border border-[#FECACA] rounded-xl p-5 sm:p-8 max-w-xl mx-auto text-center space-y-4">
+            <div className="w-12 h-12 rounded-lg bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-semibold text-[#0F172A]">
               Jawaban Belum Tersimpan ke Server
             </h2>
-            <p className="text-xs sm:text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-4 py-3 leading-relaxed">
               {saveError}
             </p>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-[#475569] leading-relaxed">
               Jangan tutup halaman ini. Seluruh {pendingAttempt.totalQuestions} jawaban Anda masih
               tersimpan sementara. Tekan tombol di bawah untuk mengirim ulang ke server.
             </p>
@@ -826,7 +929,7 @@ export const ExamSessionPage: React.FC = () => {
                 type="button"
                 disabled={isSavingSubmit}
                 onClick={() => void submitEntryToServer(pendingAttempt)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl transition-colors"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSavingSubmit ? 'animate-spin' : ''}`} />
                 {isSavingSubmit ? 'Mengirim Ulang...' : 'Kirim Ulang Jawaban'}
@@ -838,7 +941,7 @@ export const ExamSessionPage: React.FC = () => {
                   setPendingAttempt(null);
                   setSaveError(null);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
               >
                 Kembali ke Lembar Soal
               </button>
@@ -888,8 +991,8 @@ export const ExamSessionPage: React.FC = () => {
             backLabel={activeSectionNumber ? 'Pilih Bagian Lain' : 'Pilih Bab Lain'}
           />
         ) : questionGenerationError ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-            <h2 className="font-bold">Soal belum tersedia</h2>
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-5 py-4 text-sm text-[#92400E]">
+            <h2 className="font-semibold">Soal belum tersedia</h2>
             <p className="mt-1 text-xs leading-relaxed">
               Soal untuk {targetBab.kode}
               {activeSectionMeta
@@ -900,7 +1003,7 @@ export const ExamSessionPage: React.FC = () => {
             <button
               type="button"
               onClick={navigateBackToHome}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="mt-3 inline-flex items-center gap-1.5 min-h-[40px] rounded-lg bg-[#0F172A] px-4 text-xs font-semibold text-white hover:bg-slate-800"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Kembali ke Daftar Bab
@@ -908,36 +1011,36 @@ export const ExamSessionPage: React.FC = () => {
           </div>
         ) : (
           currentQuestion && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
               {/* Left: Question Stage */}
-              <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200">
-                  <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
+              <div className="lg:col-span-8 bg-white border border-[#D6D3CD] rounded-xl p-4 sm:p-7 space-y-5 sm:space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#E7E4DE]">
+                  <span className="text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-1 rounded">
                     {currentQuestion.sectionTitle}
                   </span>
-                  <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                  <span className="text-xs font-semibold text-[#475569] tabular-nums">
                     Soal {currentIdx + 1} dari {questions.length}
                   </span>
                 </div>
 
                 <div>
-                  <p className="text-sm sm:text-base font-semibold text-slate-900 mb-4">
+                  <p className="text-sm sm:text-base font-semibold text-[#0F172A] mb-3.5 leading-relaxed">
                     {currentQuestion.promptId}
                   </p>
 
-                  <div className="p-5 sm:p-6 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-4">
-                    <div className="w-full">
-                      <div
-                        dir="rtl"
-                        lang="ar"
-                        className="font-arabic text-3xl sm:text-4xl font-bold text-slate-900 text-right"
-                      >
-                        {currentQuestion.arabicHighlight}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-2">
+                  <div className="p-4 sm:p-6 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]">
+                    <div
+                      dir="rtl"
+                      lang="ar"
+                      className="font-arabic text-3xl sm:text-4xl font-semibold leading-[2.1] py-1 text-[#0F172A] text-right"
+                    >
+                      {currentQuestion.arabicHighlight}
+                    </div>
+                    {currentQuestion.arabicSubtext && (
+                      <div className="text-xs text-[#475569] mt-2 leading-relaxed">
                         {currentQuestion.arabicSubtext}
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
 
@@ -945,10 +1048,10 @@ export const ExamSessionPage: React.FC = () => {
                   type="button"
                   onClick={() => handleToggleQuestionMark(currentIdx)}
                   aria-pressed={markedQuestions.includes(currentIdx)}
-                  className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+                  className={`inline-flex items-center gap-2 min-h-[40px] px-3 text-xs font-semibold rounded-lg border transition-colors ${
                     markedQuestions.includes(currentIdx)
-                      ? 'text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100'
-                      : 'text-slate-600 bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                      ? 'text-[#92400E] bg-[#FEF3C7] border-[#FDE68A] hover:bg-[#FDE68A]/70'
+                      : 'text-[#475569] bg-white border-[#D6D3CD] hover:bg-[#F4F0EA] hover:text-[#0F172A]'
                   }`}
                 >
                   <Flag className="w-3.5 h-3.5" />
@@ -968,35 +1071,35 @@ export const ExamSessionPage: React.FC = () => {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => handleSelectAnswer(currentIdx, opt.id)}
-                        className={`p-4 rounded-xl border text-left transition-all flex items-center gap-3.5 ${
+                        className={`min-h-[56px] p-3.5 sm:p-4 rounded-lg border text-left transition-all flex items-center gap-3 ${
                           isSelected
-                            ? 'bg-emerald-50 border-emerald-700 ring-1 ring-emerald-700'
-                            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
+                            ? 'bg-[#ECFDF5] border-[#065F46] ring-1 ring-[#065F46]'
+                            : 'bg-white border-[#D6D3CD] hover:border-[#065F46]/60 hover:bg-[#FAF8F4]'
                         }`}
                       >
                         <span
-                          className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                          className={`w-7 h-7 rounded text-xs font-semibold flex items-center justify-center shrink-0 ${
                             isSelected
-                              ? 'bg-emerald-700 text-white'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-[#065F46] text-white'
+                              : 'bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569]'
                           }`}
                         >
                           {OPTION_LETTERS[optIdx]}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div
-                            dir={optHasArabic ? 'auto' : undefined}
+                            dir={optHasArabic ? 'rtl' : undefined}
                             lang={optHasArabic ? 'ar' : undefined}
-                            className={`font-bold text-slate-900 ${
+                            className={`font-semibold text-[#0F172A] ${
                               optHasArabic
-                                ? 'font-arabic text-xl sm:text-2xl'
-                                : 'text-sm sm:text-base leading-snug'
+                                ? 'font-arabic text-xl sm:text-2xl leading-[2.0] text-right'
+                                : 'text-sm sm:text-base leading-relaxed'
                             }`}
                           >
                             {opt.textAr}
                           </div>
                           {opt.displaySub && (
-                            <div className="text-xs text-slate-500 mt-0.5">
+                            <div className="text-xs text-[#475569] mt-0.5">
                               {opt.displaySub}
                             </div>
                           )}
@@ -1007,18 +1110,21 @@ export const ExamSessionPage: React.FC = () => {
                 </div>
 
                 {submitWarning && (
-                  <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed"
+                  >
                     {submitWarning}
                   </div>
                 )}
 
-                {/* Prev / Next / Submit */}
-                <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                {/* Desktop Prev / Next / Submit */}
+                <div className="hidden lg:flex pt-4 border-t border-[#E7E4DE] items-center justify-between gap-3">
                   <button
                     type="button"
                     disabled={currentIdx === 0}
                     onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-lg transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold text-[#0F172A] bg-[#F4F0EA] border border-[#D6D3CD] hover:bg-[#E7E4DE] disabled:opacity-40 rounded-lg transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     Sebelumnya
@@ -1030,7 +1136,7 @@ export const ExamSessionPage: React.FC = () => {
                       onClick={() =>
                         setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))
                       }
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
                     >
                       Soal Berikutnya
                       <ChevronRight className="w-4 h-4" />
@@ -1040,7 +1146,7 @@ export const ExamSessionPage: React.FC = () => {
                       type="button"
                       disabled={isSavingSubmit}
                       onClick={handleRequestSubmitExam}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg transition-colors"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors"
                     >
                       {isSavingSubmit ? 'Menyimpan...' : 'Kumpulkan Ujian'}
                     </button>
@@ -1048,92 +1154,28 @@ export const ExamSessionPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right: Section-grouped Question Navigator */}
-              <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              {/* Right: Desktop Sticky Section-grouped Question Navigator */}
+              <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-20 bg-white border border-[#D6D3CD] rounded-xl p-5 space-y-4">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-semibold text-[#0F172A]">
                     Navigasi Bagian Soal (Istilahi &amp; Lughawi)
                   </h2>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-[#475569] mt-0.5">
                     Klik nomor untuk berpindah soal sebelum mengumpulkan.
                   </p>
                 </div>
 
-                <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                  {EXAM_SECTIONS.map((sec) => {
-                    const secQuestions = questions
-                      .map((q, idx) => ({ q, idx }))
-                      .filter((item) => item.q.sectionNumber === sec.number);
-                    if (secQuestions.length === 0) return null;
-
-                    return (
-                      <div key={sec.number} className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-semibold text-slate-700 truncate">
-                            {sec.title}
-                          </span>
-                          <span className="text-slate-400 tabular-nums shrink-0 ml-2">
-                            {secQuestions.length} soal
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-5 gap-1.5">
-                          {secQuestions.map(({ idx }) => {
-                            const isAnswered = Boolean(answers[idx]);
-                            const isCurrent = idx === currentIdx;
-                            const isMarked = markedQuestions.includes(idx);
-                            const statusText = [
-                              `Soal ${idx + 1}`,
-                              isCurrent ? 'sedang dibuka' : '',
-                              isAnswered ? 'sudah dijawab' : 'belum dijawab',
-                              isMarked ? 'ditandai bermasalah' : '',
-                            ]
-                              .filter(Boolean)
-                              .join(', ');
-                            return (
-                              <button
-                                key={idx}
-                                type="button"
-                                aria-label={statusText}
-                                aria-current={isCurrent ? 'step' : undefined}
-                                onClick={() => setCurrentIdx(idx)}
-                                className={`py-2 rounded-lg text-xs font-bold tabular-nums border transition-colors ${
-                                  isCurrent
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : isMarked
-                                    ? 'border-rose-300 bg-rose-50 text-rose-700 hover:border-rose-400'
-                                    : isAnswered
-                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                                }`}
-                              >
-                                <span className="inline-flex items-center justify-center gap-1">
-                                  {idx + 1}
-                                  {isMarked && <Flag className="w-3 h-3" aria-hidden="true" />}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="max-h-[420px] overflow-y-auto pr-1">
+                  {renderNavigatorGrid()}
                 </div>
 
-                <div className="pt-3 border-t border-slate-200">
-                  <div className="mb-3 flex items-center justify-between text-[11px] text-slate-500">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Flag className="w-3 h-3 text-rose-600" />
-                      Soal ditandai
-                    </span>
-                    <span className="font-semibold text-rose-700 tabular-nums">
-                      {markedQuestions.length} soal
-                    </span>
-                  </div>
+                <div className="pt-3 border-t border-[#E7E4DE] space-y-3">
+                  {renderNavigatorLegend()}
                   <button
                     type="button"
                     disabled={isSavingSubmit}
                     onClick={handleRequestSubmitExam}
-                    className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg transition-colors"
+                    className="w-full min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors"
                   >
                     {isSavingSubmit
                       ? 'Menyimpan...'
@@ -1146,10 +1188,114 @@ export const ExamSessionPage: React.FC = () => {
         )}
       </main>
 
+      {/* Mobile Sticky Bottom Action Bar */}
+      {isExamActive && (
+        <div className="lg:hidden sticky bottom-0 z-20 bg-white/95 backdrop-blur-xs border-t border-[#D6D3CD] shadow-[0_-2px_10px_rgba(15,23,42,0.06)] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between gap-2 max-w-[1360px] mx-auto">
+            <button
+              type="button"
+              disabled={currentIdx === 0}
+              onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
+              className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] disabled:opacity-40 rounded-lg transition-colors shrink-0"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Kembali
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label={`Buka daftar soal, saat ini soal ${currentIdx + 1} dari ${questions.length}`}
+              className="min-h-[44px] px-3 text-xs font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA] rounded-lg tabular-nums transition-colors"
+            >
+              {currentIdx + 1}/{questions.length}
+            </button>
+
+            {currentIdx + 1 < questions.length ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))
+                }
+                className="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors shrink-0"
+              >
+                Lanjut
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isSavingSubmit}
+                onClick={handleRequestSubmitExam}
+                className="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors shrink-0"
+              >
+                {isSavingSubmit ? 'Menyimpan...' : 'Kumpulkan'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Navigator Drawer Sheet */}
+      {isExamActive && mobileNavOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-end justify-center"
+          onClick={() => setMobileNavOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-nav-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-h-[85dvh] bg-white border-t border-[#D6D3CD] rounded-t-xl shadow-xl flex flex-col overflow-hidden"
+          >
+            <div className="px-4 py-3.5 border-b border-[#D6D3CD] flex items-center justify-between gap-3 bg-[#FAF8F4]">
+              <div>
+                <h2 id="mobile-nav-title" className="text-sm font-semibold text-[#0F172A]">
+                  Daftar Soal ({answeredCount}/{questions.length} terjawab)
+                </h2>
+                <p className="text-[11px] text-[#475569]">
+                  Ketuk nomor untuk berpindah soal
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Tutup daftar soal"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-4">
+              {renderNavigatorGrid(() => setMobileNavOpen(false))}
+            </div>
+
+            <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-[#D6D3CD] bg-[#FAF8F4] space-y-3">
+              {renderNavigatorLegend()}
+              <button
+                type="button"
+                disabled={isSavingSubmit}
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  handleRequestSubmitExam();
+                }}
+                className="w-full min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors"
+              >
+                {isSavingSubmit
+                  ? 'Menyimpan...'
+                  : `Kumpulkan Ujian (${answeredCount}/${questions.length})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Popup Konfirmasi Kumpulkan Ujian */}
       {showSubmitConfirm && !submittedResult && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={() => setShowSubmitConfirm(false)}
         >
           <div
@@ -1157,21 +1303,21 @@ export const ExamSessionPage: React.FC = () => {
             aria-modal="true"
             aria-labelledby="submit-exam-confirm-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white border border-[#D6D3CD] rounded-xl shadow-xl"
           >
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-amber-50/70">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+            <div className="px-5 py-4 border-b border-[#FDE68A] flex items-center justify-between gap-3 bg-[#FEF3C7]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white text-[#92400E] border border-[#FDE68A] flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2
                     id="submit-exam-confirm-title"
-                    className="text-sm font-bold text-slate-900"
+                    className="text-sm font-semibold text-[#0F172A]"
                   >
                     Konfirmasi Kumpulkan Ujian
                   </h2>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-[#92400E]">
                     Pastikan seluruh jawaban Anda sudah benar
                   </p>
                 </div>
@@ -1180,32 +1326,32 @@ export const ExamSessionPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowSubmitConfirm(false)}
                 aria-label="Tutup konfirmasi"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-white/70 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">
-                <div className="text-[11px] font-semibold text-emerald-800">
+              <div className="p-3.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] space-y-1.5">
+                <div className="text-[11px] font-semibold text-[#065F46]">
                   {targetBab.kode}
                   {activeSectionMeta
                     ? ` · ${activeSectionMeta.groupName} Bagian ${activeSectionMeta.localNumber}`
                     : ''}
                 </div>
                 {activeSectionMeta && (
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-semibold text-[#0F172A]">
                     {activeSectionMeta.title.replace(/^Bagian \d+:\s*/, '')}
                   </div>
                 )}
-                <div className="text-xs text-slate-600 tabular-nums">
-                  Terjawab: {answeredCount} / {questions.length} soal · Siswa:{' '}
+                <div className="text-xs text-[#475569]">
+                  Terjawab: <span className="tabular-nums">{answeredCount} / {questions.length}</span> soal · Siswa:{' '}
                   {activeStudent.name}
                 </div>
               </div>
 
-              <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 leading-relaxed">
+              <div className="text-xs text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] rounded-lg px-3.5 py-2.5 leading-relaxed">
                 <strong>Peringatan:</strong> Ujian ini hanya dapat dikumpulkan{' '}
                 <strong>1 (satu) kali</strong> dan <strong>tidak dapat diulang</strong>{' '}
                 setelah dikumpulkan. Apakah Anda yakin ingin mengumpulkan jawaban sekarang?
@@ -1215,7 +1361,7 @@ export const ExamSessionPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowSubmitConfirm(false)}
-                  className="flex-1 py-2.5 px-4 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="flex-1 min-h-[44px] px-4 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
                 >
                   Periksa Kembali
                 </button>
@@ -1223,10 +1369,10 @@ export const ExamSessionPage: React.FC = () => {
                   type="button"
                   disabled={isSavingSubmit}
                   onClick={() => void confirmSubmitExam()}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Ya, Kumpulkan Ujian
+                  Ya, Kumpulkan
                 </button>
               </div>
             </div>
@@ -1237,7 +1383,7 @@ export const ExamSessionPage: React.FC = () => {
       {/* Popup Peringatan Keluar Sebelum Mengumpulkan Ujian */}
       {showExitConfirm && !submittedResult && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={() => setShowExitConfirm(false)}
         >
           <div
@@ -1245,21 +1391,21 @@ export const ExamSessionPage: React.FC = () => {
             aria-modal="true"
             aria-labelledby="exit-exam-confirm-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white border border-[#D6D3CD] rounded-xl shadow-xl"
           >
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-rose-50/70">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <div className="px-5 py-4 border-b border-[#FECACA] flex items-center justify-between gap-3 bg-[#FEF2F2]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white text-[#991B1B] border border-[#FECACA] flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2
                     id="exit-exam-confirm-title"
-                    className="text-sm font-bold text-slate-900"
+                    className="text-sm font-semibold text-[#0F172A]"
                   >
                     Ujian Belum Disimpan
                   </h2>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-[#991B1B]">
                     Anda belum menyelesaikan dan mengirim ujian ini
                   </p>
                 </div>
@@ -1268,32 +1414,32 @@ export const ExamSessionPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowExitConfirm(false)}
                 aria-label="Tutup peringatan keluar"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-white/70 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">
-                <div className="text-[11px] font-semibold text-emerald-800">
+              <div className="p-3.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] space-y-1.5">
+                <div className="text-[11px] font-semibold text-[#065F46]">
                   {targetBab.kode}
                   {activeSectionMeta
                     ? ` · ${activeSectionMeta.groupName} Bagian ${activeSectionMeta.localNumber}`
                     : ''}
                 </div>
                 {activeSectionMeta && (
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-semibold text-[#0F172A]">
                     {activeSectionMeta.title.replace(/^Bagian \d+:\s*/, '')}
                   </div>
                 )}
-                <div className="text-xs text-slate-600 tabular-nums">
-                  Terjawab: {answeredCount} / {questions.length} soal · Siswa:{' '}
+                <div className="text-xs text-[#475569]">
+                  Terjawab: <span className="tabular-nums">{answeredCount} / {questions.length}</span> soal · Siswa:{' '}
                   {activeStudent.name}
                 </div>
               </div>
 
-              <div className="text-xs text-rose-900 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5 leading-relaxed">
+              <div className="text-xs text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3.5 py-2.5 leading-relaxed">
                 <strong>Perhatian:</strong> Jawaban ujian ini{' '}
                 <strong>belum disimpan</strong> karena Anda belum menekan tombol{' '}
                 <strong>Kumpulkan Ujian</strong>. Semua jawaban yang sudah dipilih{' '}
@@ -1304,7 +1450,7 @@ export const ExamSessionPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowExitConfirm(false)}
-                  className="flex-1 py-2.5 px-4 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+                  className="flex-1 min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
                 >
                   Lanjutkan Ujian
                 </button>
@@ -1315,7 +1461,7 @@ export const ExamSessionPage: React.FC = () => {
                     setShowExitConfirm(false);
                     navigateBackToHome();
                   }}
-                  className="flex-1 py-2.5 px-4 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-colors"
+                  className="flex-1 min-h-[44px] px-4 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] rounded-lg transition-colors"
                 >
                   Keluar &amp; Hapus
                 </button>

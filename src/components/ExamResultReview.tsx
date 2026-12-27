@@ -102,56 +102,56 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
   }, [reviewItems]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Score Hero Card */}
       <div
-        className={`rounded-2xl border p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${
+        className={`rounded-xl border p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 ${
           passed
-            ? 'bg-emerald-50/70 border-emerald-200'
-            : 'bg-amber-50/70 border-amber-200'
+            ? 'bg-[#ECFDF5] border-[#A7F3D0]'
+            : 'bg-[#FEF3C7] border-[#FDE68A]'
         }`}
       >
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded bg-white border border-[#D6D3CD]">
               {passed ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                  <span className="text-emerald-800">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#065F46]" />
+                  <span className="text-[#065F46]">
                     LULUS UJIAN (KKM {PASSING_SCORE})
                   </span>
                 </>
               ) : (
                 <>
-                  <Clock className="w-3.5 h-3.5 text-amber-700" />
-                  <span className="text-amber-800">
+                  <Clock className="w-3.5 h-3.5 text-[#92400E]" />
+                  <span className="text-[#92400E]">
                     PERLU MENGULANG (KKM {PASSING_SCORE})
                   </span>
                 </>
               )}
             </div>
             {timestamp && (
-              <span className="text-xs text-slate-600 bg-white/80 border border-slate-200 px-2.5 py-1 rounded-full tabular-nums">
-                Dikerjakan: {timestamp}
+              <span className="text-xs text-[#475569] bg-white/90 border border-[#D6D3CD] px-2.5 py-1 rounded">
+                Dikerjakan: <span className="tabular-nums">{timestamp}</span>
               </span>
             )}
           </div>
 
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F172A]">
             {title}:{' '}
             <span
               className={`tabular-nums ${
-                passed ? 'text-emerald-700' : 'text-amber-700'
+                passed ? 'text-[#065F46]' : 'text-[#92400E]'
               }`}
             >
               {score}
             </span>
-            <span className="text-base font-medium text-slate-500"> / 100</span>
+            <span className="text-base font-medium text-[#475569]"> / 100</span>
           </h2>
 
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm text-[#475569]">
             Jawaban benar:{' '}
-            <strong className="text-slate-900 tabular-nums">
+            <strong className="text-[#0F172A] tabular-nums">
               {correctCount} dari {totalQuestions} soal
             </strong>
             .{' '}
@@ -159,18 +159,18 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
               (studentName ? (
                 <>
                   Tercatat pada profil{' '}
-                  <strong className="text-slate-900">{studentName}</strong>.
+                  <strong className="text-[#0F172A]">{studentName}</strong>.
                 </>
               ) : null)}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full md:w-auto">
           {onRetryExam && (
             <button
               type="button"
               onClick={onRetryExam}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+              className="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               {retryLabel}
@@ -179,7 +179,7 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-800 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
           >
             {backLabel}
           </button>
@@ -188,54 +188,57 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
 
       {/* Ringkasan Skor Per Bagian (muncul jika soal mencakup lebih dari 1 bagian) */}
       {sectionBreakdown.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-          <h4 className="text-sm font-bold text-slate-900 mb-3">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 sm:p-6">
+          <h4 className="text-sm font-semibold text-[#0F172A] mb-3">
             Rincian Skor Per Bagian (6 Istilahi + 6 Lughawi)
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {sectionBreakdown.map(({ sec, correct, total, allRight }) => (
-              <div
-                key={sec.number}
-                className="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-emerald-800">
-                    {sec.shortLabel}
-                  </div>
-                  <div className="text-xs text-slate-700 truncate">
-                    {sec.title.replace(/^Bagian \d+:\s*/, '')}
-                  </div>
-                </div>
-                <span
-                  className={`shrink-0 text-xs font-bold tabular-nums px-2.5 py-1 rounded-lg border ${
-                    allRight
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-white text-slate-800 border-slate-200'
-                  }`}
+            {sectionBreakdown.map(({ sec, correct, total, allRight }) => {
+              const secLabel = sec.title.replace(/^Bagian \d+:\s*/, '');
+              return (
+                <div
+                  key={sec.number}
+                  className="p-3.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] flex items-center justify-between gap-3"
                 >
-                  {correct}/{total}
-                </span>
-              </div>
-            ))}
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold text-[#065F46]">
+                      {sec.shortLabel}
+                    </div>
+                    <div className="text-xs text-[#0F172A] truncate" title={secLabel}>
+                      {secLabel}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-xs font-semibold tabular-nums px-2.5 py-1 rounded border ${
+                      allRight
+                        ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                        : 'bg-white text-[#0F172A] border-[#D6D3CD]'
+                    }`}
+                  >
+                    {correct}/{total}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* Pembahasan Per Soal */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-base font-bold text-slate-900">
+            <h4 className="text-base font-semibold text-[#0F172A]">
               Riwayat Jawaban &amp; Pembahasan
               {indexedItems.length > 0 ? ` (${indexedItems.length} Soal)` : ''}
             </h4>
             {indexedItems.length > 0 && (
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#475569] mt-0.5">
                 Menampilkan soal, pilihan jawaban Anda, kunci jawaban benar, dan kaidahnya.
               </p>
             )}
             {markedTotal > 0 && (
-              <p className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-rose-700">
+              <p className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-[#92400E]">
                 <Flag className="w-3.5 h-3.5" />
                 Peserta menandai {markedTotal} soal sebagai bermasalah.
               </p>
@@ -243,39 +246,43 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
           </div>
 
           {indexedItems.length > 0 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter pembahasan soal">
               {(
                 [
                   { id: 'all', label: `Semua (${indexedItems.length})` },
                   { id: 'correct', label: `Benar (${correctTotal})` },
                   { id: 'wrong', label: `Salah (${wrongTotal})` },
                 ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilterMode(tab.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                    filterMode === tab.id
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              ).map((tab) => {
+                const active = filterMode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFilterMode(tab.id)}
+                    className={`min-h-[40px] px-3 text-xs font-semibold rounded-lg border transition-colors ${
+                      active
+                        ? 'bg-[#065F46] text-white border-[#065F46]'
+                        : 'bg-white text-[#475569] border-[#D6D3CD] hover:bg-[#F4F0EA]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
         {loadingReview ? (
-          <div className="p-10 flex flex-col items-center justify-center gap-3 text-xs text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-700" />
+          <div className="p-10 flex flex-col items-center justify-center gap-3 text-xs text-[#475569]">
+            <Loader2 className="w-5 h-5 animate-spin text-[#065F46]" />
             <span>Memuat rincian soal dan jawaban yang dikerjakan...</span>
           </div>
         ) : reviewError ? (
           <div className="p-8 text-center space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-2 rounded-lg">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2 rounded-lg">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{reviewError}</span>
             </div>
@@ -284,7 +291,7 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                 <button
                   type="button"
                   onClick={onRetryLoadReview}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Coba Muat Ulang
@@ -293,17 +300,17 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
             )}
           </div>
         ) : indexedItems.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-500 leading-relaxed">
+          <div className="p-8 text-center text-xs text-[#475569] leading-relaxed">
             Rincian soal dan jawaban per nomor untuk pengerjaan ini belum tersimpan karena
             dikerjakan sebelum fitur riwayat jawaban diaktifkan. Ringkasan nilai tetap
             tersimpan pada bagian atas.
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-500">
+          <div className="p-8 text-center text-xs text-[#475569]">
             Tidak ada soal pada filter ini.
           </div>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-[#E7E4DE]">
             {filteredItems.map(({ item, number, isCorrect }) => {
               const chosenOpt = item.options.find(
                 (o) => o.id === item.selectedOptionId
@@ -311,32 +318,37 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
               const correctOpt = item.options.find(
                 (o) => o.id === item.correctOptionId
               );
+              const leftAccent = !isCorrect
+                ? 'border-l-4 border-l-[#991B1B]'
+                : item.markedAsProblem
+                ? 'border-l-4 border-l-[#B45309]'
+                : 'border-l-4 border-l-[#065F46]';
 
               return (
                 <div
                   key={`${item.questionId}-${number}`}
-                  className="p-5 sm:p-6 space-y-4"
+                  className={`p-4 sm:p-6 space-y-4 ${leftAccent}`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-slate-500 tabular-nums">
+                      <span className="text-xs font-semibold text-[#475569] tabular-nums">
                         Soal {number}
                       </span>
                       {item.sectionTitle && (
-                        <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border border-[#E7E4DE] px-2 py-0.5 rounded">
                           {item.sectionTitle}
                         </span>
                       )}
                       {item.markedAsProblem && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
-                          <Flag className="w-3 h-3" /> Bermasalah
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded">
+                          <Flag className="w-3 h-3" /> Ditandai
                         </span>
                       )}
                       <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border ${
                           isCorrect
-                            ? 'bg-emerald-50 text-emerald-800'
-                            : 'bg-rose-50 text-rose-700'
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                            : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                         }`}
                       >
                         {isCorrect ? (
@@ -350,20 +362,20 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                         )}
                       </span>
                     </div>
-                    <span className="text-[11px] text-slate-400">{item.babKode}</span>
+                    <span className="text-[11px] font-medium text-[#475569]">{item.babKode}</span>
                   </div>
 
-                  <div className="text-sm font-medium text-slate-800">
+                  <div className="text-sm font-medium text-[#0F172A]">
                     <div>{item.promptId}</div>
                     <div
                       dir="rtl"
                       lang="ar"
-                      className="font-arabic text-xl sm:text-2xl text-slate-900 mt-1.5 text-right"
+                      className="font-arabic text-xl sm:text-2xl leading-[2.0] py-0.5 text-[#0F172A] mt-1.5 text-right"
                     >
                       {item.arabicHighlight}
                     </div>
                     {item.arabicSubtext && (
-                      <div className="text-xs text-slate-500 mt-1">
+                      <div className="text-xs text-[#475569] mt-1">
                         {item.arabicSubtext}
                       </div>
                     )}
@@ -374,49 +386,51 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                       {item.options.map((opt, optIdx) => {
                         const isChosen = opt.id === item.selectedOptionId;
                         const isRightOpt = opt.id === item.correctOptionId;
+                        const optHasArabic = hasArabicText(opt.textAr);
 
                         let cardStyle =
-                          'bg-[#F8FAFC] border-slate-200 text-slate-700';
-                        let letterStyle = 'bg-slate-200/70 text-slate-600';
+                          'bg-[#FAF8F4] border-[#D6D3CD] text-[#0F172A]';
+                        let letterStyle =
+                          'bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569]';
                         if (isChosen && isRightOpt) {
                           cardStyle =
-                            'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-300 text-emerald-950';
-                          letterStyle = 'bg-emerald-700 text-white';
+                            'bg-[#ECFDF5] border-[#065F46] ring-1 ring-[#065F46] text-[#0F172A]';
+                          letterStyle = 'bg-[#065F46] text-white';
                         } else if (isChosen && !isRightOpt) {
                           cardStyle =
-                            'bg-rose-50 border-rose-300 ring-1 ring-rose-300 text-rose-950';
-                          letterStyle = 'bg-rose-600 text-white';
+                            'bg-[#FEF2F2] border-[#991B1B] ring-1 ring-[#991B1B] text-[#0F172A]';
+                          letterStyle = 'bg-[#991B1B] text-white';
                         } else if (isRightOpt) {
                           cardStyle =
-                            'bg-emerald-50/70 border-emerald-300 text-emerald-950';
-                          letterStyle = 'bg-emerald-700 text-white';
+                            'bg-[#ECFDF5] border-[#A7F3D0] text-[#0F172A]';
+                          letterStyle = 'bg-[#065F46] text-white';
                         }
 
                         return (
                           <div
                             key={opt.id}
-                            className={`p-3.5 rounded-xl border flex items-start justify-between gap-3 ${cardStyle}`}
+                            className={`p-3.5 rounded-lg border flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 ${cardStyle}`}
                           >
-                            <div className="flex items-start gap-2.5 min-w-0">
+                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
                               <span
-                                className={`w-6 h-6 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${letterStyle}`}
+                                className={`w-6 h-6 rounded text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 ${letterStyle}`}
                               >
                                 {OPTION_LETTERS[optIdx] ?? optIdx + 1}
                               </span>
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <div
-                                  dir={hasArabicText(opt.textAr) ? 'auto' : undefined}
-                                  lang={hasArabicText(opt.textAr) ? 'ar' : undefined}
+                                  dir={optHasArabic ? 'rtl' : undefined}
+                                  lang={optHasArabic ? 'ar' : undefined}
                                   className={`font-semibold ${
-                                    hasArabicText(opt.textAr)
-                                      ? 'font-arabic text-lg'
-                                      : 'text-xs sm:text-sm leading-snug'
+                                    optHasArabic
+                                      ? 'font-arabic text-lg sm:text-xl leading-[2.0] text-right'
+                                      : 'text-xs sm:text-sm leading-relaxed'
                                   }`}
                                 >
                                   {opt.textAr}
                                 </div>
                                 {opt.displaySub && (
-                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                  <div className="text-[11px] text-[#475569] mt-0.5">
                                     {opt.displaySub}
                                   </div>
                                 )}
@@ -425,12 +439,17 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
 
                             {(isChosen || isRightOpt) && (
                               <span
-                                className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                className={`self-start shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border ${
                                   isRightOpt
-                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                    : 'bg-rose-100 text-rose-800 border-rose-300'
+                                    ? 'bg-white text-[#065F46] border-[#A7F3D0]'
+                                    : 'bg-white text-[#991B1B] border-[#FECACA]'
                                 }`}
                               >
+                                {isRightOpt ? (
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                ) : (
+                                  <XCircle className="w-3 h-3 shrink-0" />
+                                )}
                                 {isChosen && isRightOpt
                                   ? 'Pilihan Anda · Benar'
                                   : isChosen
@@ -447,23 +466,39 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                       <div
                         className={`p-3 rounded-lg border ${
                           isCorrect
-                            ? 'bg-emerald-50 border-emerald-200'
-                            : 'bg-rose-50 border-rose-200'
+                            ? 'bg-[#ECFDF5] border-[#A7F3D0]'
+                            : 'bg-[#FEF2F2] border-[#FECACA]'
                         }`}
                       >
-                        <div className="text-[11px] text-slate-500 mb-0.5">
+                        <div className="text-[11px] text-[#475569] mb-0.5">
                           Jawaban Anda
                         </div>
-                        <div className="font-semibold text-slate-900">
+                        <div
+                          dir={chosenOpt?.textAr && hasArabicText(chosenOpt.textAr) ? 'rtl' : undefined}
+                          lang={chosenOpt?.textAr && hasArabicText(chosenOpt.textAr) ? 'ar' : undefined}
+                          className={`font-semibold text-[#0F172A] ${
+                            chosenOpt?.textAr && hasArabicText(chosenOpt.textAr)
+                              ? 'font-arabic text-lg leading-[2.0] text-right'
+                              : ''
+                          }`}
+                        >
                           {chosenOpt?.textAr || '—'}
                         </div>
                       </div>
                       {!isCorrect && (
-                        <div className="p-3 rounded-lg border bg-emerald-50 border-emerald-200">
-                          <div className="text-[11px] text-emerald-800 mb-0.5">
+                        <div className="p-3 rounded-lg border bg-[#ECFDF5] border-[#A7F3D0]">
+                          <div className="text-[11px] font-medium text-[#065F46] mb-0.5">
                             Jawaban Benar
                           </div>
-                          <div className="font-semibold text-emerald-900">
+                          <div
+                            dir={correctOpt?.textAr && hasArabicText(correctOpt.textAr) ? 'rtl' : undefined}
+                            lang={correctOpt?.textAr && hasArabicText(correctOpt.textAr) ? 'ar' : undefined}
+                            className={`font-semibold text-[#065F46] ${
+                              correctOpt?.textAr && hasArabicText(correctOpt.textAr)
+                                ? 'font-arabic text-lg leading-[2.0] text-right'
+                                : ''
+                            }`}
+                          >
                             {correctOpt?.textAr || '—'}
                           </div>
                         </div>
@@ -471,8 +506,8 @@ export const ExamResultReview: React.FC<ExamResultReviewProps> = ({
                     </div>
                   )}
 
-                  <div className="text-xs text-slate-600 bg-[#F8FAFC] p-3 rounded-lg border border-slate-200">
-                    <strong className="text-slate-900">Kaidah:</strong>{' '}
+                  <div className="text-xs text-[#475569] bg-[#F4F0EA] p-3 rounded-lg border border-[#D6D3CD] leading-relaxed">
+                    <strong className="text-[#0F172A]">Kaidah:</strong>{' '}
                     {item.explanation}
                   </div>
                 </div>

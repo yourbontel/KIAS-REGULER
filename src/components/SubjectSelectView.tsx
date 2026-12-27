@@ -48,30 +48,30 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1160px] mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#D6D3CD]">
+        <div className="max-w-[1160px] mx-auto flex items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#065F46] text-white flex items-center justify-center shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
-            <div>
-              <div className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
+            <div className="min-w-0">
+              <div className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#0F172A] truncate">
                 KIAS Reguler
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="hidden sm:block text-[11px] text-[#475569] truncate">
                 Pilih Mata Pelajaran · Reguler 1 &amp; Reguler 2
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 max-w-[200px]">
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-xs font-semibold text-[#0F172A] max-w-[200px]">
               {isSuperadmin ? (
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-900 shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
               ) : (
-                <GraduationCap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <GraduationCap className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
               )}
               <span className="truncate">
                 {isSuperadmin ? adminLabel : loggedInStudent?.name}
@@ -83,9 +83,9 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
               onClick={onOpenAccountModal}
               title="Ganti Password"
               aria-label="Ganti Password"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              <KeyRound className="w-3.5 h-3.5" />
+              <KeyRound className="w-3.5 h-3.5 text-[#475569]" />
               <span className="hidden sm:inline">Password</span>
             </button>
 
@@ -93,7 +93,7 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
               type="button"
               onClick={onRequestLogout}
               title="Keluar dari akun"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-rose-100 border border-[#FECACA] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Keluar</span>
@@ -103,50 +103,47 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col justify-center">
+      <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-center">
         <div className="max-w-2xl mb-8">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full mb-3">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1 rounded mb-3">
             {isSuperadmin
               ? `Dashboard ${adminLabel} · Pilih Mata Pelajaran`
               : `${loggedInStudent?.kelas} · Kelompok ${loggedInStudent?.gender}`}
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F172A] tracking-tight">
             Ahlan wa Sahlan,{' '}
             {isSuperadmin ? adminLabel : loggedInStudent?.name}
           </h1>
-          <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+          <p className="text-sm text-[#475569] mt-2 leading-relaxed">
             Silakan pilih mata pelajaran yang ingin Anda buka. Ujian, rekap nilai, UTS/UAS, kontrol akses, dan peringkat dipisahkan untuk masing-masing mata pelajaran, sedangkan data siswa &amp; akun terhubung secara terpadu.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           {SUBJECTS.map((subj) => {
             const isShorof = subj.id === 'shorof';
             const attemptCount = isShorof ? shorofAttemptCount : nahwuAttemptCount;
             const allowed = isSubjectAllowed(subj.id);
             return (
-              <button
+              <article
                 key={subj.id}
-                type="button"
-                disabled={!allowed}
-                onClick={() => allowed && onSelectSubject(subj.id)}
-                className={`group text-left bg-white rounded-2xl border p-6 sm:p-7 transition-all shadow-xs flex flex-col justify-between ${
+                className={`group relative text-left bg-white rounded-xl border p-5 sm:p-7 transition-colors flex flex-col justify-between ${
                   !allowed
-                    ? 'border-slate-200 opacity-60 cursor-not-allowed bg-slate-50'
+                    ? 'border-[#D6D3CD] opacity-65 bg-[#F4F0EA]'
                     : isShorof
-                    ? 'border-emerald-200 hover:border-emerald-600 hover:shadow-md'
-                    : 'border-slate-200 hover:border-amber-500 hover:shadow-md'
+                    ? 'border-[#A7F3D0] hover:border-[#065F46]'
+                    : 'border-[#FDE68A] hover:border-[#B45309]'
                 }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                      className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 border ${
                         !allowed
-                          ? 'bg-slate-100 text-slate-400 border border-slate-200'
+                          ? 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
                           : isShorof
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                          : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                       }`}
                     >
                       {!allowed ? (
@@ -159,12 +156,12 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                     </div>
 
                     <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                      className={`px-2.5 py-1 rounded text-[11px] font-semibold border ${
                         !allowed
-                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          ? 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
                           : isShorof
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                          ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                          : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                       }`}
                     >
                       {allowed ? subj.statusBadge : 'Akses Terbatas'}
@@ -172,11 +169,17 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                   </div>
 
                   <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+                    <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#0F172A]">
                       Bagian {subj.label}
                     </h2>
                     <span
-                      className="font-arabic text-xl text-slate-500"
+                      className={`font-arabic text-2xl leading-[2.0] shrink-0 ${
+                        !allowed
+                          ? 'text-[#475569]'
+                          : isShorof
+                          ? 'text-[#065F46]'
+                          : 'text-[#92400E]'
+                      }`}
                       dir="rtl"
                       lang="ar"
                     >
@@ -184,55 +187,67 @@ export const SubjectSelectView: React.FC<SubjectSelectViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="text-xs font-semibold text-slate-500 mt-1">
+                  <div className="text-xs font-semibold text-[#475569] mt-1">
                     {subj.subtitle}
                   </div>
 
-                  <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#475569] mt-3 leading-relaxed">
                     {subj.description}
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                  <div className="text-xs text-slate-500 tabular-nums">
-                    {!allowed
-                      ? `Khusus Superadmin / Admin ${subj.label}`
-                      : isShorof
-                      ? isSuperadmin
-                        ? `${attemptCount} sesi tercatat · ${totalStudents} siswa`
-                        : `${attemptCount} sesi dikerjakan`
-                      : 'Reguler 1 aktif · UTS, UAS, Tugas & 4x Kuis'}
+                <div className="mt-6 pt-4 border-t border-[#E7E4DE] flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs text-[#475569]">
+                    {!allowed ? (
+                      `Khusus Superadmin / Admin ${subj.label}`
+                    ) : isShorof ? (
+                      isSuperadmin ? (
+                        <>
+                          <span className="tabular-nums font-semibold text-[#0F172A]">{attemptCount}</span> sesi tercatat ·{' '}
+                          <span className="tabular-nums font-semibold text-[#0F172A]">{totalStudents}</span> siswa
+                        </>
+                      ) : (
+                        <>
+                          <span className="tabular-nums font-semibold text-[#0F172A]">{attemptCount}</span> sesi dikerjakan
+                        </>
+                      )
+                    ) : (
+                      'Reguler 1 aktif · UTS, UAS, Tugas & 4× Kuis'
+                    )}
                   </div>
 
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  <button
+                    type="button"
+                    disabled={!allowed}
+                    onClick={() => allowed && onSelectSubject(subj.id)}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                       !allowed
-                        ? 'text-slate-400'
+                        ? 'text-[#475569] cursor-not-allowed'
                         : isShorof
-                        ? 'text-emerald-700 group-hover:text-emerald-800'
-                        : 'text-amber-700 group-hover:text-amber-800'
+                        ? 'text-[#065F46] group-hover:bg-[#ECFDF5] after:content-[\'\'] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]'
+                        : 'text-[#92400E] group-hover:bg-[#FEF3C7] after:content-[\'\'] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]'
                     }`}
                   >
                     {allowed ? `Buka Bagian ${subj.label}` : 'Terkunci'}
                     {allowed && (
                       <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                     )}
-                  </span>
+                  </button>
                 </div>
-              </button>
+              </article>
             );
           })}
         </div>
 
-        <div className="mt-6 rounded-xl bg-white border border-slate-200 px-4 py-3 flex flex-wrap items-center gap-2.5 text-xs text-slate-600">
-          <Users className="w-4 h-4 text-slate-500 shrink-0" />
+        <div className="mt-6 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] px-4 py-3 flex items-start gap-2.5 text-xs text-[#475569]">
+          <Users className="w-4 h-4 text-[#065F46] shrink-0 mt-0.5" />
           <span>
-            <strong>Satu Akun &amp; Data Siswa Terpadu:</strong> Data siswa ({totalStudents} terdaftar) dan password akun berlaku sama untuk bagian Shorof maupun Nahwu, sementara nilai, ujian, akses bab, dan peringkat dikelola terpisah.
+            <strong className="text-[#0F172A]">Satu Akun &amp; Data Siswa Terpadu:</strong> Data siswa (<span className="tabular-nums font-semibold text-[#0F172A]">{totalStudents}</span> terdaftar) dan password akun berlaku sama untuk bagian Shorof maupun Nahwu, sementara nilai, ujian, akses bab, dan peringkat dikelola terpisah.
           </span>
         </div>
       </main>
 
-      <footer className="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
+      <footer className="bg-white border-t border-[#D6D3CD] py-4 px-4 sm:px-6 text-center text-xs text-[#475569]">
         KIAS Reguler · Portal Evaluasi Shorof &amp; Nahwu Kelas Reguler 1 &amp; Reguler 2
       </footer>
     </div>

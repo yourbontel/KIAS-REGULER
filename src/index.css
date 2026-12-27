@@ -2,35 +2,80 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-display: 'Fraunces', Georgia, serif;
     --font-mono: 'IBM Plex Mono', monospace;
     --font-arabic: 'Amiri', 'Traditional Arabic', serif;
-    --kitab-canvas: #FAF8F4;
-    --kitab-surface-muted: #F4F0EA;
-    --kitab-border: #D6D3CD;
-    --kitab-emerald: #065F46;
-    --kitab-primary-container: #ECFDF5;
-    --kitab-primary-border: #A7F3D0;
-    --kitab-gold-container: #FEF3C7;
-    --kitab-gold-ink: #B45309;
-    --kitab-gold-border: #FDE68A;
+
+    /* Kitab-Cetak v2.0 canonical tokens */
+    --color-canvas: #FAF8F4;
+    --color-surface: #FFFFFF;
+    --color-surface-muted: #F4F0EA;
+    --color-border: #D6D3CD;
+    --color-border-subtle: #E7E4DE;
+    --color-ink: #0F172A;
+    --color-ink-muted: #475569;
+    --color-shorof-primary: #065F46;
+    --color-shorof-soft: #ECFDF5;
+    --color-shorof-border: #A7F3D0;
+    --color-nahwu-primary: #B45309;
+    --color-nahwu-ink-safe: #92400E;
+    --color-nahwu-soft: #FEF3C7;
+    --color-nahwu-border: #FDE68A;
+    --color-danger: #991B1B;
+    --color-danger-soft: #FEF2F2;
+    --color-danger-border: #FECACA;
+
+    /* Spacing & radius scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --radius-none: 0px;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    /* Legacy aliases preserved for backward compatibility */
+    --kitab-canvas: var(--color-canvas);
+    --kitab-surface: var(--color-surface);
+    --kitab-surface-muted: var(--color-surface-muted);
+    --kitab-border: var(--color-border);
+    --kitab-border-subtle: var(--color-border-subtle);
+    --kitab-ink: var(--color-ink);
+    --kitab-ink-muted: var(--color-ink-muted);
+    --kitab-emerald: var(--color-shorof-primary);
+    --kitab-primary-container: var(--color-shorof-soft);
+    --kitab-primary-border: var(--color-shorof-border);
+    --kitab-gold-container: var(--color-nahwu-soft);
+    --kitab-gold-ink: var(--color-nahwu-primary);
+    --kitab-gold-ink-safe: var(--color-nahwu-ink-safe);
+    --kitab-gold-border: var(--color-nahwu-border);
+    --kitab-danger: var(--color-danger);
+    --kitab-danger-soft: var(--color-danger-soft);
+    --kitab-danger-border: var(--color-danger-border);
   }
 
   select option {
-    color: #334155;
-    background-color: #ffffff;
+    color: var(--color-ink);
+    background-color: var(--color-surface);
   }
 
   select option:checked {
-    color: #065f46;
-    background-color: #d1fae5;
+    color: var(--color-shorof-primary);
+    background-color: var(--color-shorof-soft);
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #FAF8F4;
-    color: #0F172A;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 
   h1, h2, .font-display {
@@ -44,7 +89,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #059669;
+    outline: 2px solid var(--color-shorof-primary);
     outline-offset: 2px;
   }
 }
@@ -56,5 +101,4 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono);
 }

@@ -323,33 +323,33 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Grading Formula Banner */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded">
               <Calculator className="w-3.5 h-3.5" />
               Semester 1 · Kelas Reguler 1
             </div>
-            <h2 className="text-base font-bold text-slate-900 pt-1">
+            <h2 className="font-display text-base sm:text-lg font-semibold text-[#0F172A] pt-1">
               Input Manual Nilai UTS &amp; UAS Semester 1 (Reguler 1)
             </h2>
-            <p className="text-xs text-slate-500">
-              Nilai UTS dan UAS Semester 1 Reguler 1 tidak diambil dari ujian website, melainkan diinput langsung oleh Admin. Komposisi nilai akhir: <strong>50% Ujian Web + 10% UTS + 40% UAS</strong> (KKM {PASSING_SCORE}).
+            <p className="text-xs text-[#475569]">
+              Nilai UTS dan UAS Semester 1 Reguler 1 tidak diambil dari ujian website, melainkan diinput langsung oleh Admin. Komposisi nilai akhir: <strong className="text-[#0F172A]">50% Ujian Web + 10% UTS + 40% UAS</strong> (KKM {PASSING_SCORE}).
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 shrink-0">
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-center">
-              <div className="text-[11px] text-slate-500">Ujian Website</div>
-              <div className="text-base font-bold text-slate-900 tabular-nums">50%</div>
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] text-center">
+              <div className="text-[11px] text-[#475569]">Ujian Website</div>
+              <div className="text-base font-bold text-[#0F172A] tabular-nums">50%</div>
             </div>
-            <div className="px-3.5 py-2.5 rounded-xl bg-sky-50/70 border border-sky-200 text-center">
-              <div className="text-[11px] text-sky-800">UTS Sem. 1</div>
-              <div className="text-base font-bold text-sky-900 tabular-nums">10%</div>
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] text-center">
+              <div className="text-[11px] text-[#475569]">UTS Sem. 1</div>
+              <div className="text-base font-bold text-[#0F172A] tabular-nums">10%</div>
             </div>
-            <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-center">
-              <div className="text-[11px] text-emerald-800">UAS Sem. 1</div>
-              <div className="text-base font-bold text-emerald-900 tabular-nums">40%</div>
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-center">
+              <div className="text-[11px] text-[#065F46]">UAS Sem. 1</div>
+              <div className="text-base font-bold text-[#065F46] tabular-nums">40%</div>
             </div>
           </div>
         </div>
@@ -359,38 +359,38 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
       <form
         ref={formRef}
         onSubmit={handleSubmitForm}
-        className="bg-white border border-slate-200 rounded-xl overflow-hidden scroll-mt-24"
+        className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden scroll-mt-24"
       >
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC]">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3 bg-[#F4F0EA]">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Form Input Nilai UTS &amp; UAS Semester 1 (Reguler 1)
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Pilih siswa Reguler 1 atau klik langsung tombol &ldquo;Pilih di Form&rdquo; pada tabel di bawah.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
-            <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">
-              UTS Terisi: <strong>{classStats.withUts}/{classStats.total}</strong>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] tabular-nums">
+            <span className="px-2.5 py-1 rounded bg-white border border-[#D6D3CD]">
+              UTS Terisi: <strong className="text-[#0F172A]">{classStats.withUts}/{classStats.total}</strong>
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">
-              UAS Terisi: <strong>{classStats.withUas}/{classStats.total}</strong>
+            <span className="px-2.5 py-1 rounded bg-white border border-[#D6D3CD]">
+              UAS Terisi: <strong className="text-[#0F172A]">{classStats.withUas}/{classStats.total}</strong>
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="px-2.5 py-1 rounded bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
               Lengkap: <strong>{classStats.completeCount}/{classStats.total}</strong>
             </span>
           </div>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-4 sm:p-6 space-y-5">
           {/* Class + Gender + Student search & selector */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-2">
-              <div className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <div className="block text-xs font-semibold text-[#0F172A] mb-1.5">
                 Kelas &amp; Periode
               </div>
-              <div className="w-full px-3 py-2.5 text-xs font-semibold text-emerald-900 bg-emerald-50/70 border border-emerald-200 rounded-lg whitespace-nowrap">
+              <div className="w-full min-h-[44px] flex items-center px-3 py-2 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg whitespace-nowrap">
                 Reguler 1 · Sem. 1
               </div>
             </div>
@@ -398,7 +398,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
             <div className="md:col-span-2">
               <label
                 htmlFor="form-gender-filter"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-[#0F172A] mb-1.5"
               >
                 Kelompok
               </label>
@@ -408,7 +408,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 onChange={(e) =>
                   setGenderFilter(e.target.value as 'Semua' | StudentGender)
                 }
-                className="w-full px-3 py-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-emerald-600"
+                className="w-full min-h-[44px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 <option value="Semua">Ikhwan &amp; Akhwat</option>
                 <option value="Ikhwan">Ikhwan</option>
@@ -419,28 +419,28 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
             <div className="md:col-span-3">
               <label
                 htmlFor="form-student-search"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-[#0F172A] mb-1.5"
               >
                 Cari Siswa
               </label>
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="form-student-search"
                   type="text"
                   value={formStudentSearch}
                   onChange={(e) => setFormStudentSearch(e.target.value)}
                   placeholder="Ketik nama atau kota..."
-                  className="w-full pl-8 pr-8 py-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-emerald-600"
+                  className="w-full min-h-[44px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
                 />
                 {formStudentSearch && (
                   <button
                     type="button"
                     onClick={() => setFormStudentSearch('')}
                     aria-label="Hapus pencarian siswa"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[44px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] rounded-lg"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -450,12 +450,12 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="form-student-select"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-[#0F172A]"
                 >
                   Pilih Siswa
                 </label>
                 {formStudentSearch.trim() && (
-                  <span className="text-[11px] font-medium text-emerald-700 tabular-nums">
+                  <span className="text-[11px] font-medium text-[#065F46] tabular-nums">
                     {formFilteredStudents.length} cocok
                   </span>
                 )}
@@ -465,7 +465,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 value={formStudentId}
                 onChange={(e) => handleSelectStudentForForm(e.target.value)}
                 disabled={formFilteredStudents.length === 0}
-                className="w-full px-3 py-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-emerald-600 disabled:opacity-50"
+                className="w-full min-h-[44px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46] disabled:opacity-50"
               >
                 {formFilteredStudents.length === 0 ? (
                   <option value="">
@@ -494,7 +494,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           </div>
 
           {!selectedFormStudent && (
-            <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-xs text-slate-500">
+            <div className="rounded-lg border border-[#D6D3CD] bg-[#F4F0EA] px-4 py-3 text-xs text-[#475569]">
               Tidak ada siswa yang sesuai dengan kata kunci pencarian. Ubah atau hapus teks pencarian untuk memilih siswa.
             </div>
           )}
@@ -502,34 +502,35 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           {/* Score Inputs + Live Weighted Preview */}
           {selectedFormStudent && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-stretch">
-              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 flex flex-col justify-between">
+              <div className="p-4 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] flex flex-col justify-between">
                 <div>
-                  <div className="text-[11px] font-semibold text-slate-500">
+                  <div className="text-[11px] font-semibold text-[#475569]">
                     Ujian Website (50%)
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">
+                  <div className="text-2xl font-bold text-[#0F172A] tabular-nums mt-1">
                     {formParsed.summary.webScore !== null
                       ? formParsed.summary.webScore
                       : '—'}
                   </div>
                 </div>
-                <div className="text-[11px] text-slate-500 mt-2 tabular-nums">
+                <div className="text-[11px] text-[#475569] mt-2 tabular-nums">
                   {formParsed.summary.webWeighted !== null
                     ? `Kontribusi: ${formatGradeNumber(formParsed.summary.webWeighted)} poin`
                     : 'Belum ada Bab selesai'}
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-white border border-slate-200">
+              <div className="p-4 rounded-xl bg-white border border-[#D6D3CD]">
                 <label
                   htmlFor="input-uts-score"
-                  className="block text-[11px] font-semibold text-slate-700 mb-1.5"
+                  className="block text-[11px] font-semibold text-[#0F172A] mb-1.5"
                 >
                   Nilai UTS (Bobot {GRADE_WEIGHTS.UTS * 100}%)
                 </label>
                 <input
                   id="input-uts-score"
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   max={100}
                   step="0.01"
@@ -540,15 +541,15 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                     setFormSuccess(null);
                   }}
                   placeholder="0 - 100"
-                  className={`w-full px-3 py-2 text-sm font-semibold tabular-nums rounded-lg border focus:outline-none ${
+                  className={`w-full min-h-[44px] px-3 py-2 text-sm font-semibold tabular-nums rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     formParsed.uts.valid
-                      ? 'border-slate-300 bg-[#F8FAFC] focus:bg-white focus:border-emerald-600'
-                      : 'border-rose-400 bg-rose-50 text-rose-900'
+                      ? 'border-[#D6D3CD] bg-[#FAF8F4] text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus-visible:outline-[#065F46]'
+                      : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] focus-visible:outline-[#991B1B]'
                   }`}
                 />
-                <div className="text-[11px] text-slate-500 mt-1.5 tabular-nums">
+                <div className="text-[11px] text-[#475569] mt-1.5 tabular-nums">
                   {!formParsed.uts.valid ? (
-                    <span className="text-rose-600 font-medium">Rentang valid: 0–100</span>
+                    <span className="text-[#991B1B] font-medium">Rentang valid: 0–100</span>
                   ) : formParsed.summary.utsWeighted !== null ? (
                     `Kontribusi: ${formatGradeNumber(formParsed.summary.utsWeighted)} poin`
                   ) : (
@@ -557,16 +558,17 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-white border border-slate-200">
+              <div className="p-4 rounded-xl bg-white border border-[#D6D3CD]">
                 <label
                   htmlFor="input-uas-score"
-                  className="block text-[11px] font-semibold text-slate-700 mb-1.5"
+                  className="block text-[11px] font-semibold text-[#0F172A] mb-1.5"
                 >
                   Nilai UAS (Bobot {GRADE_WEIGHTS.UAS * 100}%)
                 </label>
                 <input
                   id="input-uas-score"
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   max={100}
                   step="0.01"
@@ -577,15 +579,15 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                     setFormSuccess(null);
                   }}
                   placeholder="0 - 100"
-                  className={`w-full px-3 py-2 text-sm font-semibold tabular-nums rounded-lg border focus:outline-none ${
+                  className={`w-full min-h-[44px] px-3 py-2 text-sm font-semibold tabular-nums rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     formParsed.uas.valid
-                      ? 'border-slate-300 bg-[#F8FAFC] focus:bg-white focus:border-emerald-600'
-                      : 'border-rose-400 bg-rose-50 text-rose-900'
+                      ? 'border-[#D6D3CD] bg-[#FAF8F4] text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus-visible:outline-[#065F46]'
+                      : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] focus-visible:outline-[#991B1B]'
                   }`}
                 />
-                <div className="text-[11px] text-slate-500 mt-1.5 tabular-nums">
+                <div className="text-[11px] text-[#475569] mt-1.5 tabular-nums">
                   {!formParsed.uas.valid ? (
-                    <span className="text-rose-600 font-medium">Rentang valid: 0–100</span>
+                    <span className="text-[#991B1B] font-medium">Rentang valid: 0–100</span>
                   ) : formParsed.summary.uasWeighted !== null ? (
                     `Kontribusi: ${formatGradeNumber(formParsed.summary.uasWeighted)} poin`
                   ) : (
@@ -594,21 +596,21 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between">
+              <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-emerald-900">
+                    <span className="text-[11px] font-semibold text-[#065F46]">
                       Nilai Akhir
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
                         formParsed.summary.finalScore === null
-                          ? 'bg-slate-200 text-slate-600'
+                          ? 'bg-white text-[#475569] border-[#D6D3CD]'
                           : !formParsed.summary.isComplete
-                          ? 'bg-sky-100 text-sky-800'
+                          ? 'bg-[#F4F0EA] text-[#0F172A] border-[#D6D3CD]'
                           : formParsed.summary.passed
-                          ? 'bg-emerald-700 text-white'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-[#065F46] text-white border-[#065F46]'
+                          : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                       }`}
                     >
                       {formParsed.summary.finalScore === null
@@ -620,11 +622,11 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                         : 'Di Bawah KKM'}
                     </span>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">
+                  <div className="text-2xl font-bold text-[#0F172A] tabular-nums mt-1">
                     {formatGradeNumber(formParsed.summary.finalScore)}
                   </div>
                 </div>
-                <div className="text-[11px] text-emerald-900/80 mt-2">
+                <div className="text-[11px] text-[#065F46] mt-2">
                   50% Web + 10% UTS + 40% UAS
                 </div>
               </div>
@@ -634,7 +636,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           {formError && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+              className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]"
             >
               {formError}
             </div>
@@ -642,9 +644,9 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           {formSuccess && (
             <div
               role="status"
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2"
+              className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs text-[#065F46] flex items-center gap-2"
             >
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#065F46] shrink-0" />
               <span>{formSuccess}</span>
             </div>
           )}
@@ -654,7 +656,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               type="button"
               onClick={handleClearFormInputs}
               disabled={savingForm || (!formUts && !formUas)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors disabled:opacity-40"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors disabled:opacity-40"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Kosongkan Input
@@ -662,7 +664,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
             <button
               type="submit"
               disabled={savingForm || !selectedFormStudent}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               {savingForm ? 'Menyimpan...' : 'Simpan Nilai UTS & UAS'}
@@ -672,23 +674,23 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
       </form>
 
       {/* Read-only Student Scores Table (editing only via Form above) */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="text-base font-bold text-[#0F172A]">
               Daftar Nilai UTS &amp; UAS (Reguler 1 · Semester 1)
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Tabel ini bersifat lihat saja. Pengisian atau perubahan nilai UTS &amp; UAS hanya dilakukan melalui Form Input di atas.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <select
               aria-label="Filter Status Nilai UTS UAS"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className="px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+              className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
             >
               <option value="all">Semua Siswa</option>
               <option value="has_manual">Sudah Ada UTS / UAS</option>
@@ -696,24 +698,24 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
               <option value="incomplete">Belum Lengkap</option>
             </select>
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full sm:w-52">
+              <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 aria-label="Cari siswa di daftar nilai"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari siswa..."
-                className="pl-8 pr-7 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg w-44"
+                className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Hapus pencarian"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] rounded-lg"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -721,7 +723,7 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Unduh CSV
@@ -729,37 +731,56 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] md:hidden">
+          Geser tabel ke kanan untuk melihat seluruh kolom nilai →
+        </div>
+        <div className="overflow-auto max-h-[72vh]">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
-                <th className="py-3 px-4 w-10 tabular-nums">No</th>
-                <th className="py-3 px-4 min-w-[200px] sticky left-0 z-10 bg-[#F8FAFC]">
+              <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
+                <th className="py-3 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center tabular-nums sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
+                  No
+                </th>
+                <th className="py-3 px-4 min-w-[168px] sm:min-w-[200px] sticky top-0 z-20 sm:left-[44px] sm:z-30 bg-[#F4F0EA] sm:border-r sm:border-[#D6D3CD] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                   Nama Siswa
                 </th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">
+                <th className="py-3 px-4 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                   Ujian Web (50%)
                 </th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">
+                <th className="py-3 px-4 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                   UTS (10%)
                 </th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">
+                <th className="py-3 px-4 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                   UAS (40%)
                 </th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">
+                <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                   Nilai Akhir
                 </th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">
+                <th className="py-3 px-4 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                   Status
                 </th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs">
+            <tbody className="divide-y divide-[#E7E4DE] text-xs">
               {filteredTableStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-500">
-                    Tidak ada siswa yang sesuai dengan filter.
+                  <td colSpan={8} className="py-10 text-center text-[#475569]">
+                    <div className="space-y-2">
+                      <div>Tidak ada siswa yang sesuai dengan filter.</div>
+                      {(searchQuery || statusFilter !== 'all') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setStatusFilter('all');
+                          }}
+                          className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] hover:bg-[#A7F3D0]/50 rounded-lg transition-colors"
+                        >
+                          Reset Filter
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -775,69 +796,73 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                     <tr
                       key={st.id}
                       className={
-                        isFocused ? 'bg-emerald-50/40' : 'group hover:bg-slate-50/80'
+                        isFocused ? 'bg-[#ECFDF5]' : 'group hover:bg-[#FAF8F4]'
                       }
                     >
-                      <td className="py-2.5 px-4 text-slate-400 tabular-nums">
+                      <td
+                        className={`py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#64748B] tabular-nums sm:sticky sm:left-0 sm:z-10 ${
+                          isFocused ? 'bg-[#ECFDF5]' : 'bg-white group-hover:bg-[#FAF8F4]'
+                        }`}
+                      >
                         {String(idx + 1).padStart(2, '0')}
                       </td>
                       <td
-                        className={`py-2.5 px-4 sticky left-0 z-10 ${
+                        className={`py-2.5 px-4 sm:sticky sm:left-[44px] sm:z-10 sm:border-r sm:border-[#E7E4DE] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] ${
                           isFocused
-                            ? 'bg-emerald-50/90'
-                            : 'bg-white group-hover:bg-slate-50'
+                            ? 'bg-[#ECFDF5]'
+                            : 'bg-white group-hover:bg-[#FAF8F4]'
                         }`}
                       >
-                        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
                           <span>{st.name}</span>
                           {isFocused && (
-                            <UserCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                            <UserCheck className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-[#475569]">
                           {st.kelas} · {st.gender} · {st.kota}
                         </div>
                       </td>
                       <td className="py-2.5 px-4 text-center tabular-nums">
                         {webScore !== null ? (
                           <div>
-                            <span className="font-semibold text-slate-900">
+                            <span className="font-semibold text-[#0F172A]">
                               {webScore}
                             </span>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[11px] text-[#475569]">
                               +{formatGradeNumber(summary.webWeighted)}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-[#64748B]">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-center tabular-nums">
                         {summary.utsScore !== null ? (
                           <div>
-                            <span className="font-semibold text-slate-900">
+                            <span className="font-semibold text-[#0F172A]">
                               {summary.utsScore}
                             </span>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[11px] text-[#475569]">
                               +{formatGradeNumber(summary.utsWeighted)}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-[#64748B]">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-center tabular-nums">
                         {summary.uasScore !== null ? (
                           <div>
-                            <span className="font-semibold text-slate-900">
+                            <span className="font-semibold text-[#0F172A]">
                               {summary.uasScore}
                             </span>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[11px] text-[#475569]">
                               +{formatGradeNumber(summary.uasWeighted)}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-[#64748B]">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-right tabular-nums">
@@ -845,48 +870,48 @@ export const ManualScoresView: React.FC<ManualScoresViewProps> = ({
                           <span
                             className={`text-sm font-bold ${
                               !summary.isComplete
-                                ? 'text-slate-700'
+                                ? 'text-[#0F172A]'
                                 : summary.passed
-                                ? 'text-emerald-700'
-                                : 'text-amber-700'
+                                ? 'text-[#065F46]'
+                                : 'text-[#991B1B]'
                             }`}
                           >
                             {formatGradeNumber(summary.finalScore)}
                           </span>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-[#64748B]">—</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-center">
+                      <td className="py-2.5 px-4 text-center whitespace-nowrap">
                         {summary.finalScore === null ? (
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
+                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-[#F4F0EA] text-[#475569] border border-[#E7E4DE]">
                             Kosong
                           </span>
                         ) : !summary.isComplete ? (
                           <span
                             title="Menunggu komponen Web/UTS/UAS lengkap"
-                            className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200"
+                            className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F4F0EA] text-[#0F172A] border border-[#D6D3CD]"
                           >
                             Sementara
                           </span>
                         ) : summary.passed ? (
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
                             Lulus
                           </span>
                         ) : (
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
                             Di Bawah KKM
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-right">
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSelectStudentForForm(st.id, true)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                          className={`inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap border ${
                             isFocused
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                              ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                              : 'bg-[#F4F0EA] hover:bg-[#E7E4DE] text-[#0F172A] border-[#D6D3CD]'
                           }`}
                         >
                           {isFocused ? 'Dipilih' : 'Pilih di Form'}

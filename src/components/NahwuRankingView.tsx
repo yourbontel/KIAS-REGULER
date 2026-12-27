@@ -44,37 +44,37 @@ function getInitials(name: string): string {
 function renderRankBadge(rank: number | null) {
   if (rank === null) {
     return (
-      <span className="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold tabular-nums">
+      <span className="inline-flex items-center justify-center w-9 h-7 rounded bg-[#F4F0EA] text-[#475569] border border-[#E7E4DE] text-xs font-semibold tabular-nums">
         —
       </span>
     );
   }
   if (rank === 1) {
     return (
-      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold tabular-nums">
-        <Crown className="w-3.5 h-3.5 text-amber-600" />
+      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-xs font-bold tabular-nums">
+        <Crown className="w-3.5 h-3.5 text-[#92400E]" />
         #1
       </span>
     );
   }
   if (rank === 2) {
     return (
-      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded-lg bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold tabular-nums">
-        <Medal className="w-3.5 h-3.5 text-slate-500" />
+      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded bg-[#F4F0EA] text-[#0F172A] border border-[#D6D3CD] text-xs font-bold tabular-nums">
+        <Medal className="w-3.5 h-3.5 text-[#475569]" />
         #2
       </span>
     );
   }
   if (rank === 3) {
     return (
-      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded-lg bg-orange-100 text-orange-900 border border-orange-300 text-xs font-bold tabular-nums">
-        <Award className="w-3.5 h-3.5 text-orange-600" />
+      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded bg-[#FEF3C7]/60 text-[#92400E] border border-[#FDE68A] text-xs font-bold tabular-nums">
+        <Award className="w-3.5 h-3.5 text-[#92400E]" />
         #3
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold tabular-nums">
+    <span className="inline-flex items-center justify-center w-9 h-7 rounded bg-[#FAF8F4] text-[#0F172A] border border-[#D6D3CD] text-xs font-bold tabular-nums">
       #{rank}
     </span>
   );
@@ -222,11 +222,11 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     return (
       <div className="space-y-6">
         {isSuperadmin && (
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3">
-            <div className="text-xs text-slate-600">
+          <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[#475569]">
               Pilih kelas untuk melihat papan peringkat Nahwu:
             </div>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-[#F8FAFC] p-1">
+            <div className="inline-flex rounded-lg border border-[#D6D3CD] bg-[#F4F0EA] p-1">
               {(['Reguler 1', 'Reguler 2'] as StudentClass[]).map((cls) => (
                 <button
                   key={cls}
@@ -235,10 +235,10 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                     setKelasFilter(cls);
                     onChangeClass?.(cls);
                   }}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                  className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded transition-colors ${
                     effectiveKelas === cls
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#B45309] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
                   {cls}
@@ -248,16 +248,16 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
           </div>
         )}
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 mb-3">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-8 sm:p-10 text-center max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] mb-3">
             <Clock className="w-3.5 h-3.5" />
             Nahwu Reguler 2 · Segera Hadir
           </div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="font-display text-lg font-semibold text-[#0F172A]">
             Peringkat Nahwu Reguler 2 Belum Dibuka
           </h2>
-          <p className="text-xs text-slate-500 mt-2">
-            Saat ini penilaian dan peringkat Bagian Nahwu aktif untuk kelas <strong>Reguler 1</strong> (UTS 30%, UAS 40%, Tugas 10%, dan 4x Kuis 20%).
+          <p className="text-xs text-[#475569] mt-2 leading-relaxed">
+            Saat ini penilaian dan peringkat Bagian Nahwu aktif untuk kelas <strong className="text-[#0F172A]">Reguler 1</strong> (UTS 30%, UAS 40%, Tugas 10%, dan 4x Kuis 20%).
           </p>
         </div>
       </div>
@@ -271,52 +271,58 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     return (
       <tr
         key={entry.student.id}
-        className={isMe ? 'bg-amber-50/70' : 'group hover:bg-slate-50/80'}
+        className={isMe ? 'bg-[#FEF3C7]' : 'group hover:bg-[#FAF8F4]'}
       >
-        <td className="py-3 px-4">{renderRankBadge(entry.rank)}</td>
         <td
-          className={`py-3 px-4 sticky left-0 z-10 ${
-            isMe ? 'bg-amber-50/90' : 'bg-white group-hover:bg-slate-50'
+          className={`py-3 px-3 w-20 min-w-[80px] sm:sticky sm:left-0 sm:z-10 ${
+            isMe ? 'bg-[#FEF3C7]' : 'bg-white group-hover:bg-[#FAF8F4]'
+          }`}
+        >
+          {renderRankBadge(entry.rank)}
+        </td>
+        <td
+          className={`py-3 px-4 sm:sticky sm:left-20 sm:z-10 sm:border-r sm:border-[#E7E4DE] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] ${
+            isMe ? 'bg-[#FEF3C7]' : 'bg-white group-hover:bg-[#FAF8F4]'
           }`}
         >
           <div className="flex items-center gap-3">
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border ${
                 entry.student.id.startsWith('demo-')
-                  ? 'bg-slate-900 text-white border-slate-900'
+                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
                   : entry.student.gender === 'Ikhwan'
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : 'bg-teal-50 text-teal-800 border-teal-200'
+                  ? 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                  : 'bg-[#F4F0EA] text-[#0F172A] border-[#D6D3CD]'
               }`}
             >
               {getInitials(entry.student.name)}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-slate-900 truncate">
+                <span className="font-semibold text-[#0F172A] truncate">
                   {entry.student.name}
                 </span>
                 {isMe && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-600 text-white shrink-0">
+                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#B45309] text-white shrink-0">
                     Anda
                   </span>
                 )}
                 {entry.student.id.startsWith('demo-') && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white shrink-0">
+                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#0F172A] text-white shrink-0">
                     DEMO
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">
+                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
                   {entry.student.kelas}
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[#475569]">
                   {entry.student.gender}
                 </span>
                 {entry.student.kota && entry.student.kota !== '-' && (
-                  <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
-                    <MapPin className="w-2.5 h-2.5" />
+                  <span className="inline-flex items-center gap-0.5 text-[11px] text-[#475569]">
+                    <MapPin className="w-3 h-3" />
                     {entry.student.kota}
                   </span>
                 )}
@@ -324,54 +330,54 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
             </div>
           </div>
         </td>
-        <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+        <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
           {formatNahwuNumber(s.utsScore)}
         </td>
-        <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+        <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
           {formatNahwuNumber(s.uasScore)}
         </td>
-        <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+        <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
           {formatNahwuNumber(s.tugasScore)}
         </td>
-        <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+        <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
           <div>{formatNahwuNumber(s.quizTotal)}</div>
-          <div className="text-[10px] text-slate-400">{s.quizFilledCount}/4 kuis</div>
+          <div className="text-[11px] text-[#475569]">{s.quizFilledCount}/4 kuis</div>
         </td>
         <td className="py-3 px-4 text-right tabular-nums font-bold">
           {s.finalScore !== null ? (
             <span
               className={
                 !s.isComplete
-                  ? 'text-slate-700'
+                  ? 'text-[#0F172A]'
                   : s.passed
-                  ? 'text-emerald-700'
-                  : 'text-amber-700'
+                  ? 'text-[#065F46]'
+                  : 'text-[#991B1B]'
               }
             >
               {formatNahwuNumber(s.finalScore)}
               {!s.isComplete && (
-                <span className="ml-0.5 text-[10px] font-medium text-sky-700">*</span>
+                <span className="ml-0.5 text-[11px] font-medium text-[#92400E]">*</span>
               )}
             </span>
           ) : (
-            <span className="text-slate-300">—</span>
+            <span className="text-[#64748B]">—</span>
           )}
         </td>
-        <td className="py-3 px-4 text-center">
+        <td className="py-3 px-4 text-center whitespace-nowrap">
           {s.finalScore === null ? (
-            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
+            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-[#F4F0EA] text-[#475569] border border-[#E7E4DE]">
               Kosong
             </span>
           ) : !s.isComplete ? (
-            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F4F0EA] text-[#0F172A] border border-[#D6D3CD]">
               Sementara
             </span>
           ) : s.passed ? (
-            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
               Lulus
             </span>
           ) : (
-            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
               Di Bawah KKM
             </span>
           )}
@@ -384,20 +390,20 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
     <div className="space-y-6">
       {/* My Rank Banner */}
       {myRankInfo && myRankInfo.entry && (
-        <div className="bg-white border border-amber-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white border border-[#FDE68A] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] flex items-center justify-center shrink-0">
               <Trophy className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-[#475569]">
                 Peringkat Nahwu Anda · {loggedInStudent?.kelas} ({loggedInStudent?.gender})
               </div>
-              <div className="text-lg font-bold text-slate-900">
+              <div className="text-lg font-bold text-[#0F172A]">
                 {myRankInfo.entry.rank !== null ? (
                   <>
                     Peringkat #{myRankInfo.entry.rank}{' '}
-                    <span className="text-xs font-normal text-slate-500">
+                    <span className="text-xs font-normal text-[#475569]">
                       dari {myRankInfo.rankedInClass} siswa bernilai (total {myRankInfo.totalInClass} siswa)
                     </span>
                   </>
@@ -410,15 +416,15 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
 
           <div className="flex items-center gap-4 tabular-nums">
             <div className="text-right">
-              <div className="text-[11px] text-slate-500">Nilai Akhir</div>
-              <div className="text-xl font-bold text-amber-700">
+              <div className="text-[11px] text-[#475569]">Nilai Akhir</div>
+              <div className="text-xl font-bold text-[#92400E]">
                 {formatNahwuNumber(myRankInfo.entry.summary.finalScore)}
               </div>
             </div>
-            <div className="h-8 w-px bg-slate-200" />
+            <div className="h-8 w-px bg-[#D6D3CD]" />
             <div className="text-right">
-              <div className="text-[11px] text-slate-500">Total Kuis</div>
-              <div className="text-sm font-bold text-slate-900">
+              <div className="text-[11px] text-[#475569]">Total Kuis</div>
+              <div className="text-sm font-bold text-[#0F172A]">
                 {formatNahwuNumber(myRankInfo.entry.summary.quizTotal)} / 20
               </div>
             </div>
@@ -428,37 +434,37 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
 
       {/* Top Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-5">
+          <div className="text-xs font-medium text-[#475569] flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-[#475569]" />
             Siswa Reguler 1 ({effectiveGender === 'Semua' ? 'Ikhwan & Akhwat' : effectiveGender})
           </div>
-          <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">
+          <div className="text-2xl font-bold text-[#0F172A] tabular-nums mt-1">
             {stats.scoredCount} / {stats.totalStudents}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-[#475569] mt-1">
             Sudah memiliki komponen nilai Nahwu
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-5">
+          <div className="text-xs font-medium text-[#475569]">
             Kelulusan (KKM {PASSING_SCORE})
           </div>
-          <div className="text-2xl font-bold text-emerald-700 tabular-nums mt-1">
+          <div className="text-2xl font-bold text-[#065F46] tabular-nums mt-1">
             {stats.passedCount} Siswa
           </div>
-          <div className="text-xs text-slate-500 mt-1 tabular-nums">
+          <div className="text-xs text-[#475569] mt-1 tabular-nums">
             {stats.completeCount} siswa berstatus nilai lengkap
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Peringkat #1 Saat Ini</div>
-          <div className="text-base font-bold text-slate-900 truncate mt-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-5">
+          <div className="text-xs font-medium text-[#475569]">Peringkat #1 Saat Ini</div>
+          <div className="text-base font-bold text-[#0F172A] truncate mt-1">
             {stats.topEntry ? stats.topEntry.student.name : '—'}
           </div>
-          <div className="text-xs text-amber-700 font-semibold tabular-nums mt-1">
+          <div className="text-xs text-[#92400E] font-semibold tabular-nums mt-1">
             {stats.topEntry
               ? `Nilai Akhir: ${formatNahwuNumber(stats.topEntry.summary.finalScore)}`
               : 'Belum ada nilai masuk'}
@@ -467,20 +473,20 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
       </div>
 
       {/* Filters & Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="text-base font-bold text-[#0F172A]">
               Papan Peringkat Nahwu Reguler 1
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Diurutkan berdasarkan Nilai Akhir (30% UTS + 40% UAS + 10% Tugas + 20% Kuis). Tanda * menandakan komponen belum lengkap.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg tabular-nums">
-              <Users className="w-3.5 h-3.5 text-slate-500" />
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <span className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold text-[#475569] bg-[#F4F0EA] border border-[#D6D3CD] px-3 py-1.5 rounded-lg tabular-nums">
+              <Users className="w-3.5 h-3.5 text-[#475569]" />
               {isSuperadmin
                 ? `${scoredEntries.length} / ${fullRankedList.length} berperingkat`
                 : 'Menampilkan 5 Besar'}
@@ -496,7 +502,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                     setKelasFilter(nextCls);
                     onChangeClass?.(nextCls);
                   }}
-                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+                  className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
                 >
                   <option value="Reguler 1">Reguler 1 (Aktif)</option>
                   <option value="Reguler 2">Reguler 2 (Segera Hadir)</option>
@@ -508,31 +514,31 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                   onChange={(e) =>
                     setGenderFilter(e.target.value as 'Semua' | StudentGender)
                   }
-                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+                  className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
                 >
                   <option value="Semua">Ikhwan &amp; Akhwat</option>
                   <option value="Ikhwan">Ikhwan</option>
                   <option value="Akhwat">Akhwat</option>
                 </select>
 
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <div className="relative w-full sm:w-52">
+                  <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     aria-label="Cari siswa di peringkat Nahwu"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari siswa..."
-                    className="pl-8 pr-7 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg w-44"
+                    className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Hapus pencarian"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] rounded-lg"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -540,7 +546,7 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
                 <button
                   type="button"
                   onClick={handleExportCSV}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#B45309] hover:bg-[#92400E] rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh CSV
@@ -550,29 +556,47 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] md:hidden">
+          Geser tabel ke kanan untuk melihat seluruh kolom nilai →
+        </div>
+        <div className="overflow-auto max-h-[72vh]">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
-                <th className="py-3 px-4 w-20">Peringkat</th>
-                <th className="py-3 px-4 min-w-[220px] sticky left-0 z-10 bg-[#F8FAFC]">
+              <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
+                <th className="py-3 px-3 w-20 min-w-[80px] sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
+                  Peringkat
+                </th>
+                <th className="py-3 px-4 min-w-[168px] sm:min-w-[220px] sticky top-0 z-20 sm:left-20 sm:z-30 bg-[#F4F0EA] sm:border-r sm:border-[#D6D3CD] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                   Siswa
                 </th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">UTS (30)</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">UAS (40)</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">Tugas (10)</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">Kuis (20)</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Nilai Akhir</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">UTS (30)</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">UAS (40)</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Tugas (10)</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Kuis (20)</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Nilai Akhir</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs">
+            <tbody className="divide-y divide-[#E7E4DE] text-xs">
               {visibleList.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-500">
-                    {isSuperadmin
-                      ? 'Tidak ada siswa yang sesuai dengan pencarian.'
-                      : 'Belum ada siswa yang masuk 5 besar peringkat Nahwu.'}
+                  <td colSpan={8} className="py-10 text-center text-[#475569]">
+                    <div className="space-y-2">
+                      <div>
+                        {isSuperadmin
+                          ? 'Tidak ada siswa yang sesuai dengan pencarian.'
+                          : 'Belum ada siswa yang masuk 5 besar peringkat Nahwu.'}
+                      </div>
+                      {isSuperadmin && searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] hover:bg-[#FDE68A]/70 rounded-lg transition-colors"
+                        >
+                          Reset Pencarian
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -580,10 +604,10 @@ export const NahwuRankingView: React.FC<NahwuRankingViewProps> = ({
               )}
               {pinnedMyRow && (
                 <>
-                  <tr className="bg-slate-50/90">
+                  <tr className="bg-[#F4F0EA]">
                     <td
                       colSpan={8}
-                      className="py-2 px-4 text-[11px] font-semibold text-slate-500 text-center"
+                      className="py-2 px-4 text-[11px] font-semibold text-[#475569] text-center"
                     >
                       {visibleList.length > 0
                         ? 'Peringkat Anda Saat Ini (di luar 5 besar)'

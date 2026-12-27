@@ -530,10 +530,10 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
       {/* 4 Separated Cohort Cards */}
       <div>
         <div className="mb-4">
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="font-display text-lg font-semibold text-[#0F172A]">
             Ringkasan 4 Kelompok Belajar (Reguler 1 &amp; 2 · Ikhwan / Akhwat)
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#475569] mt-0.5">
             Ringkasan jumlah siswa, penyelesaian ujian, dan rata-rata nilai per kelompok (tidak termasuk akun demo).
           </p>
         </div>
@@ -564,40 +564,40 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
             return (
               <div
                 key={`${c.kelas}-${c.gender}`}
-                className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between"
+                className="bg-white border border-[#D6D3CD] rounded-xl p-5 flex flex-col justify-between"
               >
                 <div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs font-medium text-[#475569]">
                     {c.kelas} · {c.gender}
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 mt-1">
+                  <h3 className="text-lg font-bold text-[#0F172A] mt-1">
                     {c.kelas} ({c.gender})
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{c.desc}</p>
+                  <p className="text-xs text-[#475569] mt-0.5">{c.desc}</p>
 
-                  <div className="mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs">
+                  <div className="mt-5 pt-4 border-t border-[#E7E4DE] space-y-2 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Jumlah Siswa:</span>
-                      <span className="font-semibold text-slate-900 tabular-nums">
+                      <span className="text-[#475569]">Jumlah Siswa:</span>
+                      <span className="font-semibold text-[#0F172A] tabular-nums">
                         {cohortStudents.length} Murid
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Ujian Diselesaikan:</span>
-                      <span className="font-semibold text-slate-900 tabular-nums">
+                      <span className="text-[#475569]">Ujian Diselesaikan:</span>
+                      <span className="font-semibold text-[#0F172A] tabular-nums">
                         {cohortAttempts.length} Kali
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Rata-rata Nilai:</span>
-                      <span className="font-semibold text-emerald-800 tabular-nums">
+                      <span className="text-[#475569]">Rata-rata Nilai:</span>
+                      <span className="font-semibold text-[#065F46] tabular-nums">
                         {cohortAttempts.length > 0 ? avgScore : '—'}
                       </span>
                     </div>
                     {totalSetoranBabs > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Setoran Lisan Lulus:</span>
-                        <span className="font-semibold text-slate-900 tabular-nums">
+                        <span className="text-[#475569]">Setoran Lisan Lulus:</span>
+                        <span className="font-semibold text-[#0F172A] tabular-nums">
                           {totalSetoranBabs} Bab
                         </span>
                       </div>
@@ -611,27 +611,27 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
       </div>
 
       {/* Per-Bab Score Matrix Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="text-base font-bold text-[#0F172A]">
               {isSemester1Reguler1
                 ? 'Matriks Nilai Ujian Per Bab & Nilai Akhir Semester 1 (Reguler 1)'
                 : 'Matriks Nilai Ujian Siswa Per Bab (Reguler 2)'}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               {isSemester1Reguler1
                 ? `Nilai Akhir Semester 1 = 50% Rata-rata Ujian Web + 10% UTS + 40% UAS (KKM ${PASSING_SCORE}+).`
                 : 'Penilaian Reguler 2 (Bab 1: Tulisan 4 format + Lisan 3 mode) dipantau melalui halaman khusus Nilai Reguler 2.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             {!isSemester1Reguler1 && onOpenReguler2Scores && (
               <button
                 type="button"
                 onClick={onOpenReguler2Scores}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#065F46] hover:bg-[#004532] rounded-lg transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors whitespace-nowrap"
               >
                 Buka Pantau Nilai Reguler 2 →
               </button>
@@ -640,7 +640,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenManualScores}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] hover:bg-[#A7F3D0]/50 border border-[#A7F3D0] rounded-lg transition-colors whitespace-nowrap"
               >
                 <Calculator className="w-3.5 h-3.5" />
                 Input UTS &amp; UAS (Sem. 1)
@@ -650,7 +650,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               aria-label="Filter Kelas Matriks"
               value={matrixClass}
               onChange={(e) => setMatrixClass(e.target.value as StudentClass)}
-              className="px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+              className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
             >
               <option value="Reguler 1">
                 Reguler 1 ({reg1ActiveBabs.length} Bab)
@@ -664,29 +664,39 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               onChange={(e) =>
                 setMatrixGender(e.target.value as 'Semua' | StudentGender)
               }
-              className="px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+              className="min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
             >
               <option value="Semua">Ikhwan &amp; Akhwat</option>
               <option value="Ikhwan">Ikhwan</option>
               <option value="Akhwat">Akhwat</option>
             </select>
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full sm:w-52">
+              <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 aria-label="Cari siswa di matriks"
                 value={matrixSearch}
                 onChange={(e) => setMatrixSearch(e.target.value)}
                 placeholder="Cari siswa..."
-                className="pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg w-40 sm:w-48"
+                className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               />
+              {matrixSearch && (
+                <button
+                  type="button"
+                  onClick={() => setMatrixSearch('')}
+                  aria-label="Hapus pencarian matriks"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             <button
               type="button"
               onClick={handleExportMatrixCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Unduh CSV
@@ -694,175 +704,204 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] lg:hidden">
+          Geser tabel ke kanan untuk melihat seluruh kolom bab &amp; nilai →
+        </div>
+        <div className="overflow-auto max-h-[72vh]">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
-                <th className="py-3 px-4 w-10 tabular-nums">No</th>
-                <th className="py-3 px-4 min-w-[200px] sticky left-0 z-10 bg-[#F8FAFC]">
+              <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
+                <th className="py-3 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center tabular-nums sticky top-0 z-20 sm:left-0 sm:z-30 bg-[#F4F0EA]">
+                  No
+                </th>
+                <th className="py-3 px-4 min-w-[168px] sm:min-w-[200px] sticky top-0 z-20 sm:left-[44px] sm:z-30 bg-[#F4F0EA] sm:border-r sm:border-[#D6D3CD] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                   Nama Siswa
                 </th>
                 {activeBabs.map((bab) => (
                   <th
                     key={bab.id}
-                    className="py-3 px-2.5 text-center whitespace-nowrap"
+                    className="py-3 px-2.5 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]"
                   >
                     {bab.kode}
                   </th>
                 ))}
-                <th className="py-3 px-3 text-right whitespace-nowrap">
+                <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                   {isSemester1Reguler1 ? 'Web (50%)' : 'Rata-rata'}
                 </th>
                 {isSemester1Reguler1 && (
                   <>
-                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                    <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                       UTS Sem. 1 (10%)
                     </th>
-                    <th className="py-3 px-3 text-right whitespace-nowrap">
+                    <th className="py-3 px-3 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                       UAS Sem. 1 (40%)
                     </th>
-                    <th className="py-3 px-4 text-right whitespace-nowrap">
+                    <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">
                       Nilai Akhir Sem. 1
                     </th>
                   </>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs">
-              {filteredMatrixStudents.map((st, idx) => {
-                const stScores = bestScoreMap[st.id] || {};
-                const validScores = activeBabs
-                  .map((b) => stScores[b.id])
-                  .filter((v): v is number => v !== undefined);
-                const avg =
-                  validScores.length > 0
-                    ? Math.round(
-                        validScores.reduce((a, b) => a + b, 0) /
-                          validScores.length
-                      )
-                    : null;
-                const gradeSummary = computeFinalGradeSummary(
-                  avg,
-                  manualScoresMap[st.id]
-                );
-
-                return (
-                  <tr key={st.id} className="group hover:bg-slate-50/80">
-                    <td className="py-2.5 px-4 text-slate-400 tabular-nums">
-                      {String(idx + 1).padStart(2, '0')}
-                    </td>
-                    <td className="py-2.5 px-4 sticky left-0 z-10 bg-white group-hover:bg-slate-50">
-                      <div className="font-semibold text-slate-900">
-                        {st.name}
+            <tbody className="divide-y divide-[#E7E4DE] text-xs">
+              {filteredMatrixStudents.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={activeBabs.length + (isSemester1Reguler1 ? 6 : 3)}
+                    className="py-10 text-center text-[#475569]"
+                  >
+                    <div className="space-y-2">
+                      <div>
+                        Tidak ada siswa yang sesuai dengan filter atau pencarian.
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        {st.kelas} · {st.gender}
-                      </div>
-                    </td>
-                    {activeBabs.map((bab) => {
-                      const val = stScores[bab.id];
-                      return (
-                        <td
-                          key={bab.id}
-                          className="py-2.5 px-2.5 text-center tabular-nums"
+                      {matrixSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setMatrixSearch('')}
+                          className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] hover:bg-[#A7F3D0]/50 rounded-lg transition-colors"
                         >
-                          {val !== undefined ? (
-                            <span
-                              className={`inline-block min-w-[2.2rem] px-1.5 py-0.5 rounded font-bold text-[11px] ${
-                                val >= PASSING_SCORE
-                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
-                              }`}
-                            >
-                              {val}
-                            </span>
-                          ) : partialSectionsMap[st.id]?.[bab.id] ? (
-                            <span
-                              title="Bagian yang sudah dikerjakan"
-                              className="inline-block min-w-[2.2rem] px-1.5 py-0.5 rounded font-semibold text-[10px] bg-sky-50 text-sky-800 border border-sky-200"
-                            >
-                              {partialSectionsMap[st.id][bab.id]}/
-                              {SECTION_NUMBERS.length}
-                            </span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-slate-700">
-                      {avg !== null ? avg : '—'}
-                    </td>
-                    {isSemester1Reguler1 && (
-                      <>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
-                          {gradeSummary.utsScore !== null
-                            ? gradeSummary.utsScore
-                            : '—'}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
-                          {gradeSummary.uasScore !== null
-                            ? gradeSummary.uasScore
-                            : '—'}
-                        </td>
-                        <td className="py-2.5 px-4 text-right tabular-nums font-bold">
-                          {gradeSummary.finalScore !== null ? (
-                            <span
-                              title={
-                                gradeSummary.isComplete
-                                  ? 'Nilai Akhir Semester 1 (50% Web + 10% UTS + 40% UAS)'
-                                  : 'Nilai Sementara (menunggu komponen Web/UTS/UAS lengkap)'
-                              }
-                              className={
-                                !gradeSummary.isComplete
-                                  ? 'text-slate-700'
-                                  : gradeSummary.passed
-                                  ? 'text-emerald-700'
-                                  : 'text-amber-700'
-                              }
-                            >
-                              {formatGradeNumber(gradeSummary.finalScore)}
-                              {!gradeSummary.isComplete && (
-                                <span className="ml-1 text-[10px] font-medium text-sky-700">
-                                  *
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </td>
-                      </>
-                    )}
-                  </tr>
-                );
-              })}
+                          Reset Pencarian
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filteredMatrixStudents.map((st, idx) => {
+                  const stScores = bestScoreMap[st.id] || {};
+                  const validScores = activeBabs
+                    .map((b) => stScores[b.id])
+                    .filter((v): v is number => v !== undefined);
+                  const avg =
+                    validScores.length > 0
+                      ? Math.round(
+                          validScores.reduce((a, b) => a + b, 0) /
+                            validScores.length
+                        )
+                      : null;
+                  const gradeSummary = computeFinalGradeSummary(
+                    avg,
+                    manualScoresMap[st.id]
+                  );
+
+                  return (
+                    <tr key={st.id} className="group hover:bg-[#FAF8F4]">
+                      <td className="py-2.5 px-2.5 w-11 min-w-[44px] max-w-[44px] text-center text-[#64748B] tabular-nums sm:sticky sm:left-0 sm:z-10 bg-white group-hover:bg-[#FAF8F4]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </td>
+                      <td className="py-2.5 px-4 sm:sticky sm:left-[44px] sm:z-10 bg-white group-hover:bg-[#FAF8F4] sm:border-r sm:border-[#E7E4DE] sm:shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                        <div className="font-semibold text-[#0F172A]">
+                          {st.name}
+                        </div>
+                        <div className="text-[11px] text-[#475569]">
+                          {st.kelas} · {st.gender}
+                        </div>
+                      </td>
+                      {activeBabs.map((bab) => {
+                        const val = stScores[bab.id];
+                        return (
+                          <td
+                            key={bab.id}
+                            className="py-2.5 px-2.5 text-center tabular-nums"
+                          >
+                            {val !== undefined ? (
+                              <span
+                                className={`inline-block min-w-[2.5rem] px-1.5 py-0.5 rounded font-bold text-[11px] border ${
+                                  val >= PASSING_SCORE
+                                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                    : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                }`}
+                              >
+                                {val}
+                              </span>
+                            ) : partialSectionsMap[st.id]?.[bab.id] ? (
+                              <span
+                                title="Bagian yang sudah dikerjakan"
+                                className="inline-block min-w-[2.5rem] px-1.5 py-0.5 rounded font-semibold text-[11px] bg-[#F4F0EA] text-[#0F172A] border border-[#D6D3CD]"
+                              >
+                                {partialSectionsMap[st.id][bab.id]}/
+                                {SECTION_NUMBERS.length}
+                              </span>
+                            ) : (
+                              <span className="text-[#64748B]">—</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">
+                        {avg !== null ? avg : '—'}
+                      </td>
+                      {isSemester1Reguler1 && (
+                        <>
+                          <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">
+                            {gradeSummary.utsScore !== null
+                              ? gradeSummary.utsScore
+                              : '—'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">
+                            {gradeSummary.uasScore !== null
+                              ? gradeSummary.uasScore
+                              : '—'}
+                          </td>
+                          <td className="py-2.5 px-4 text-right tabular-nums font-bold">
+                            {gradeSummary.finalScore !== null ? (
+                              <span
+                                title={
+                                  gradeSummary.isComplete
+                                    ? 'Nilai Akhir Semester 1 (50% Web + 10% UTS + 40% UAS)'
+                                    : 'Nilai Sementara (menunggu komponen Web/UTS/UAS lengkap)'
+                                }
+                                className={
+                                  !gradeSummary.isComplete
+                                    ? 'text-[#0F172A]'
+                                    : gradeSummary.passed
+                                    ? 'text-[#065F46]'
+                                    : 'text-[#991B1B]'
+                                }
+                              >
+                                {formatGradeNumber(gradeSummary.finalScore)}
+                                {!gradeSummary.isComplete && (
+                                  <span className="ml-1 text-[11px] font-medium text-[#475569]">
+                                    *
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-[#64748B]">—</span>
+                            )}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
       {/* Recent Exam Attempts Log + Reset Controls */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="text-base font-bold text-[#0F172A]">
               Riwayat, Tinjau Jawaban &amp; Reset Pengerjaan Soal Siswa
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Tinjau jawaban siswa, pantau soal yang ditandai bermasalah, atau reset pengerjaan bila siswa perlu mengulang.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             {attempts.length > 0 && markedAttemptsCount > 0 && (
               <button
                 type="button"
                 aria-pressed={onlyMarkedHistory}
                 onClick={() => setOnlyMarkedHistory((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
                   onlyMarkedHistory
-                    ? 'bg-rose-600 text-white border-rose-600'
-                    : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                    ? 'bg-[#991B1B] text-white border-[#991B1B]'
+                    : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA] hover:bg-[#FECACA]/60'
                 }`}
               >
                 <Flag className="w-3.5 h-3.5" />
@@ -870,24 +909,24 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               </button>
             )}
             {attempts.length > 0 && (
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <div className="relative w-full sm:w-52">
+                <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   aria-label="Cari riwayat siswa atau bab"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
                   placeholder="Cari riwayat siswa / bab..."
-                  className="pl-8 pr-7 py-1.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg w-48"
+                  className="w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
                 />
                 {historySearch && (
                   <button
                     type="button"
                     onClick={() => setHistorySearch('')}
                     aria-label="Hapus pencarian riwayat"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] rounded-lg"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -896,7 +935,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
               <button
                 type="button"
                 onClick={handleOpenClearAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-semibold text-[#991B1B] bg-white hover:bg-[#FEF2F2] border border-[#FECACA] rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Reset Semua Riwayat
@@ -907,17 +946,17 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
 
         {/* Targeted Reset Pengerjaan Panel */}
         {attempts.length > 0 && onResetStudentAttempts && (
-          <div className="px-6 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-              <RotateCcw className="w-3.5 h-3.5 text-rose-600" />
+          <div className="px-4 sm:px-6 py-3.5 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
+              <RotateCcw className="w-3.5 h-3.5 text-[#991B1B]" />
               Reset Soal per Target / Jenis Soal:
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
               <select
                 aria-label="Pilih Target Siswa untuk Reset Pengerjaan"
                 value={resetTarget}
                 onChange={(e) => setResetTarget(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg max-w-[220px]"
+                className="w-full sm:w-auto sm:max-w-[220px] min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 <option value="__all__">
                   Semua Siswa ({attempts.length} sesi)
@@ -938,7 +977,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 aria-label="Pilih Bab untuk Reset Pengerjaan"
                 value={resetBabId}
                 onChange={(e) => setResetBabId(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                className="w-full sm:w-auto min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 <option value="all">
                   Semua Bab ({targetScopedAttempts.length} sesi)
@@ -956,7 +995,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 onChange={(e) =>
                   setResetQuestionType(e.target.value as QuestionTypeFilter)
                 }
-                className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg max-w-[280px]"
+                className="w-full sm:w-auto sm:max-w-[280px] min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
               >
                 {resetQuestionTypeOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -969,7 +1008,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 type="button"
                 onClick={handleOpenResetSelectedStudent}
                 disabled={filteredResetCount === 0 || resetBusy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#991B1B] hover:bg-[#7F1D1D] rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset Pengerjaan
@@ -981,114 +1020,131 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
         {resetNotice?.type === 'error' && (
           <div
             role="alert"
-            className="px-6 py-2.5 text-xs border-b bg-rose-50 text-rose-800 border-rose-200"
+            className="px-6 py-2.5 text-xs border-b bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]"
           >
             {resetNotice.text}
           </div>
         )}
 
         {attempts.length === 0 ? (
-          <div className="p-10 text-center text-xs text-slate-500">
+          <div className="p-10 text-center text-xs text-[#475569]">
             Belum ada ujian yang diselesaikan. Siswa dapat memulai ujian pada halaman Ujian Per Bab.
           </div>
         ) : filteredHistoryAttempts.length === 0 ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            Tidak ada riwayat pengerjaan yang cocok dengan filter.
+          <div className="p-10 text-center text-xs text-[#475569] space-y-2">
+            <div>Tidak ada riwayat pengerjaan yang cocok dengan filter.</div>
+            {(historySearch || onlyMarkedHistory) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHistorySearch('');
+                  setOnlyMarkedHistory(false);
+                }}
+                className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] hover:bg-[#A7F3D0]/50 rounded-lg transition-colors"
+              >
+                Reset Filter Riwayat
+              </button>
+            )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-semibold text-slate-600">
-                  <th className="py-3 px-5">Waktu</th>
-                  <th className="py-3 px-5">Nama Siswa</th>
-                  <th className="py-3 px-5">Kelas &amp; Kelompok</th>
-                  <th className="py-3 px-5">Bab &amp; Jenis</th>
-                  <th className="py-3 px-5 text-right">Benar / Soal</th>
-                  <th className="py-3 px-5 text-right">Nilai</th>
-                  <th className="py-3 px-5 text-center">Tanda</th>
-                  <th className="py-3 px-5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-xs">
-                {filteredHistoryAttempts.map((att) => {
-                  const st = studentsById.get(att.studentId);
-                  const markedCount = getMarkedCount(att);
-                  const reviewUrl = buildReviewUrl({
-                    attemptId: att.id,
-                    studentId: att.studentId,
-                    returnSection: 'recap',
-                  });
-                  return (
-                    <tr key={att.id} className="hover:bg-slate-50">
-                      <td className="py-3.5 px-5 text-slate-500 tabular-nums whitespace-nowrap">
-                        {att.timestamp}
-                      </td>
-                      <td className="py-3.5 px-5 font-semibold text-slate-900">
-                        {st?.name || 'Siswa'}
-                      </td>
-                      <td className="py-3.5 px-5 text-slate-600 whitespace-nowrap">
-                        {st?.kelas} · {st?.gender}
-                      </td>
-                      <td className="py-3.5 px-5 text-slate-700">
-                        {att.babLabel} · {MODE_LABELS[att.mode]}
-                      </td>
-                      <td className="py-3.5 px-5 text-right tabular-nums text-slate-700 whitespace-nowrap">
-                        {att.correctCount} / {att.totalQuestions}
-                      </td>
-                      <td className="py-3.5 px-5 text-right tabular-nums font-bold">
-                        <span
-                          className={
-                            att.score >= PASSING_SCORE
-                              ? 'text-emerald-700'
-                              : 'text-amber-700'
-                          }
-                        >
-                          {att.score}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-5 text-center">
-                        {markedCount > 0 ? (
+          <>
+            <div className="px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#F4F0EA] border-b border-[#E7E4DE] md:hidden">
+              Geser tabel ke kanan untuk melihat seluruh kolom &amp; aksi →
+            </div>
+            <div className="overflow-auto max-h-[72vh]">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
+                    <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Waktu</th>
+                    <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Nama Siswa</th>
+                    <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Kelas &amp; Kelompok</th>
+                    <th className="py-3 px-4 whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Bab &amp; Jenis</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Benar / Soal</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Nilai</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Tanda</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap sticky top-0 z-20 bg-[#F4F0EA]">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E7E4DE] text-xs">
+                  {filteredHistoryAttempts.map((att) => {
+                    const st = studentsById.get(att.studentId);
+                    const markedCount = getMarkedCount(att);
+                    const reviewUrl = buildReviewUrl({
+                      attemptId: att.id,
+                      studentId: att.studentId,
+                      returnSection: 'recap',
+                    });
+                    return (
+                      <tr key={att.id} className="hover:bg-[#FAF8F4]">
+                        <td className="py-3 px-4 text-[#475569] tabular-nums whitespace-nowrap">
+                          {att.timestamp}
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
+                          {st?.name || 'Siswa'}
+                        </td>
+                        <td className="py-3 px-4 text-[#475569] whitespace-nowrap">
+                          {st?.kelas} · {st?.gender}
+                        </td>
+                        <td className="py-3 px-4 text-[#0F172A] whitespace-nowrap">
+                          {att.babLabel} · {MODE_LABELS[att.mode]}
+                        </td>
+                        <td className="py-3 px-4 text-right tabular-nums text-[#0F172A] whitespace-nowrap">
+                          {att.correctCount} / {att.totalQuestions}
+                        </td>
+                        <td className="py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap">
                           <span
-                            title={`${markedCount} soal ditandai bermasalah`}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full tabular-nums"
+                            className={
+                              att.score >= PASSING_SCORE
+                                ? 'text-[#065F46]'
+                                : 'text-[#991B1B]'
+                            }
                           >
-                            <Flag className="w-3 h-3" />
-                            {markedCount}
+                            {att.score}
                           </span>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-5 text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5">
-                          <a
-                            href={reviewUrl}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
-                          >
-                            <Eye className="w-3 h-3" />
-                            Lihat Jawaban
-                          </a>
-                          {onDeleteAttempt && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenResetSingleAttempt(att)}
-                              disabled={resetBusy}
-                              title={`Reset pengerjaan "${att.babLabel}" untuk ${st?.name || 'Siswa'}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                        </td>
+                        <td className="py-3 px-4 text-center whitespace-nowrap">
+                          {markedCount > 0 ? (
+                            <span
+                              title={`${markedCount} soal ditandai bermasalah`}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 rounded tabular-nums"
                             >
-                              <RotateCcw className="w-3 h-3" />
-                              Reset
-                            </button>
+                              <Flag className="w-3 h-3" />
+                              {markedCount}
+                            </span>
+                          ) : (
+                            <span className="text-[#64748B]">—</span>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <a
+                              href={reviewUrl}
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#F4F0EA] border border-[#D6D3CD] rounded-lg transition-colors whitespace-nowrap"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Lihat Jawaban
+                            </a>
+                            {onDeleteAttempt && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenResetSingleAttempt(att)}
+                                disabled={resetBusy}
+                                title={`Reset pengerjaan "${att.babLabel}" untuk ${st?.name || 'Siswa'}`}
+                                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FECACA]/60 border border-[#FECACA] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -1142,9 +1198,9 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
           <div className="space-y-1.5">
             <label
               htmlFor="confirm-clear-all-input"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-semibold text-[#0F172A]"
             >
-              Ketik <span className="font-mono text-rose-700">RESET SEMUA</span> untuk melanjutkan:
+              Ketik <span className="font-mono text-[#991B1B]">RESET SEMUA</span> untuk melanjutkan:
             </label>
             <input
               id="confirm-clear-all-input"
@@ -1155,7 +1211,7 @@ export const ClassRecapView: React.FC<ClassRecapViewProps> = ({
                 setResetModalError(null);
               }}
               placeholder="RESET SEMUA"
-              className="w-full px-3 py-2 text-xs font-mono bg-[#F8FAFC] border border-slate-300 rounded-lg focus:outline-none focus:border-rose-600"
+              className="w-full min-h-[44px] px-3 py-2 text-xs font-mono text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#991B1B]"
             />
           </div>
         )}

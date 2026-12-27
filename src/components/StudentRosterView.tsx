@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   KeyRound,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import {
   NahwuScoreRecord,
@@ -356,38 +357,57 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
     onChangeClass?.(cls);
   };
 
+  const isNahwu = subject === 'nahwu';
+  const accentPrimaryBg = isNahwu ? 'bg-[#B45309] hover:bg-[#92400E]' : 'bg-[#065F46] hover:bg-[#064E3B]';
+  const accentActiveTab = isNahwu ? 'bg-[#B45309] text-white' : 'bg-[#065F46] text-white';
+  const accentGenderActive = isNahwu ? 'bg-white text-[#92400E] border border-[#FDE68A]' : 'bg-white text-[#065F46] border border-[#A7F3D0]';
+  const accentFocus = isNahwu ? 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B45309]' : 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]';
+
   const renderGroupCard = (title: string, groupGender: StudentGender, list: Student[]) => (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-[#F8FAFC]">
+    <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
+      <div className="px-4 sm:px-5 py-4 border-b border-[#D6D3CD] flex items-center justify-between gap-4 bg-[#F4F0EA]">
         <div>
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-[#475569]">
             {selectedClass} · Kelompok {groupGender}
           </div>
-          <h3 className="text-base font-bold text-slate-900 mt-0.5">{title}</h3>
+          <h3 className="text-base font-bold text-[#0F172A] mt-0.5">{title}</h3>
         </div>
-        <div className="text-xs font-semibold text-slate-700 tabular-nums">
+        <div className="text-xs font-semibold text-[#0F172A] tabular-nums whitespace-nowrap">
           Total: {list.length} Siswa
         </div>
       </div>
 
       {list.length === 0 ? (
-        <div className="p-8 text-center text-xs text-slate-500">
-          Tidak ada data siswa {groupGender} yang sesuai pencarian.
+        <div className="p-8 text-center text-xs text-[#475569] space-y-2">
+          <div>Tidak ada data siswa {groupGender} yang sesuai pencarian.</div>
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className={`inline-flex items-center justify-center min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+                isNahwu
+                  ? 'text-[#92400E] bg-[#FEF3C7] border-[#FDE68A] hover:bg-[#FDE68A]/70'
+                  : 'text-[#065F46] bg-[#ECFDF5] border-[#A7F3D0] hover:bg-[#A7F3D0]/50'
+              }`}
+            >
+              Reset Pencarian
+            </button>
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                <th className="py-3 px-4 w-10 tabular-nums">No</th>
-                <th className="py-3 px-4">Nama Siswa</th>
-                <th className="py-3 px-4 text-right">
+              <tr className="border-b border-[#D6D3CD] bg-[#FAF8F4] text-[11px] font-semibold text-[#475569]">
+                <th className="py-3 px-3 w-11 tabular-nums">No</th>
+                <th className="py-3 px-3 sm:px-4">Nama Siswa</th>
+                <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
                   {subject === 'nahwu' ? 'Nilai Nahwu' : 'Nilai Kuis'}
                 </th>
-                <th className="py-3 px-4 text-right">Aksi</th>
+                <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs">
+            <tbody className="divide-y divide-[#E7E4DE] text-xs">
               {list.map((st, idx) => {
                 const stats = getStudentStats(st.id);
                 const nahwuSummary =
@@ -400,74 +420,74 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                 return (
                   <tr
                     key={st.id}
-                    className="hover:bg-slate-50/80 transition-colors"
+                    className="hover:bg-[#FAF8F4] transition-colors"
                   >
-                    <td className="py-3 px-4 text-slate-400 tabular-nums">
+                    <td className="py-3 px-3 text-[#64748B] tabular-nums">
                       {String(idx + 1).padStart(2, '0')}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3 sm:px-4">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-slate-900 text-sm">
+                        <span className="font-semibold text-[#0F172A] text-sm">
                           {st.name}
                         </span>
                         {isDemo && (
-                          <span className="text-[9px] font-bold tracking-wide px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                          <span className="text-[11px] font-bold tracking-wide px-1.5 py-0.5 rounded bg-[#0F172A] text-white">
                             DEMO
                           </span>
                         )}
                         <span
-                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                          className={`text-[11px] font-semibold px-1.5 py-0.5 rounded border ${
                             hasPassword
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-slate-100 text-slate-500 border-slate-200'
+                              ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                              : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
                           }`}
                         >
                           {hasPassword ? 'Akun Aktif' : 'Belum Password'}
                         </span>
                       </div>
                       {(st.kota || st.catatan) && (
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#475569] mt-0.5">
                           {st.kota && st.kota !== '-' && <span>{st.kota}</span>}
                           {st.kota && st.kota !== '-' && st.catatan && (
                             <span aria-hidden="true">·</span>
                           )}
                           {st.catatan && (
-                            <span className="text-slate-600">{st.catatan}</span>
+                            <span className="text-[#475569]">{st.catatan}</span>
                           )}
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right tabular-nums">
+                    <td className="py-3 px-3 sm:px-4 text-right tabular-nums whitespace-nowrap">
                       {subject === 'nahwu' ? (
                         st.kelas !== 'Reguler 1' ? (
-                          <span className="text-slate-400">Segera hadir</span>
+                          <span className="text-[#475569]">Segera hadir</span>
                         ) : nahwuSummary && nahwuSummary.finalScore !== null ? (
                           <div>
-                            <span className="font-bold text-slate-900 text-sm">
+                            <span className="font-bold text-[#0F172A] text-sm">
                               {formatNahwuNumber(nahwuSummary.finalScore)}
                             </span>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-[11px] text-[#475569]">
                               {nahwuSummary.isComplete ? 'Lengkap' : 'Sementara'}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-400">Belum dinilai</span>
+                          <span className="text-[#475569]">Belum dinilai</span>
                         )
                       ) : stats.avgScore !== null ? (
                         <div>
-                          <span className="font-bold text-slate-900 text-sm">
+                          <span className="font-bold text-[#0F172A] text-sm">
                             {stats.avgScore}
                           </span>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-[#475569]">
                             {stats.attemptCount} sesi
                           </div>
                         </div>
                       ) : (
-                        <span className="text-slate-400">Belum kuis</span>
+                        <span className="text-[#475569]">Belum kuis</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center justify-end gap-1.5">
+                    <td className="py-3 px-2.5 sm:px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1">
                         {stats.attemptCount > 0 && onResetStudentAttempts && (
                           <button
                             type="button"
@@ -482,9 +502,9 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                             }}
                             title="Reset pengerjaan soal siswa"
                             aria-label={`Reset pengerjaan soal ${st.name}`}
-                            className="p-2 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors"
+                            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-[#991B1B] hover:bg-[#FEF2F2] rounded-lg transition-colors"
                           >
-                            <RotateCcw className="w-3.5 h-3.5" />
+                            <RotateCcw className="w-4 h-4" />
                           </button>
                         )}
                         {hasPassword && onResetStudentPassword && (
@@ -493,9 +513,9 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                             onClick={() => void handleResetPassword(st)}
                             title="Reset password siswa"
                             aria-label={`Reset password ${st.name}`}
-                            className="p-2 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition-colors"
+                            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-[#92400E] hover:bg-[#FEF3C7] rounded-lg transition-colors"
                           >
-                            <KeyRound className="w-3.5 h-3.5" />
+                            <KeyRound className="w-4 h-4" />
                           </button>
                         )}
                         <button
@@ -503,9 +523,9 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                           onClick={() => void handleSwapGender(st)}
                           title={`Pindahkan ke ${nextGender}`}
                           aria-label={`Pindahkan ${st.name} ke ${nextGender}`}
-                          className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                          className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA] rounded-lg transition-colors"
                         >
-                          <ArrowLeftRight className="w-3.5 h-3.5" />
+                          <ArrowLeftRight className="w-4 h-4" />
                         </button>
                       </div>
                     </td>
@@ -524,96 +544,107 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl bg-slate-100/90 border border-slate-200 px-4 py-2.5 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] px-4 py-3 text-xs text-[#0F172A] flex flex-wrap items-center justify-between gap-2">
         <span>
           <strong>Data Siswa &amp; Akun Terpadu:</strong> Daftar siswa, kelas, kelompok, dan password akun berlaku bersama untuk Bagian <strong>Shorof</strong> dan <strong>Nahwu</strong>.
         </span>
-        <span className="text-[11px] font-semibold text-slate-500">
+        <span className="text-[11px] font-semibold text-[#475569]">
           Statistik nilai di tabel ini menampilkan data {subject === 'nahwu' ? 'Nahwu' : 'Shorof'}
         </span>
       </div>
 
       {/* Control Toolbar: Separation of Reguler 1 vs Reguler 2 and Ikhwan vs Akhwat */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Left: Class Switcher & Gender Separation Mode */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
             {/* Reguler 1 vs Reguler 2 Tabs */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F0EA] border border-[#D6D3CD] rounded-lg max-w-full">
               <button
                 type="button"
                 onClick={() => handleSelectClassTab('Reguler 1')}
-                className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   selectedClass === 'Reguler 1'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? accentActiveTab
+                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
                 }`}
               >
-                Kelas Reguler 1 ({reg1Count} Siswa)
+                Reguler 1 ({reg1Count})
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectClassTab('Reguler 2')}
-                className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   selectedClass === 'Reguler 2'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? accentActiveTab
+                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
                 }`}
               >
-                Kelas Reguler 2 ({reg2Count} Siswa)
+                Reguler 2 ({reg2Count})
               </button>
             </div>
 
             {/* Ikhwan vs Akhwat Separation Mode */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F4F0EA] border border-[#D6D3CD] rounded-lg max-w-full">
               <button
                 type="button"
                 onClick={() => setGenderFilter('Split')}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   genderFilter === 'Split'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-[#0F172A] border border-[#D6D3CD]'
+                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
                 }`}
               >
-                Pisah 2 Kolom (Ikhwan | Akhwat)
+                <span className="hidden sm:inline">Pisah 2 Kolom (Ikhwan | Akhwat)</span>
+                <span className="sm:hidden">Pisah 2 Kolom</span>
               </button>
               <button
                 type="button"
                 onClick={() => setGenderFilter('Ikhwan')}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   genderFilter === 'Ikhwan'
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? accentGenderActive
+                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
                 }`}
               >
-                Khusus Ikhwan ({ikhwanStudents.length})
+                Ikhwan ({ikhwanStudents.length})
               </button>
               <button
                 type="button"
                 onClick={() => setGenderFilter('Akhwat')}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   genderFilter === 'Akhwat'
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? accentGenderActive
+                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
                 }`}
               >
-                Khusus Akhwat ({akhwatStudents.length})
+                Akhwat ({akhwatStudents.length})
               </button>
             </div>
           </div>
 
           {/* Right: Search, Add Student, Export CSV */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+            <div className="relative w-full sm:w-52">
+              <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 aria-label="Cari nama atau asal kota"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama atau asal kota..."
-                className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600"
+                className={`w-full min-h-[40px] pl-9 pr-10 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg ${accentFocus}`}
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             <button
@@ -622,7 +653,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                 setShowAddForm((prev) => !prev);
                 setActionError(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F0EA] hover:bg-[#E7E4DE] border border-[#D6D3CD] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Tambah Siswa
@@ -631,7 +662,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white rounded-lg transition-colors whitespace-nowrap shrink-0 ${accentPrimaryBg}`}
             >
               <Download className="w-3.5 h-3.5" />
               Unduh CSV
@@ -643,12 +674,12 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
         {showAddForm && (
           <form
             onSubmit={handleCreateStudent}
-            className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
+            className="mt-4 pt-4 border-t border-[#D6D3CD] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
           >
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 lg:col-span-2">
               <label
                 htmlFor="roster-new-name"
-                className="block text-xs font-medium text-slate-600 mb-1"
+                className="block text-xs font-medium text-[#475569] mb-1"
               >
                 Nama Lengkap Siswa
               </label>
@@ -659,13 +690,13 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Masukkan nama siswa..."
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+                className={`w-full min-h-[40px] px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg ${accentFocus}`}
               />
             </div>
             <div>
               <label
                 htmlFor="roster-new-city"
-                className="block text-xs font-medium text-slate-600 mb-1"
+                className="block text-xs font-medium text-[#475569] mb-1"
               >
                 Asal Kota
               </label>
@@ -675,13 +706,13 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                 value={newKota}
                 onChange={(e) => setNewKota(e.target.value)}
                 placeholder="Contoh: Jakarta"
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+                className={`w-full min-h-[40px] px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#64748B] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg ${accentFocus}`}
               />
             </div>
             <div>
               <label
                 htmlFor="roster-new-class"
-                className="block text-xs font-medium text-slate-600 mb-1"
+                className="block text-xs font-medium text-[#475569] mb-1"
               >
                 Kelas
               </label>
@@ -689,7 +720,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                 id="roster-new-class"
                 value={newKelas}
                 onChange={(e) => setNewKelas(e.target.value as StudentClass)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+                className={`w-full min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg ${accentFocus}`}
               >
                 <option value="Reguler 1">Reguler 1</option>
                 <option value="Reguler 2">Reguler 2</option>
@@ -698,7 +729,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
             <div>
               <label
                 htmlFor="roster-new-gender"
-                className="block text-xs font-medium text-slate-600 mb-1"
+                className="block text-xs font-medium text-[#475569] mb-1"
               >
                 Kelompok
               </label>
@@ -706,17 +737,17 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                 id="roster-new-gender"
                 value={newGender}
                 onChange={(e) => setNewGender(e.target.value as StudentGender)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg"
+                className={`w-full min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg ${accentFocus}`}
               >
                 <option value="Ikhwan">Ikhwan (Laki-laki)</option>
                 <option value="Akhwat">Akhwat (Perempuan)</option>
               </select>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
               <button
                 type="submit"
                 disabled={addingStudent || !newName.trim()}
-                className="w-full py-2 px-4 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className={`w-full min-h-[40px] py-2 px-4 text-xs font-semibold text-white disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0 ${accentPrimaryBg}`}
               >
                 {addingStudent ? 'Menyimpan...' : 'Simpan Siswa'}
               </button>
@@ -728,16 +759,16 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
       {actionError && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3"
+          className="px-4 py-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2 font-medium">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#991B1B] shrink-0" />
             <span>{actionError}</span>
           </div>
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="text-rose-700 hover:text-rose-900 font-semibold shrink-0"
+            className="min-h-[40px] px-2 text-[#991B1B] hover:underline font-semibold shrink-0"
           >
             Tutup
           </button>
@@ -797,11 +828,11 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
         onConfirm={() => void handleConfirmResetStudent()}
       >
         {pendingResetStudent && (
-          <div className="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div className="space-y-2.5 p-3.5 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD]">
             <div>
               <label
                 htmlFor="roster-reset-bab-select"
-                className="block text-[11px] font-semibold text-slate-600 mb-1"
+                className="block text-[11px] font-semibold text-[#475569] mb-1"
               >
                 Pilih Bab
               </label>
@@ -813,7 +844,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                   setModalQuestionType('all');
                 }}
                 disabled={resetLoading}
-                className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                className="w-full min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg"
               >
                 <option value="all">
                   Semua Bab ({pendingStudentAttempts.length} sesi)
@@ -828,7 +859,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
             <div>
               <label
                 htmlFor="roster-reset-type-select"
-                className="block text-[11px] font-semibold text-slate-600 mb-1"
+                className="block text-[11px] font-semibold text-[#475569] mb-1"
               >
                 Pilih Jenis Soal
               </label>
@@ -839,7 +870,7 @@ export const StudentRosterView: React.FC<StudentRosterViewProps> = ({
                   setModalQuestionType(e.target.value as QuestionTypeFilter)
                 }
                 disabled={resetLoading}
-                className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                className="w-full min-h-[40px] px-3 py-2 text-xs text-[#0F172A] bg-white border border-[#D6D3CD] rounded-lg"
               >
                 {modalQuestionTypeOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>

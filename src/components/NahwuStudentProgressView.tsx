@@ -42,59 +42,59 @@ export const NahwuStudentProgressView: React.FC<NahwuStudentProgressViewProps> =
     <div className="space-y-6">
       {/* Top Stats Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Total Nilai Nahwu</div>
-          <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-5">
+          <div className="text-xs font-medium text-[#475569]">Total Nilai Nahwu</div>
+          <div className="text-2xl font-bold text-[#0F172A] tabular-nums mt-1">
             {formatNahwuNumber(summary.finalScore)}
-            <span className="text-xs font-medium text-slate-400 ml-1">/ 100</span>
+            <span className="text-xs font-medium text-[#64748B] ml-1">/ 100</span>
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-[#475569] mt-1">
             {student.kelas} · Kelompok {student.gender}
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Total Kuis (4×5 Poin)</div>
-          <div className="text-2xl font-bold text-amber-700 tabular-nums mt-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-5">
+          <div className="text-xs font-medium text-[#475569]">Total Kuis (4×5 Poin)</div>
+          <div className="text-2xl font-bold text-[#92400E] tabular-nums mt-1">
             {formatNahwuNumber(summary.quizTotal)}
-            <span className="text-xs font-medium text-slate-400 ml-1">/ 20</span>
+            <span className="text-xs font-medium text-[#64748B] ml-1">/ 20</span>
           </div>
-          <div className="text-xs text-slate-500 mt-1 tabular-nums">
+          <div className="text-xs text-[#475569] mt-1 tabular-nums">
             {summary.quizFilledCount} dari {NAHWU_SCORE_LIMITS.QUIZ_COUNT} kuis sudah dinilai
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Kelengkapan Komponen</div>
-          <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-5">
+          <div className="text-xs font-medium text-[#475569]">Kelengkapan Komponen</div>
+          <div className="text-2xl font-bold text-[#0F172A] tabular-nums mt-1">
             {filledCoreCount} / 7
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-[#475569] mt-1">
             UTS, UAS, Tugas &amp; Kuis 1–4 (KKM {PASSING_SCORE})
           </div>
         </div>
       </div>
 
       {/* Main Grade Composition Breakdown */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="font-display text-base sm:text-lg font-semibold text-[#0F172A]">
               Komposisi Nilai Nahwu Reguler 1 (30% UTS · 40% UAS · 10% Tugas · 20% Kuis)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Seluruh komponen nilai Nahwu Reguler 1 diinput oleh pengajar/admin sesuai skala poin masing-masing.
             </p>
           </div>
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold border ${
               summary.finalScore === null
-                ? 'bg-slate-100 text-slate-500'
+                ? 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
                 : !summary.isComplete
-                ? 'bg-sky-50 text-sky-800 border border-sky-200'
+                ? 'bg-[#F4F0EA] text-[#0F172A] border-[#D6D3CD]'
                 : summary.passed
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                : 'bg-amber-50 text-amber-800 border border-amber-200'
+                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
             }`}
           >
             {summary.isComplete && summary.passed ? (
@@ -113,71 +113,71 @@ export const NahwuStudentProgressView: React.FC<NahwuStudentProgressViewProps> =
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-            <div className="text-[11px] font-medium text-slate-500">
+          <div className="p-4 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD]">
+            <div className="text-[11px] font-medium text-[#475569]">
               UTS (Skala 0–30 · 30%)
             </div>
-            <div className="text-xl font-bold text-slate-900 tabular-nums mt-1">
+            <div className="text-xl font-bold text-[#0F172A] tabular-nums mt-1">
               {formatNahwuNumber(summary.utsScore)}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+            <div className="text-[11px] text-[#475569] mt-1 tabular-nums">
               {summary.utsScore !== null
                 ? `Dari maks ${NAHWU_SCORE_LIMITS.UTS} poin`
                 : 'Belum diinput admin'}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-            <div className="text-[11px] font-medium text-slate-500">
+          <div className="p-4 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD]">
+            <div className="text-[11px] font-medium text-[#475569]">
               UAS (Skala 0–40 · 40%)
             </div>
-            <div className="text-xl font-bold text-slate-900 tabular-nums mt-1">
+            <div className="text-xl font-bold text-[#0F172A] tabular-nums mt-1">
               {formatNahwuNumber(summary.uasScore)}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+            <div className="text-[11px] text-[#475569] mt-1 tabular-nums">
               {summary.uasScore !== null
                 ? `Dari maks ${NAHWU_SCORE_LIMITS.UAS} poin`
                 : 'Belum diinput admin'}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-            <div className="text-[11px] font-medium text-slate-500">
+          <div className="p-4 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD]">
+            <div className="text-[11px] font-medium text-[#475569]">
               Tugas (Skala 0–10 · 10%)
             </div>
-            <div className="text-xl font-bold text-slate-900 tabular-nums mt-1">
+            <div className="text-xl font-bold text-[#0F172A] tabular-nums mt-1">
               {formatNahwuNumber(summary.tugasScore)}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+            <div className="text-[11px] text-[#475569] mt-1 tabular-nums">
               {summary.tugasScore !== null
                 ? `Dari maks ${NAHWU_SCORE_LIMITS.TUGAS} poin`
                 : 'Belum diinput admin'}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-            <div className="text-[11px] font-medium text-slate-500">
+          <div className="p-4 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD]">
+            <div className="text-[11px] font-medium text-[#475569]">
               Total Kuis (4×5 · 20%)
             </div>
-            <div className="text-xl font-bold text-slate-900 tabular-nums mt-1">
+            <div className="text-xl font-bold text-[#0F172A] tabular-nums mt-1">
               {formatNahwuNumber(summary.quizTotal)}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+            <div className="text-[11px] text-[#475569] mt-1 tabular-nums">
               {summary.quizFilledCount > 0
                 ? `${summary.quizFilledCount}/4 kuis terisi (maks 20)`
                 : 'Belum diinput admin'}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200">
-            <div className="text-[11px] font-semibold text-amber-950 flex items-center gap-1">
-              <Award className="w-3.5 h-3.5 text-amber-700" />
+          <div className="p-4 rounded-xl bg-[#FEF3C7] border border-[#FDE68A]">
+            <div className="text-[11px] font-semibold text-[#92400E] flex items-center gap-1">
+              <Award className="w-3.5 h-3.5 text-[#92400E]" />
               Nilai Akhir Nahwu
             </div>
-            <div className="text-2xl font-bold text-amber-900 tabular-nums mt-1">
+            <div className="text-2xl font-bold text-[#92400E] tabular-nums mt-1">
               {formatNahwuNumber(summary.finalScore)}
             </div>
-            <div className="text-[11px] text-amber-900/80 mt-1">
+            <div className="text-[11px] text-[#92400E] mt-1">
               {summary.isComplete
                 ? 'Akumulasi penuh 100 poin'
                 : 'Menunggu komponen lengkap'}
@@ -186,31 +186,31 @@ export const NahwuStudentProgressView: React.FC<NahwuStudentProgressViewProps> =
         </div>
 
         {/* 4x Kuis Rincian */}
-        <div className="mt-5 pt-5 border-t border-slate-200">
-          <div className="text-xs font-bold text-slate-900 mb-3">
+        <div className="mt-5 pt-5 border-t border-[#E7E4DE]">
+          <div className="text-xs font-bold text-[#0F172A] mb-3">
             Rincian Nilai 4x Kuis (Setiap Kuis Maksimal 5 Poin)
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {quizzes.map((q) => (
               <div
                 key={q.label}
-                className="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-2"
+                className="p-3.5 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] flex items-center justify-between gap-2"
               >
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">
+                  <div className="text-xs font-semibold text-[#0F172A]">
                     {q.label}
                   </div>
-                  <div className="text-[11px] text-slate-500">Maks 5 poin</div>
+                  <div className="text-[11px] text-[#475569]">Maks 5 poin</div>
                 </div>
                 <div className="text-right tabular-nums">
                   <div
                     className={`text-lg font-bold ${
-                      q.score !== null ? 'text-slate-900' : 'text-slate-300'
+                      q.score !== null ? 'text-[#0F172A]' : 'text-[#475569]'
                     }`}
                   >
                     {formatNahwuNumber(q.score)}
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[11px] text-[#475569]">
                     {q.score !== null ? '/ 5' : 'Belum'}
                   </div>
                 </div>

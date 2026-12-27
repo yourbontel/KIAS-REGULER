@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   BarChart3,
@@ -1091,45 +1091,45 @@ export default function App() {
 
       {showLogoutConfirm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4 backdrop-blur-[1px]"
           onClick={() => setShowLogoutConfirm(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="logout-confirm-title"
-            className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-xl"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-xl border border-[#D6D3CD] bg-white text-left shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-rose-50/70 px-5 py-4">
-              <h2 id="logout-confirm-title" className="text-sm font-bold text-slate-900">
+            <div className="flex items-center justify-between gap-3 border-b border-[#D6D3CD] bg-[#FEF2F2] px-5 py-4">
+              <h2 id="logout-confirm-title" className="font-display text-sm sm:text-base font-semibold text-[#0F172A]">
                 Keluar dari akun?
               </h2>
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(false)}
                 aria-label="Tutup konfirmasi keluar"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#FECACA]/40 hover:text-[#0F172A] transition-colors shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-4 p-5">
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-[#475569]">
                 Apakah Anda yakin ingin keluar dari akun ini?
               </p>
               <div className="flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                  className="flex-1 min-h-[44px] rounded-lg border border-[#D6D3CD] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F4F0EA]"
                 >
                   Tidak, Batal
                 </button>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
+                  className="flex-1 min-h-[44px] rounded-lg bg-[#991B1B] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#7F1D1D]"
                 >
                   Ya, Keluar
                 </button>
@@ -1145,9 +1145,9 @@ export default function App() {
   if (session?.role === 'student' && !loggedInStudent && !initialDataLoaded) {
     return (
       <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center p-6">
-        <div className="bg-white border border-slate-200 rounded-2xl px-6 py-8 text-center max-w-sm w-full space-y-2">
-          <div className="text-sm font-bold text-slate-900">Memuat data siswa...</div>
-          <div className="text-xs text-slate-500">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl px-6 py-8 text-center max-w-sm w-full space-y-2">
+          <div className="text-sm font-semibold text-[#0F172A]">Memuat data siswa...</div>
+          <div className="text-xs text-[#475569]">
             Menyinkronkan akun Anda dengan database KIAS Reguler.
           </div>
         </div>
@@ -1158,9 +1158,12 @@ export default function App() {
   // Require login if no active session (or if student record is truly missing after load)
   if (!session || (session.role === 'student' && !loggedInStudent)) {
     return (
-      <>
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4]">
         {dbSyncError && (
-          <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-xs text-amber-900">
+          <div
+            role="alert"
+            className="border-b border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-center text-xs text-[#92400E]"
+          >
             Sinkronisasi database terganggu: {dbSyncError}
           </div>
         )}
@@ -1178,7 +1181,7 @@ export default function App() {
             return result;
           }}
         />
-      </>
+      </div>
     );
   }
 
@@ -1192,9 +1195,12 @@ export default function App() {
       : nahwuAttempts.filter((a) => a.studentId === loggedInStudent?.id).length;
 
     return (
-      <>
+      <div className="min-h-screen flex flex-col bg-[#FAF8F4]">
         {dbSyncError && (
-          <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-xs text-amber-900">
+          <div
+            role="alert"
+            className="border-b border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-center text-xs text-[#92400E]"
+          >
             Sinkronisasi database terganggu: {dbSyncError}
           </div>
         )}
@@ -1211,7 +1217,7 @@ export default function App() {
           onRequestLogout={() => setShowLogoutConfirm(true)}
         />
         {accountAndLogoutModals}
-      </>
+      </div>
     );
   }
 
@@ -1323,8 +1329,8 @@ export default function App() {
           title:
             loggedInStudent?.kelas === 'Reguler 1'
               ? 'Nilai Ilmu Nahwu Saya · Reguler 1'
-              : `Bagian Nahwu · ${activeNavLabel}`,
-          subtitle: 'KIAS Reguler · Bagian Ilmu Nahwu',
+              : 'Nilai Ilmu Nahwu Saya',
+          subtitle: 'Ringkasan nilai UTS, UAS, Tugas, dan 4× Kuis',
         };
       }
       if (currentSection === 'ranking') {
@@ -1362,30 +1368,46 @@ export default function App() {
         title:
           (filterClass === 'Reguler 2' || loggedInStudent?.kelas === 'Reguler 2') &&
           canAccessReguler2Features
-            ? 'Ujian Utama Shorof Reguler 2 · Bab 1'
+            ? 'Ujian Utama Shorof Reguler 2'
             : 'Ujian Shorof Per Bab',
         subtitle:
           (filterClass === 'Reguler 2' || loggedInStudent?.kelas === 'Reguler 2') &&
-          canAccessReguler2Features
-            ? 'Bab 1 (فَعَلَ - يَفْعُلُ) · Tashrif Istilahi Hal. 12–13'
-            : '12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi',
+          canAccessReguler2Features ? (
+            <>
+              Bab 1 (
+              <span dir="rtl" lang="ar" className="font-arabic text-sm leading-[2.0]">
+                فَعَلَ - يَفْعُلُ
+              </span>
+              ) · Tashrif Istilahi Hal. 12–13
+            </>
+          ) : (
+            '12 Bagian: 6 Tashrif Istilahi + 6 Tashrif Lughawi'
+          ),
       };
     }
     if (currentSection === 'reguler2_scores') {
       return {
         title: 'Pantau Nilai Ujian · Reguler 2',
         subtitle:
-          'Bab 1 (فَعَلَ - يَفْعُلُ) · Rekap nilai Tulisan (4 format), Lisan (3 mode), nilai akhir, dan tinjau jawaban santri',
+          'Rekap nilai Tulisan (4 format), Lisan (3 mode), nilai akhir, dan tinjau jawaban santri',
       };
     }
     if (currentSection === 'reguler2_lisan') {
       return {
         title: isSuperadmin
           ? 'Hasil & Rekaman Ujian Lisan · Reguler 2'
-          : 'Ujian Lisan Shorof Reguler 2 · Bab 1',
-        subtitle: isSuperadmin
-          ? 'Pantau rekaman audio santri tersimpan di database, putar/unduh, dan input nilai ujian lisan'
-          : 'Tashrif Istilahi (فَعَلَ - يَفْعُلُ) · Audio AI & Rekap Rekaman Database',
+          : 'Ujian Lisan Shorof Reguler 2',
+        subtitle: isSuperadmin ? (
+          'Pantau rekaman audio santri tersimpan di database, putar/unduh, dan input nilai ujian lisan'
+        ) : (
+          <>
+            Tashrif Istilahi (
+            <span dir="rtl" lang="ar" className="font-arabic text-sm leading-[2.0]">
+              فَعَلَ - يَفْعُلُ
+            </span>
+            ) · Audio AI &amp; Rekap Rekaman Database
+          </>
+        ),
       };
     }
     if (currentSection === 'roster') {
@@ -1397,7 +1419,7 @@ export default function App() {
     if (currentSection === 'my_progress') {
       return {
         title: 'Rekap Nilai Ujian Per Bab Saya',
-        subtitle: 'KIAS Reguler · Bagian Ilmu Shorof',
+        subtitle: 'Ringkasan nilai per bab, setoran, dan progres kelulusan Shorof',
       };
     }
     return {
@@ -1410,29 +1432,28 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#0F172A]">
       {/* TOP BAR CONTRACT */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#D6D3CD]">
-        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 py-2.5">
-          {/* Zone 1: Wordmark + Subject Switcher */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <a
-              href="#top"
-              onClick={(e) => {
-                e.preventDefault();
+        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-2 sm:gap-5 px-4 sm:px-6 py-2">
+          {/* Zone 1: Wordmark + Subject Switcher (inline on sm+; admin mobile switcher moves to tier-2 strip) */}
+          <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+            <button
+              type="button"
+              onClick={() =>
                 setActiveSection(
                   isSuperadmin ? 'recap' : isShorof ? 'practice' : 'my_progress'
-                );
-              }}
-              className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0"
+                )
+              }
+              className="min-h-[40px] flex items-center font-display text-base sm:text-lg font-semibold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0 rounded-lg"
             >
               KIAS Reguler
-            </a>
+            </button>
             {isSuperadmin ? (
               canSwitchSubject ? (
-                <div className="flex items-center gap-1.5">
-                  <div className="inline-flex items-center p-0.5 rounded bg-[#F4F0EA] border border-[#D6D3CD]">
+                <div className="hidden sm:flex items-center gap-1.5">
+                  <div className="inline-flex items-center p-0.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]">
                     <button
                       type="button"
                       onClick={() => handleSelectSubject('shorof')}
-                      className={`min-h-[30px] px-2.5 py-1 text-xs font-bold rounded-xs transition-colors ${
+                      className={`min-h-[40px] px-3 py-1 text-xs font-semibold rounded transition-colors ${
                         isShorof
                           ? 'bg-[#065F46] text-white'
                           : 'text-[#475569] hover:text-[#0F172A]'
@@ -1443,7 +1464,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleSelectSubject('nahwu')}
-                      className={`min-h-[30px] px-2.5 py-1 text-xs font-bold rounded-xs transition-colors ${
+                      className={`min-h-[40px] px-3 py-1 text-xs font-semibold rounded transition-colors ${
                         !isShorof
                           ? 'bg-[#B45309] text-white'
                           : 'text-[#475569] hover:text-[#0F172A]'
@@ -1456,9 +1477,9 @@ export default function App() {
                     type="button"
                     onClick={handleBackToSubjectSelect}
                     title="Kembali ke Portal Pilihan Mapel"
-                    className="hidden sm:inline-flex items-center gap-1 min-h-[32px] px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-[11px] font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA] transition-colors"
+                    className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA] transition-colors whitespace-nowrap"
                   >
-                    <ArrowLeft className="w-3 h-3" />
+                    <ArrowLeft className="w-3.5 h-3.5" />
                     Portal
                   </button>
                 </div>
@@ -1467,7 +1488,7 @@ export default function App() {
                   className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold border ${
                     isShorof
                       ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                      : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                      : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                   }`}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
@@ -1479,10 +1500,10 @@ export default function App() {
                 type="button"
                 onClick={handleBackToSubjectSelect}
                 title="Ganti mata pelajaran (Shorof / Nahwu)"
-                className={`hidden sm:inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded text-xs font-semibold border transition-colors ${
+                className={`hidden lg:inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap ${
                   isShorof
                     ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] hover:bg-emerald-100'
-                    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-amber-100'
+                    : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] hover:bg-amber-100'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -1505,7 +1526,9 @@ export default function App() {
                   onClick={() => setActiveSection(item.id)}
                   className={`min-h-[40px] py-2 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
                     currentSection === item.id
-                      ? 'text-[#065F46] border-[#065F46] font-bold'
+                      ? isShorof
+                        ? 'text-[#065F46] border-[#065F46] font-semibold'
+                        : 'text-[#92400E] border-[#B45309] font-semibold'
                       : 'border-transparent hover:text-[#0F172A]'
                   }`}
                 >
@@ -1516,18 +1539,28 @@ export default function App() {
           )}
 
           {/* Zone 3: User badge, password, and logout */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
-              className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold max-w-[160px] xl:max-w-[200px] border ${
+              className={`hidden sm:flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-semibold max-w-[160px] xl:max-w-[200px] border ${
                 isSuperadmin
-                  ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                  ? isShorof
+                    ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                    : 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
                   : 'bg-[#F4F0EA] border-[#D6D3CD] text-[#0F172A]'
               }`}
             >
               {isSuperadmin ? (
-                <ShieldCheck className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
+                <ShieldCheck
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    isShorof ? 'text-[#065F46]' : 'text-[#92400E]'
+                  }`}
+                />
               ) : (
-                <GraduationCap className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
+                <GraduationCap
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    isShorof ? 'text-[#065F46]' : 'text-[#92400E]'
+                  }`}
+                />
               )}
               <span className="truncate">
                 {isSuperadmin ? adminShortLabel : loggedInStudent?.name}
@@ -1539,7 +1572,7 @@ export default function App() {
               onClick={() => setShowAccountModal(true)}
               title="Ganti Password"
               aria-label="Ganti Password"
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded transition-colors whitespace-nowrap shrink-0"
+              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <KeyRound className="w-3.5 h-3.5 text-[#475569]" />
               <span className="hidden lg:inline">Password</span>
@@ -1549,7 +1582,8 @@ export default function App() {
               type="button"
               onClick={() => setShowLogoutConfirm(true)}
               title="Keluar dari akun"
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-rose-100 border border-[#FECACA] rounded transition-colors whitespace-nowrap shrink-0"
+              aria-label="Keluar dari akun"
+              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-rose-100 border border-[#FECACA] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Keluar</span>
@@ -1557,40 +1591,82 @@ export default function App() {
           </div>
         </div>
 
-        {/* Tier-2 Dedicated Admin Navigation Strip (Desktop & Mobile, zero overflow) */}
+        {/* Tier-2 Dedicated Admin Navigation Strip (Desktop & Mobile, zero header overflow) */}
         {isSuperadmin && (
           <nav
             aria-label="Navigasi Superadmin"
             className="bg-[#F4F0EA] border-t border-[#D6D3CD]"
           >
-            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
-              {navItems.map((item) => {
-                const isActive = currentSection === item.id;
-                return (
+            {canSwitchSubject && (
+              <div className="sm:hidden flex items-center justify-between gap-2 px-4 py-2 border-b border-[#E7E4DE]">
+                <div className="inline-flex items-center p-0.5 rounded-lg bg-white border border-[#D6D3CD]">
                   <button
-                    key={item.id}
                     type="button"
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setActiveSection(item.id)}
-                    className={`min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors ${
-                      isActive
-                        ? isShorof
-                          ? 'bg-white text-[#065F46] border-[#065F46] font-bold'
-                          : 'bg-white text-[#B45309] border-[#B45309] font-bold'
-                        : 'border-transparent text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
+                    onClick={() => handleSelectSubject('shorof')}
+                    className={`min-h-[40px] px-3 py-1 text-xs font-semibold rounded transition-colors ${
+                      isShorof
+                        ? 'bg-[#065F46] text-white'
+                        : 'text-[#475569] hover:text-[#0F172A]'
                     }`}
                   >
-                    {getAdminNavIcon(item.id)}
-                    <span>{item.label}</span>
+                    Shorof
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSubject('nahwu')}
+                    className={`min-h-[40px] px-3 py-1 text-xs font-semibold rounded transition-colors ${
+                      !isShorof
+                        ? 'bg-[#B45309] text-white'
+                        : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    Nahwu
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleBackToSubjectSelect}
+                  className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors whitespace-nowrap"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Portal Mapel
+                </button>
+              </div>
+            )}
+            <div className="relative max-w-[1360px] mx-auto">
+              <div className="px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
+                {navItems.map((item) => {
+                  const isActive = currentSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => setActiveSection(item.id)}
+                      className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                        isActive
+                          ? isShorof
+                            ? 'bg-white text-[#065F46] border-[#065F46]'
+                            : 'bg-white text-[#92400E] border-[#B45309]'
+                          : 'border-transparent text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
+                      }`}
+                    >
+                      {getAdminNavIcon(item.id)}
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#F4F0EA] to-transparent lg:hidden"
+              />
             </div>
           </nav>
         )}
       </header>
 
-      {/* Mobile & Tablet Navigation Strip (Students < lg — prevents header overflow on tablets) */}
+      {/* Mobile & Tablet Navigation Strip (Students < lg — single switch-subject button, zero duplication) */}
       {!isSuperadmin && (
         <nav
           aria-label="Navigasi mobile"
@@ -1600,7 +1676,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleBackToSubjectSelect}
-              className="min-h-[40px] px-3 py-2 text-xs font-semibold rounded bg-[#F4F0EA] border border-[#D6D3CD] text-[#0F172A] hover:bg-slate-200 whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+              className="min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-[#0F172A] hover:bg-[#E7E4DE] whitespace-nowrap shrink-0 inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Mapel
@@ -1612,9 +1688,11 @@ export default function App() {
               type="button"
               aria-current={currentSection === item.id ? 'page' : undefined}
               onClick={() => setActiveSection(item.id)}
-              className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 currentSection === item.id
-                  ? 'bg-[#065F46] text-white'
+                  ? isShorof
+                    ? 'bg-[#065F46] text-white'
+                    : 'bg-[#B45309] text-white'
                   : 'text-[#475569] hover:bg-[#F4F0EA]'
               }`}
             >
@@ -1629,77 +1707,49 @@ export default function App() {
         {dbSyncError && (
           <div
             role="alert"
-            className="mb-5 rounded border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#92400E]"
+            className="mb-5 rounded-lg border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#92400E]"
           >
             Sinkronisasi database terganggu: {dbSyncError}
           </div>
         )}
 
         {/* Page Header & 4-Cohort Quick Switcher Strip */}
-        <section className={isReguler2ExamSurface ? 'mb-5' : 'mb-6'}>
-          {!isSuperadmin && canSwitchSubject && (
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#D6D3CD]">
-              <button
-                type="button"
-                onClick={handleBackToSubjectSelect}
-                className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Kembali ke Pilihan Mata Pelajaran
-              </button>
-              <div className="inline-flex items-center gap-1 p-1 rounded bg-white border border-[#D6D3CD]">
-                <button
-                  type="button"
-                  onClick={() => handleSelectSubject('shorof')}
-                  className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xs transition-colors ${
-                    isShorof
-                      ? 'bg-[#065F46] text-white'
-                      : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA]'
-                  }`}
-                >
-                  Bagian Shorof
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectSubject('nahwu')}
-                  className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xs transition-colors ${
-                    !isShorof
-                      ? 'bg-[#B45309] text-white'
-                      : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA]'
-                  }`}
-                >
-                  Bagian Nahwu
-                </button>
-              </div>
+        <section className={isReguler2ExamSurface ? 'mb-4' : 'mb-6'}>
+          {!isSuperadmin && loggedInStudent && isReguler2ExamSurface && (
+            <div className="sm:hidden mb-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-xs text-[#475569]">
+              <GraduationCap className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
+              <span className="font-semibold text-[#0F172A] truncate">{loggedInStudent.name}</span>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0">{loggedInStudent.kelas}</span>
             </div>
           )}
 
           {!isReguler2ExamSurface && (
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 mb-4 pb-4 border-b border-[#D6D3CD]">
-              <div className="space-y-1">
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
+              <div className="space-y-1 min-w-0">
+                <h1 className="font-display text-xl sm:text-2xl font-semibold text-[#0F172A] tracking-tight">
                   {pageMeta.title}
                 </h1>
-                <p className="text-xs text-[#475569]">{pageMeta.subtitle}</p>
+                <p className="text-xs text-[#475569] leading-relaxed">{pageMeta.subtitle}</p>
               </div>
 
               {isSuperadmin ? (
-                <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 rounded bg-white border border-[#D6D3CD] text-xs text-[#475569] tabular-nums shrink-0">
+                <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 rounded-lg bg-white border border-[#D6D3CD] text-xs text-[#475569] shrink-0">
                   <span>
-                    Total <strong className="text-[#0F172A]">{realStudents.length}</strong> Siswa
+                    Total <strong className="tabular-nums text-[#0F172A]">{realStudents.length}</strong> Siswa
                   </span>
                   <span className="text-[#D6D3CD]" aria-hidden="true">|</span>
                   <span>
-                    Reg. 1 <strong className="text-[#065F46]">{r1Ikhwan + r1Akhwat}</strong>
+                    Reg. 1 <strong className="tabular-nums text-[#0F172A]">{r1Ikhwan + r1Akhwat}</strong>
                   </span>
                   <span className="text-[#D6D3CD]" aria-hidden="true">|</span>
                   <span>
-                    Reg. 2 <strong className="text-[#B45309]">{r2Ikhwan + r2Akhwat}</strong>
+                    Reg. 2 <strong className="tabular-nums text-[#0F172A]">{r2Ikhwan + r2Akhwat}</strong>
                   </span>
                 </div>
               ) : (
                 loggedInStudent && (
-                  <div className="text-xs text-[#475569]">
+                  <div className="text-xs text-[#475569] sm:hidden">
                     Masuk sebagai{' '}
                     <strong className="text-[#0F172A]">{loggedInStudent.name}</strong> (
                     {loggedInStudent.kelas} · {loggedInStudent.gender})
@@ -1712,13 +1762,15 @@ export default function App() {
           {/* Sharp Printed-Kitab 4-Cohort Filter Strip: Shown for Admin in Shorof or shared Roster */}
           {isSuperadmin && (isShorof || currentSection === 'roster') && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#475569]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#475569]">
                 <span className="uppercase tracking-wider">Filter Kelompok Aktif</span>
                 {filterGender !== 'Semua' && (
                   <button
                     type="button"
                     onClick={() => setFilterGender('Semua')}
-                    className="text-[#065F46] hover:underline font-bold"
+                    className={`min-h-[40px] px-2 -my-2 inline-flex items-center hover:underline font-semibold rounded-lg ${
+                      isShorof ? 'text-[#065F46]' : 'text-[#92400E]'
+                    }`}
                   >
                     Tampilkan Semua Kelompok ({filterClass})
                   </button>
@@ -1766,31 +1818,41 @@ export default function App() {
                           if (firstSt) setSelectedStudentId(firstSt.id);
                         }
                       }}
-                      className={`px-3.5 py-2.5 rounded border text-left transition-colors ${
+                      className={`min-h-[60px] px-3.5 py-2.5 rounded-lg border text-left transition-colors ${
                         isSelected
-                          ? 'bg-[#065F46] text-white border-[#065F46]'
-                          : 'bg-white text-[#0F172A] border-[#D6D3CD] hover:border-[#065F46] hover:bg-[#FAF8F4]'
+                          ? isShorof
+                            ? 'bg-[#065F46] text-white border-[#065F46]'
+                            : 'bg-[#B45309] text-white border-[#B45309]'
+                          : isShorof
+                          ? 'bg-white text-[#0F172A] border-[#D6D3CD] hover:border-[#065F46] hover:bg-[#FAF8F4]'
+                          : 'bg-white text-[#0F172A] border-[#D6D3CD] hover:border-[#B45309] hover:bg-[#FAF8F4]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`text-[11px] font-bold uppercase tracking-wider ${
-                            isSelected ? 'text-[#A7F3D0]' : 'text-[#065F46]'
+                          className={`text-[11px] font-semibold uppercase tracking-wider ${
+                            isSelected
+                              ? isShorof
+                                ? 'text-[#A7F3D0]'
+                                : 'text-[#FEF3C7]'
+                              : isShorof
+                              ? 'text-[#065F46]'
+                              : 'text-[#92400E]'
                           }`}
                         >
                           {group.kelas}
                         </span>
                         <span
-                          className={`text-xs font-bold tabular-nums px-1.5 py-0.5 rounded-xs ${
+                          className={`text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded ${
                             isSelected
                               ? 'bg-white/15 text-white'
-                              : 'bg-[#F4F0EA] text-[#475569]'
+                              : 'bg-[#F4F0EA] text-[#0F172A]'
                           }`}
                         >
                           {group.count}
                         </span>
                       </div>
-                      <div className="text-sm font-bold mt-1">
+                      <div className="text-sm font-semibold mt-1">
                         Kelompok {group.gender}
                       </div>
                     </button>
@@ -1999,22 +2061,22 @@ export default function App() {
 
       {/* Quiet Footer */}
       <footer className="bg-white border-t border-[#D6D3CD] mt-16">
-        <div className="max-w-[1360px] mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#475569]">
-          <div>
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#475569]">
+          <div className="text-center sm:text-left">
             KIAS Reguler · Bagian {isShorof ? 'Ilmu Shorof' : 'Ilmu Nahwu'} Kelas Reguler 1 &amp; Reguler 2
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            {navItems.map((item, idx) => (
-              <Fragment key={item.id}>
-                {idx > 0 && <span aria-hidden="true">·</span>}
-                <button
-                  type="button"
-                  onClick={() => setActiveSection(item.id)}
-                  className="min-h-[36px] hover:text-[#065F46] transition-colors"
-                >
-                  {item.label}
-                </button>
-              </Fragment>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSection(item.id)}
+                className={`min-h-[40px] px-1 transition-colors ${
+                  isShorof ? 'hover:text-[#065F46]' : 'hover:text-[#92400E]'
+                }`}
+              >
+                {item.label}
+              </button>
             ))}
           </div>
         </div>

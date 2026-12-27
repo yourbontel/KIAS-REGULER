@@ -45,6 +45,7 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
   );
   const [expandedBabId, setExpandedBabId] = useState<string | null>(null);
   const [isSemesterBabMenuOpen, setIsSemesterBabMenuOpen] = useState(false);
+  const [activeOptionIndex, setActiveOptionIndex] = useState<number>(0);
 
   useEffect(() => {
     if (controlledClass) {
@@ -55,7 +56,9 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
   useEffect(() => {
     if (!isSemesterBabMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsSemesterBabMenuOpen(false);
+      if (e.key === 'Escape') {
+        setIsSemesterBabMenuOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -67,6 +70,53 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
   };
 
   const classBabs = useMemo(() => getBabsForClass(selectedClass), [selectedClass]);
+
+  const semesterDropdownOptions = useMemo(
+    () => [
+      { id: '', label: 'Semua bab' },
+      ...classBabs.map((b) => ({ id: b.id, label: b.kode })),
+    ],
+    [classBabs]
+  );
+
+  useEffect(() => {
+    if (!isSemesterBabMenuOpen) return;
+    const selectedIdx = semesterDropdownOptions.findIndex(
+      (opt) => opt.id === (examAccess.semester1EndBabId || '')
+    );
+    setActiveOptionIndex(selectedIdx >= 0 ? selectedIdx : 0);
+  }, [isSemesterBabMenuOpen, semesterDropdownOptions, examAccess.semester1EndBabId]);
+
+  const handleSemesterMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isSemesterBabMenuOpen) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveOptionIndex((prev) =>
+        Math.min(prev + 1, semesterDropdownOptions.length - 1)
+      );
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveOptionIndex((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setActiveOptionIndex(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setActiveOptionIndex(semesterDropdownOptions.length - 1);
+    } else if (e.key === 'Enter' && e.currentTarget === e.target) {
+      e.preventDefault();
+    } else if (
+      e.key === 'Enter' &&
+      (e.target as HTMLElement)?.id === 'semester1-end-bab'
+    ) {
+      const picked = semesterDropdownOptions[activeOptionIndex];
+      if (picked) {
+        e.preventDefault();
+        handleSemester1EndBabChange(picked.id);
+        setIsSemesterBabMenuOpen(false);
+      }
+    }
+  };
 
   const groupedBabs = useMemo(() => {
     const groups: { kategori: ShorofBab['kategori']; items: ShorofBab[] }[] = [];
@@ -172,16 +222,16 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Control Header Card + Single Class Switcher */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded">
             <ShieldCheck className="w-3.5 h-3.5" />
             Kontrol Akses Ujian
           </div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="font-display text-lg font-semibold text-[#0F172A]">
             Pengaturan Buka &amp; Tutup Soal ({selectedClass})
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#475569]">
             Soal yang ditutup tidak dapat dibuka maupun dikerjakan oleh peserta. Bagian yang sudah selesai tetap dapat dilihat pembahasannya.
           </p>
         </div>
@@ -190,7 +240,7 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
           <div
             role="group"
             aria-label="Pilih Kelas Kontrol Akses"
-            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80"
+            className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD]"
           >
             {(['Reguler 1', 'Reguler 2'] as const).map((kelas) => {
               const active = selectedClass === kelas;
@@ -200,10 +250,10 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => handleSelectClass(kelas)}
-                  className={`py-1.5 px-3.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                  className={`min-h-[40px] py-2 px-3.5 rounded text-xs font-semibold transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-white text-emerald-800 shadow-xs ring-1 ring-emerald-200'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#065F46] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/70'
                   }`}
                 >
                   {kelas}
@@ -216,7 +266,7 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
             type="button"
             disabled={saving || classBabs.length === 0}
             onClick={() => handleToggleAllBabsInClass(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
             <LockOpen className="w-3.5 h-3.5" />
             Buka Semua {selectedClass}
@@ -226,7 +276,7 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
             type="button"
             disabled={saving || classBabs.length === 0}
             onClick={() => handleToggleAllBabsInClass(false)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 rounded-lg transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FECACA]/60 border border-[#FECACA] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
             <Lock className="w-3.5 h-3.5" />
             Tutup Semua {selectedClass}
@@ -235,12 +285,12 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
       </div>
 
       {/* Global Tashrif Type Switches */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl p-5 sm:p-6 space-y-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="font-display text-base font-semibold text-[#0F172A]">
             Akses Tasrif Ujian Per Bab ({selectedClass})
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-[#475569] mt-1">
             Pengaturan global ini berlaku untuk seluruh bab di kelas terpilih. Jika suatu jenis tashrif dikunci global, semua bagian terkait otomatis tertutup.
           </p>
         </div>
@@ -259,72 +309,96 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
             return (
               <div
                 key={type}
-                className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg p-4"
+                className={`flex flex-wrap items-center justify-between gap-3 border rounded-xl p-4 ${
+                  open
+                    ? 'border-[#D6D3CD] bg-white'
+                    : 'border-[#FECACA] bg-[#FEF2F2]/50'
+                }`}
               >
-                <div>
-                  <div className="text-sm font-semibold text-slate-900">{label}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    {sections} ·{' '}
-                    <span className={open ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
-                      {open ? 'Terbuka' : 'Dikunci Global'}
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-[#0F172A]">{label}</span>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded border ${
+                        open
+                          ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                          : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                      }`}
+                    >
+                      {open ? <LockOpen className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                      {open ? 'Terbuka' : 'Tertutup (Global)'}
                     </span>
                   </div>
+                  <div className="text-xs text-[#475569]">{sections}</div>
                 </div>
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => handleToggleTashrifType(type)}
                   aria-pressed={open}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border disabled:opacity-50 ${
+                  aria-label={`${label}: saat ini ${open ? 'terbuka, klik untuk mengunci' : 'tertutup, klik untuk membuka'}`}
+                  className={`inline-flex items-center justify-center gap-2.5 min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors disabled:opacity-50 whitespace-nowrap ${
                     open
-                      ? 'text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100'
-                      : 'text-white bg-emerald-700 border-emerald-700 hover:bg-emerald-800'
+                      ? 'text-[#0F172A] bg-white border-[#D6D3CD] hover:bg-[#FEF2F2] hover:text-[#991B1B] hover:border-[#FECACA]'
+                      : 'text-white bg-[#065F46] border-[#065F46] hover:bg-[#064E3B]'
                   }`}
                 >
-                  {open ? (
-                    <>
-                      <Lock className="w-3.5 h-3.5" /> Kunci
-                    </>
-                  ) : (
-                    <>
-                      <LockOpen className="w-3.5 h-3.5" /> Buka
-                    </>
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                      open
+                        ? 'bg-[#065F46] border-[#065F46]'
+                        : 'bg-[#E7E4DE] border-[#D6D3CD]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                        open ? 'translate-x-4' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
+                  <span>{open ? 'Kunci' : 'Buka'}</span>
                 </button>
               </div>
             );
           })}
         </div>
         {saving && (
-          <div className="text-xs text-emerald-700 font-semibold">
+          <div className="text-xs text-[#065F46] font-semibold">
             Menyimpan perubahan...
           </div>
         )}
       </div>
 
       {selectedClass === 'Reguler 1' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-          <label htmlFor="semester1-end-bab" className="block text-sm font-bold text-slate-900">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-5 sm:p-6">
+          <label htmlFor="semester1-end-bab" className="block text-sm font-bold text-[#0F172A]">
             Batas Bab Ujian Semester 1
           </label>
-          <p className="text-xs text-slate-500 mt-1 mb-3">
+          <p className="text-xs text-[#475569] mt-1 mb-3">
             Peserta hanya dapat mengerjakan ujian sampai bab yang dipilih, termasuk bab tersebut. Bab setelah batas ini otomatis terkunci.
           </p>
-          <div className="relative w-full sm:max-w-md">
+          <div
+            className="relative w-full sm:max-w-md"
+            onKeyDown={handleSemesterMenuKeyDown}
+          >
             <button
               id="semester1-end-bab"
               type="button"
               disabled={saving}
               aria-haspopup="listbox"
               aria-expanded={isSemesterBabMenuOpen}
+              aria-activedescendant={
+                isSemesterBabMenuOpen ? `semester-opt-${activeOptionIndex}` : undefined
+              }
               onClick={() => setIsSemesterBabMenuOpen((open) => !open)}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-left shadow-sm transition hover:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50"
+              className="flex w-full min-h-[44px] items-center justify-between gap-3 rounded-lg border border-[#D6D3CD] bg-white px-3.5 py-2.5 text-left transition hover:border-[#065F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46] disabled:opacity-50"
             >
               <span className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
                   Batas materi
                 </span>
-                <span className="mt-0.5 block truncate text-sm font-semibold text-slate-900">
+                <span className="mt-0.5 block truncate text-sm font-semibold text-[#0F172A]">
                   {examAccess.semester1EndBabId
                     ? (() => {
                         const selectedBab = classBabs.find(
@@ -338,7 +412,7 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                 </span>
               </span>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                className={`h-4 w-4 shrink-0 text-[#475569] transition-transform ${
                   isSemesterBabMenuOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -353,57 +427,66 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                 <div
                   role="listbox"
                   aria-labelledby="semester1-end-bab"
-                  className="absolute z-20 mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10"
+                  className="absolute z-20 mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-[#D6D3CD] bg-white p-1.5 shadow-xl shadow-[#0F172A]/10"
                 >
                   <button
+                    id="semester-opt-0"
                     type="button"
                     role="option"
                     aria-selected={!examAccess.semester1EndBabId}
+                    onMouseEnter={() => setActiveOptionIndex(0)}
                     onClick={() => {
                       handleSemester1EndBabChange('');
                       setIsSemesterBabMenuOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${
+                    className={`flex w-full min-h-[44px] items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
                       !examAccess.semester1EndBabId
-                        ? 'bg-emerald-50 text-emerald-900'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[#ECFDF5] text-[#065F46]'
+                        : activeOptionIndex === 0
+                        ? 'bg-[#F4F0EA] text-[#0F172A]'
+                        : 'text-[#0F172A] hover:bg-[#F4F0EA]'
                     }`}
                   >
                     <span>
                       <span className="block font-semibold">Semua bab</span>
-                      <span className="mt-0.5 block text-xs text-slate-500">
+                      <span className="mt-0.5 block text-xs text-[#475569]">
                         Tanpa batas materi
                       </span>
                     </span>
                     {!examAccess.semester1EndBabId && (
-                      <Check className="h-4 w-4 text-emerald-700" />
+                      <Check className="h-4 w-4 text-[#065F46]" />
                     )}
                   </button>
-                  <div className="my-1.5 border-t border-slate-100" />
-                  {classBabs.map((bab) => {
+                  <div className="my-1.5 border-t border-[#E7E4DE]" />
+                  {classBabs.map((bab, idx) => {
                     const selected = examAccess.semester1EndBabId === bab.id;
+                    const optIdx = idx + 1;
                     return (
                       <button
+                        id={`semester-opt-${optIdx}`}
                         key={bab.id}
                         type="button"
                         role="option"
                         aria-selected={selected}
+                        onMouseEnter={() => setActiveOptionIndex(optIdx)}
                         onClick={() => {
                           handleSemester1EndBabChange(bab.id);
                           setIsSemesterBabMenuOpen(false);
                         }}
-                        className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition ${
+                        className={`flex w-full min-h-[44px] items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition ${
                           selected
-                            ? 'bg-emerald-50 text-emerald-900'
-                            : 'text-slate-700 hover:bg-slate-50'
+                            ? 'bg-[#ECFDF5] text-[#065F46]'
+                            : activeOptionIndex === optIdx
+                            ? 'bg-[#F4F0EA] text-[#0F172A]'
+                            : 'text-[#0F172A] hover:bg-[#F4F0EA]'
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-3">
                           <span
-                            className={`flex h-7 w-12 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                            className={`flex h-7 w-12 shrink-0 items-center justify-center rounded text-[11px] font-bold border ${
                               selected
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-slate-100 text-slate-600'
+                                ? 'bg-white text-[#065F46] border-[#A7F3D0]'
+                                : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
                             }`}
                           >
                             {bab.kode}
@@ -413,7 +496,7 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                           </span>
                         </span>
                         {selected && (
-                          <Check className="h-4 w-4 shrink-0 text-emerald-700" />
+                          <Check className="h-4 w-4 shrink-0 text-[#065F46]" />
                         )}
                       </button>
                     );
@@ -425,35 +508,35 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+      <div className="flex items-center justify-between text-xs text-[#475569] px-1">
         <span>
-          Status aktif <strong className="text-slate-900">{selectedClass}</strong>:{' '}
-          <strong className="text-emerald-700 tabular-nums">
+          Status aktif <strong className="text-[#0F172A]">{selectedClass}</strong>:{' '}
+          <strong className="text-[#065F46] tabular-nums">
             {openBabsCount} / {classBabs.length} Bab terbuka
           </strong>
         </span>
         {saving && (
-          <span className="text-emerald-700 font-semibold">Menyimpan perubahan...</span>
+          <span className="text-[#065F46] font-semibold">Menyimpan perubahan...</span>
         )}
       </div>
 
       {/* Bab Groups */}
       <div className="space-y-8">
         {groupedBabs.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-1.5">
-            <div className="text-sm font-bold text-slate-800">
+          <div className="bg-white border border-[#D6D3CD] rounded-xl p-8 text-center space-y-1.5">
+            <div className="text-sm font-bold text-[#0F172A]">
               Belum Ada Soal Ujian untuk {selectedClass}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#475569]">
               Soal ujian saat ini hanya tersedia untuk kelas Reguler 1.
             </p>
           </div>
         ) : (
           groupedBabs.map((group) => (
             <div key={group.kategori} className="space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                <h3 className="text-sm font-bold text-slate-900">{group.kategori}</h3>
-                <span className="text-[11px] text-slate-500 tabular-nums">
+              <div className="flex items-center justify-between border-b border-[#D6D3CD] pb-2">
+                <h3 className="text-sm font-bold text-[#0F172A]">{group.kategori}</h3>
+                <span className="text-[11px] text-[#475569] tabular-nums">
                   {group.items.length} Bab
                 </span>
               </div>
@@ -478,46 +561,46 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                       key={bab.id}
                       className={`bg-white border rounded-xl p-5 transition-colors ${
                         !withinSemester
-                          ? 'border-amber-200 bg-amber-50/20'
+                          ? 'border-[#FDE68A] bg-[#FEF3C7]/25'
                           : babOpen
-                          ? 'border-slate-200'
-                          : 'border-rose-200 bg-rose-50/20'
+                          ? 'border-[#D6D3CD]'
+                          : 'border-[#FECACA] bg-[#FEF2F2]/30'
                       }`}
                     >
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                            <span className="text-xs font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded">
                               {bab.kode}
                             </span>
                             {!withinSemester ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded border bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]">
                                 <Lock className="w-3 h-3" />
                                 Di luar batas Semester 1
                               </span>
                             ) : (
                               <span
-                                className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                                className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded border ${
                                   babOpen
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                    : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                                 }`}
                               >
                                 {babOpen ? (
                                   <>
                                     <LockOpen className="w-3 h-3" />
-                                    Dibuka
+                                    Terbuka
                                   </>
                                 ) : (
                                   <>
                                     <Lock className="w-3 h-3" />
-                                    Ditutup
+                                    Tertutup
                                   </>
                                 )}
                               </span>
                             )}
                             {bab.sectionedExam && (
-                              <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                              <span className="text-[11px] font-medium text-[#475569] tabular-nums">
                                 {openSectionCount} / {SECTION_NUMBERS_LIST.length} Bagian efektif terbuka
                               </span>
                             )}
@@ -526,11 +609,11 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                             <span
                               dir="rtl"
                               lang="ar"
-                              className="font-arabic text-2xl font-bold text-slate-900"
+                              className="font-arabic text-2xl leading-[2.0] font-bold text-[#0F172A]"
                             >
                               {bab.wazanAr}
                             </span>
-                            <span className="text-sm font-semibold text-slate-800">
+                            <span className="text-sm font-semibold text-[#0F172A]">
                               {bab.namaBab}
                             </span>
                           </div>
@@ -540,12 +623,13 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                           {bab.sectionedExam && (
                             <button
                               type="button"
+                              aria-expanded={isExpanded}
                               onClick={() =>
                                 setExpandedBabId((prev) =>
                                   prev === bab.id ? null : bab.id
                                 )
                               }
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-[#F8FAFC] hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#F4F0EA] hover:bg-[#E7E4DE] border border-[#D6D3CD] rounded-lg transition-colors whitespace-nowrap"
                             >
                               <span>Atur 12 Bagian</span>
                               <ChevronDown
@@ -559,46 +643,52 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                           <button
                             type="button"
                             disabled={saving || !withinSemester}
+                            aria-pressed={babOpen}
+                            aria-label={`${bab.kode} ${bab.namaBab}: saat ini ${babOpen ? 'terbuka, klik untuk menutup' : 'tertutup, klik untuk membuka'}`}
                             title={
                               !withinSemester
                                 ? 'Ubah Batas Bab Semester 1 di atas untuk membuka bab ini'
                                 : undefined
                             }
                             onClick={() => handleToggleBab(bab)}
-                            className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                            className={`inline-flex items-center justify-center gap-2.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap ${
                               babOpen
-                                ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200'
-                                : 'text-white bg-emerald-700 hover:bg-emerald-800'
+                                ? 'text-[#0F172A] bg-white border-[#D6D3CD] hover:bg-[#FEF2F2] hover:text-[#991B1B] hover:border-[#FECACA]'
+                                : 'text-white bg-[#065F46] border-[#065F46] hover:bg-[#064E3B]'
                             }`}
                           >
-                            {babOpen ? (
-                              <>
-                                <Lock className="w-3.5 h-3.5" />
-                                Tutup Akses Bab
-                              </>
-                            ) : (
-                              <>
-                                <LockOpen className="w-3.5 h-3.5" />
-                                Buka Akses Bab
-                              </>
-                            )}
+                            <span
+                              aria-hidden="true"
+                              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                                babOpen
+                                  ? 'bg-[#065F46] border-[#065F46]'
+                                  : 'bg-[#E7E4DE] border-[#D6D3CD]'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                                  babOpen ? 'translate-x-4' : 'translate-x-0.5'
+                                }`}
+                              />
+                            </span>
+                            <span>{babOpen ? 'Tutup Akses' : 'Buka Akses'}</span>
                           </button>
                         </div>
                       </div>
 
                       {/* Section-level controls */}
                       {bab.sectionedExam && isExpanded && (
-                        <div className="mt-5 pt-4 border-t border-slate-200 space-y-4">
+                        <div className="mt-5 pt-4 border-t border-[#E7E4DE] space-y-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-800">
+                            <span className="text-xs font-bold text-[#0F172A]">
                               Kontrol Akses Per Bagian (12 Bagian)
                             </span>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
                                 disabled={saving || !withinSemester}
                                 onClick={() => handleToggleAllSectionsForBab(bab.id, true)}
-                                className="px-3 py-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] hover:bg-[#A7F3D0]/50 border border-[#A7F3D0] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                               >
                                 Buka Semua Bagian
                               </button>
@@ -606,7 +696,7 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                                 type="button"
                                 disabled={saving || !withinSemester}
                                 onClick={() => handleToggleAllSectionsForBab(bab.id, false)}
-                                className="px-3 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FECACA]/60 border border-[#FECACA] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                               >
                                 Tutup Semua Bagian
                               </button>
@@ -635,12 +725,12 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                             return (
                               <div key={secGroup.key} className="space-y-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="text-[11px] font-bold text-emerald-800">
+                                  <div className="text-xs font-bold text-[#065F46]">
                                     {secGroup.label}
                                   </div>
                                   {!typeOpen && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                                      <Lock className="w-2.5 h-2.5" />
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
+                                      <Lock className="w-3 h-3" />
                                       Tashrif dikunci global
                                     </span>
                                   )}
@@ -659,48 +749,58 @@ export const ExamAccessControlView: React.FC<ExamAccessControlViewProps> = ({
                                         key={sec.number}
                                         type="button"
                                         disabled={saving || blockedByParent}
+                                        aria-pressed={open}
+                                        aria-label={`${bab.kode} ${sec.title}: saat ini ${open ? 'terbuka, klik untuk menutup' : 'tertutup, klik untuk membuka'}`}
                                         title={
                                           !withinSemester
                                             ? 'Di luar batas Bab Semester 1'
                                             : !typeOpen
                                             ? 'Buka akses Tashrif global di atas untuk mengatur bagian ini'
-                                            : undefined
+                                            : open
+                                            ? 'Status: Terbuka · Klik untuk menutup bagian'
+                                            : 'Status: Tertutup · Klik untuk membuka bagian'
                                         }
                                         onClick={() =>
                                           handleToggleSection(bab.id, sec.number)
                                         }
-                                        className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 disabled:opacity-60 disabled:cursor-not-allowed ${
+                                        className={`min-h-[56px] p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 disabled:opacity-60 disabled:cursor-not-allowed ${
                                           open
-                                            ? 'bg-[#F8FAFC] border-slate-200 hover:border-emerald-300'
-                                            : 'bg-rose-50/50 border-rose-200 hover:border-rose-300'
+                                            ? 'bg-white border-[#D6D3CD] hover:border-[#065F46]'
+                                            : 'bg-[#FEF2F2]/60 border-[#FECACA] hover:border-[#991B1B]'
                                         }`}
                                       >
                                         <div className="min-w-0">
-                                          <div className="text-[11px] font-bold text-slate-700">
-                                            Bagian {sec.localNumber}
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-[11px] font-bold text-[#0F172A]">
+                                              Bagian {sec.localNumber}
+                                            </span>
+                                            <span
+                                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold border ${
+                                                open
+                                                  ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                                  : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                              }`}
+                                            >
+                                              {open ? 'Terbuka' : 'Tertutup'}
+                                            </span>
                                           </div>
-                                          <div className="text-xs font-medium text-slate-600 truncate">
+                                          <div className="text-xs font-medium text-[#475569] truncate mt-0.5">
                                             {sec.title.replace(/^Bagian \d+:\s*/, '')}
                                           </div>
                                         </div>
                                         <span
-                                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border ${
+                                          aria-hidden="true"
+                                          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
                                             open
-                                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                              : 'bg-white text-rose-700 border-rose-200'
+                                              ? 'bg-[#065F46] border-[#065F46]'
+                                              : 'bg-[#E7E4DE] border-[#D6D3CD]'
                                           }`}
                                         >
-                                          {open ? (
-                                            <>
-                                              <LockOpen className="w-3 h-3" />
-                                              Buka
-                                            </>
-                                          ) : (
-                                            <>
-                                              <Lock className="w-3 h-3" />
-                                              Tutup
-                                            </>
-                                          )}
+                                          <span
+                                            className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                                              open ? 'translate-x-4' : 'translate-x-0.5'
+                                            }`}
+                                          />
                                         </span>
                                       </button>
                                     );

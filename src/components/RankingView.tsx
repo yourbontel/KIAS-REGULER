@@ -61,37 +61,37 @@ function getInitials(name: string): string {
 function renderRankBadge(rank: number | null) {
   if (rank === null) {
     return (
-      <span className="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold tabular-nums">
+      <span className="inline-flex items-center justify-center w-9 h-7 rounded bg-[#F4F0EA] border border-[#E7E4DE] text-[#64748B] text-xs font-semibold tabular-nums">
         —
       </span>
     );
   }
   if (rank === 1) {
     return (
-      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold tabular-nums">
-        <Crown className="w-3.5 h-3.5 text-amber-600" />
+      <span className="inline-flex items-center justify-center gap-1 px-2 h-7 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-xs font-semibold tabular-nums">
+        <Crown className="w-3.5 h-3.5 text-[#B45309]" />
         #1
       </span>
     );
   }
   if (rank === 2) {
     return (
-      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded-lg bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold tabular-nums">
-        <Medal className="w-3.5 h-3.5 text-slate-500" />
+      <span className="inline-flex items-center justify-center gap-1 px-2 h-7 rounded bg-[#F4F0EA] text-[#0F172A] border border-[#D6D3CD] text-xs font-semibold tabular-nums">
+        <Medal className="w-3.5 h-3.5 text-[#475569]" />
         #2
       </span>
     );
   }
   if (rank === 3) {
     return (
-      <span className="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded-lg bg-orange-100 text-orange-900 border border-orange-300 text-xs font-bold tabular-nums">
-        <Award className="w-3.5 h-3.5 text-orange-600" />
+      <span className="inline-flex items-center justify-center gap-1 px-2 h-7 rounded bg-white text-[#92400E] border border-[#FDE68A] text-xs font-semibold tabular-nums">
+        <Award className="w-3.5 h-3.5 text-[#B45309]" />
         #3
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold tabular-nums">
+    <span className="inline-flex items-center justify-center w-9 h-7 rounded bg-white text-[#0F172A] border border-[#D6D3CD] text-xs font-semibold tabular-nums">
       #{rank}
     </span>
   );
@@ -345,61 +345,63 @@ export const RankingView: React.FC<RankingViewProps> = ({
           : entry.completedBabsCount > 0
         : entry.selectedBabScore !== null;
 
+    const rowBg = isMe ? 'bg-[#ECFDF5]' : 'bg-white group-hover:bg-[#FAF8F4]';
+
     return (
       <tr
         key={entry.student.id}
-        className={isMe ? 'bg-emerald-50/70' : 'group hover:bg-slate-50/80'}
+        className={isMe ? 'bg-[#ECFDF5]' : 'group bg-white hover:bg-[#FAF8F4]'}
       >
-        <td className="py-3 px-4">{renderRankBadge(entry.rank)}</td>
+        <td className={`py-3 px-3 sm:px-4 w-[76px] min-w-[76px] max-w-[76px] md:sticky md:left-0 md:z-10 ${rowBg}`}>
+          {renderRankBadge(entry.rank)}
+        </td>
         <td
-          className={`py-3 px-4 sticky left-0 z-10 ${
-            isMe ? 'bg-emerald-50/90' : 'bg-white group-hover:bg-slate-50'
-          }`}
+          className={`py-3 px-3 sm:px-4 min-w-[168px] sm:min-w-[210px] md:sticky md:left-[76px] md:z-10 md:border-r md:border-[#D6D3CD] md:shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] ${rowBg}`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 border ${
                 entry.student.id.startsWith('demo-')
-                  ? 'bg-slate-900 text-white border-slate-900'
+                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
                   : entry.student.gender === 'Ikhwan'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-teal-50 text-teal-800 border-teal-200'
+                  ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                  : 'bg-[#F4F0EA] text-[#0F172A] border-[#D6D3CD]'
               }`}
             >
               {getInitials(entry.student.name)}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-slate-900 truncate">
+                <span className="font-semibold text-[#0F172A] truncate">
                   {entry.student.name}
                 </span>
                 {isMe && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-700 text-white shrink-0">
+                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#065F46] text-white shrink-0">
                     Anda
                   </span>
                 )}
                 {entry.student.id.startsWith('demo-') && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white shrink-0">
-                    DEMO
+                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#0F172A] text-white shrink-0">
+                    Demo
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 <span
-                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                  className={`text-[11px] font-semibold px-1.5 py-0.5 rounded border ${
                     entry.student.kelas === 'Reguler 1'
-                      ? 'bg-emerald-50 text-emerald-800'
-                      : 'bg-sky-50 text-sky-800'
+                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                      : 'bg-[#F4F0EA] text-[#0F172A] border-[#D6D3CD]'
                   }`}
                 >
                   {entry.student.kelas}
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[#475569]">
                   {entry.student.gender}
                 </span>
                 {entry.student.kota && entry.student.kota !== '-' && (
-                  <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
-                    <MapPin className="w-2.5 h-2.5" />
+                  <span className="inline-flex items-center gap-0.5 text-[11px] text-[#475569]">
+                    <MapPin className="w-3 h-3 shrink-0" />
                     {entry.student.kota}
                   </span>
                 )}
@@ -407,86 +409,86 @@ export const RankingView: React.FC<RankingViewProps> = ({
             </div>
           </div>
         </td>
-        <td className="py-3 px-4 text-center tabular-nums">
-          <div className="font-semibold text-slate-800">
+        <td className="py-3 px-3 sm:px-4 text-center tabular-nums whitespace-nowrap">
+          <div className="font-semibold text-[#0F172A]">
             {entry.completedBabsCount} / {entry.totalBabsForClass} Bab
           </div>
-          <div className="text-[10px] text-slate-400">
+          <div className="text-[11px] text-[#475569]">
             {entry.passedBabsCount} lulus
             {entry.setoranCount > 0 ? ` · ${entry.setoranCount} setoran` : ''}
           </div>
         </td>
-        <td className="py-3 px-4 text-right tabular-nums font-semibold text-slate-700">
-          {entry.avgScore !== null ? entry.avgScore : '—'}
+        <td className="py-3 px-3 sm:px-4 text-right tabular-nums font-semibold text-[#0F172A]">
+          {entry.avgScore !== null ? entry.avgScore : <span className="text-[#64748B]">—</span>}
         </td>
         {showSemester1Cols && (
           <>
-            <td className="py-3 px-3 text-right tabular-nums text-slate-700">
-              {entry.utsScore !== null ? entry.utsScore : '—'}
+            <td className="py-3 px-3 text-right tabular-nums text-[#475569]">
+              {entry.utsScore !== null ? entry.utsScore : <span className="text-[#64748B]">—</span>}
             </td>
-            <td className="py-3 px-3 text-right tabular-nums text-slate-700">
-              {entry.uasScore !== null ? entry.uasScore : '—'}
+            <td className="py-3 px-3 text-right tabular-nums text-[#475569]">
+              {entry.uasScore !== null ? entry.uasScore : <span className="text-[#64748B]">—</span>}
             </td>
-            <td className="py-3 px-4 text-right tabular-nums font-bold">
+            <td className="py-3 px-3 sm:px-4 text-right tabular-nums font-semibold whitespace-nowrap">
               {entry.finalScore !== null ? (
                 <span
                   className={
                     !entry.finalGradeComplete
-                      ? 'text-slate-700'
+                      ? 'text-[#0F172A]'
                       : entry.finalGradePassed
-                      ? 'text-emerald-700'
-                      : 'text-amber-700'
+                      ? 'text-[#065F46]'
+                      : 'text-[#991B1B]'
                   }
                 >
                   {formatGradeNumber(entry.finalScore)}
                   {!entry.finalGradeComplete && (
-                    <span className="ml-0.5 text-[10px] font-medium text-sky-700">*</span>
+                    <span className="ml-0.5 text-[11px] font-medium text-[#92400E]">*</span>
                   )}
                 </span>
               ) : (
-                <span className="text-slate-300">—</span>
+                <span className="text-[#64748B]">—</span>
               )}
             </td>
           </>
         )}
-        <td className="py-3 px-4 text-right tabular-nums">
+        <td className="py-3 px-3 sm:px-4 text-right tabular-nums whitespace-nowrap">
           {selectedBabId === 'all' ? (
             <span
-              className={`text-sm font-bold ${
-                entry.completedBabsCount > 0 ? 'text-slate-900' : 'text-slate-300'
+              className={`text-sm font-semibold ${
+                entry.completedBabsCount > 0 ? 'text-[#0F172A]' : 'text-[#64748B]'
               }`}
             >
               {entry.completedBabsCount > 0 ? entry.totalScore : '—'}
             </span>
           ) : entry.selectedBabScore !== null ? (
-            <span className="text-sm font-bold text-slate-900">
+            <span className="text-sm font-semibold text-[#0F172A]">
               {entry.selectedBabScore}
             </span>
           ) : entry.selectedBabPartialSections > 0 ? (
-            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
               {entry.selectedBabPartialSections}/{SECTION_NUMBERS.length} Bagian
             </span>
           ) : (
-            <span className="text-slate-300">—</span>
+            <span className="text-[#64748B]">—</span>
           )}
         </td>
-        <td className="py-3 px-4 text-center">
+        <td className="py-3 px-3 sm:px-4 text-center whitespace-nowrap">
           {!hasDisplayedScore ? (
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
+            <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#F4F0EA] text-[#475569] border border-[#E7E4DE]">
               Belum Ujian
             </span>
           ) : showSemester1Cols &&
             effectiveSortMode === 'final_grade' &&
             !entry.finalGradeComplete ? (
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+            <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
               Sementara
             </span>
           ) : passing ? (
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
               Lulus (KKM {PASSING_SCORE})
             </span>
           ) : (
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
               Di Bawah KKM
             </span>
           )}
@@ -496,43 +498,43 @@ export const RankingView: React.FC<RankingViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Personal Standing Banner for Logged-in Student */}
       {!isSuperadmin && loggedInStudent && myRankingEntry?.entry && (
-        <div className="bg-white border border-emerald-200 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="bg-white border border-[#A7F3D0] rounded-xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded">
               <Trophy className="w-3.5 h-3.5" />
               Peringkat Anda di {loggedInStudent.kelas}
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 pt-1">
+            <h2 className="text-lg sm:text-xl font-semibold text-[#0F172A] pt-1">
               {loggedInStudent.name}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#475569]">
               {myRankingEntry.entry.rank !== null
                 ? `Posisi #${myRankingEntry.entry.rank} dari ${myRankingEntry.rankedInClass} siswa yang sudah memiliki nilai (total ${myRankingEntry.totalInClass} siswa).`
                 : 'Anda belum memiliki nilai lengkap pada filter ini. Selesaikan ujian untuk masuk papan peringkat.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 shrink-0">
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-center">
-              <div className="text-[11px] text-slate-500">Peringkat</div>
-              <div className="text-lg font-bold text-emerald-700 tabular-nums">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+            <div className="px-2.5 sm:px-3.5 py-2.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-center">
+              <div className="text-[11px] text-[#065F46]">Peringkat</div>
+              <div className="text-base sm:text-lg font-semibold text-[#065F46] tabular-nums">
                 {myRankingEntry.entry.rank !== null
                   ? `#${myRankingEntry.entry.rank}`
                   : '—'}
               </div>
             </div>
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-center">
-              <div className="text-[11px] text-slate-500">
+            <div className="px-2.5 sm:px-3.5 py-2.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-center">
+              <div className="text-[11px] text-[#475569]">
                 {isFinalGradeMode
                   ? 'Nilai Akhir'
                   : selectedBabId === 'all'
                   ? 'Total Skor'
                   : 'Nilai Bab'}
               </div>
-              <div className="text-lg font-bold text-slate-900 tabular-nums">
+              <div className="text-base sm:text-lg font-semibold text-[#0F172A] tabular-nums">
                 {isFinalGradeMode
                   ? formatGradeNumber(myRankingEntry.entry.finalScore)
                   : selectedBabId === 'all'
@@ -540,11 +542,11 @@ export const RankingView: React.FC<RankingViewProps> = ({
                   : myRankingEntry.entry.selectedBabScore ?? '—'}
               </div>
             </div>
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-center">
-              <div className="text-[11px] text-slate-500">
+            <div className="px-2.5 sm:px-3.5 py-2.5 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] text-center">
+              <div className="text-[11px] text-[#475569]">
                 {isFinalGradeMode ? 'Ujian Web' : 'Rata-rata'}
               </div>
-              <div className="text-lg font-bold text-slate-900 tabular-nums">
+              <div className="text-base sm:text-lg font-semibold text-[#0F172A] tabular-nums">
                 {myRankingEntry.entry.avgScore ?? '—'}
               </div>
             </div>
@@ -554,16 +556,16 @@ export const RankingView: React.FC<RankingViewProps> = ({
 
       {/* Top 3 Podium */}
       {topThree.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
           {topThree.map((entry, idx) => {
             const rankNum = entry.rank ?? idx + 1;
             const isFirst = rankNum === 1;
             const isSecond = rankNum === 2;
             const accentClass = isFirst
-              ? 'border-amber-300 bg-amber-50/40'
+              ? 'border-[#FDE68A] bg-[#FEF3C7]/45'
               : isSecond
-              ? 'border-slate-300 bg-slate-50/60'
-              : 'border-orange-200 bg-orange-50/40';
+              ? 'border-[#D6D3CD] bg-[#F4F0EA]/70'
+              : 'border-[#D6D3CD] bg-white';
             const mainScoreLabel = isFinalGradeMode
               ? 'Nilai Akhir: '
               : selectedBabId === 'all'
@@ -578,27 +580,27 @@ export const RankingView: React.FC<RankingViewProps> = ({
             return (
               <div
                 key={entry.student.id}
-                className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 bg-white ${accentClass}`}
+                className={`rounded-xl border p-4 sm:p-5 flex flex-col justify-between gap-4 ${accentClass}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   {renderRankBadge(rankNum)}
-                  <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  <span className="text-[11px] font-semibold text-[#475569] tabular-nums">
                     {entry.completedBabsCount}/{entry.totalBabsForClass} Bab
                   </span>
                 </div>
 
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <div className="text-base font-bold text-slate-900 truncate">
+                    <div className="text-base font-semibold text-[#0F172A] truncate">
                       {entry.student.name}
                     </div>
                     {entry.student.id.startsWith('demo-') && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white shrink-0">
-                        DEMO
+                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#0F172A] text-white shrink-0">
+                        Demo
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">
+                  <div className="text-xs text-[#475569] mt-0.5">
                     {entry.student.kelas} · {entry.student.gender}
                     {entry.student.kota && entry.student.kota !== '-'
                       ? ` · ${entry.student.kota}`
@@ -606,16 +608,16 @@ export const RankingView: React.FC<RankingViewProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-[#D6D3CD] flex items-center justify-between text-xs">
                   <div>
-                    <span className="text-slate-500">{mainScoreLabel}</span>
-                    <strong className="text-base font-bold text-slate-900 tabular-nums">
+                    <span className="text-[#475569]">{mainScoreLabel}</span>
+                    <strong className="text-base font-semibold text-[#0F172A] tabular-nums">
                       {mainScoreValue}
                     </strong>
                   </div>
-                  <div className="text-slate-600 tabular-nums">
+                  <div className="text-[#475569] tabular-nums">
                     {isFinalGradeMode ? 'Ujian Web: ' : 'Rata-rata: '}
-                    <strong className="text-emerald-800">{entry.avgScore ?? '—'}</strong>
+                    <strong className="text-[#065F46]">{entry.avgScore ?? '—'}</strong>
                   </div>
                 </div>
               </div>
@@ -625,18 +627,20 @@ export const RankingView: React.FC<RankingViewProps> = ({
       )}
 
       {/* Filter Bar & Leaderboard Table */}
-      <div className="bg-white border border-slate-200 rounded-xl">
-        <div className="px-6 py-4 border-b border-slate-200 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#D6D3CD] rounded-t-xl space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-emerald-700" />
-                {isSuperadmin
-                  ? `Papan Peringkat Siswa ${effectiveKelas}`
-                  : `Peringkat Kelas ${effectiveKelas} (5 Besar)`}
-                {activeBabMeta ? ` · ${activeBabMeta.kode}` : ' · Keseluruhan'}
+              <h2 className="text-base font-semibold text-[#0F172A] flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-[#065F46] shrink-0" />
+                <span>
+                  {isSuperadmin
+                    ? `Papan Peringkat Siswa ${effectiveKelas}`
+                    : `Peringkat Kelas ${effectiveKelas} (5 Besar)`}
+                  {activeBabMeta ? ` · ${activeBabMeta.kode}` : ' · Keseluruhan'}
+                </span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#475569] mt-0.5">
                 {selectedBabId === 'all'
                   ? showSemester1Cols
                     ? effectiveSortMode === 'final_grade'
@@ -646,7 +650,7 @@ export const RankingView: React.FC<RankingViewProps> = ({
                   : (
                     <>
                       Urutan berdasarkan nilai terbaik pada {activeBabMeta?.kode} (
-                      <span dir="rtl" lang="ar" className="font-arabic">
+                      <span dir="rtl" lang="ar" className="font-arabic leading-[1.9]">
                         {activeBabMeta?.wazanAr}
                       </span>
                       ).
@@ -660,7 +664,7 @@ export const RankingView: React.FC<RankingViewProps> = ({
                 <div
                   role="group"
                   aria-label="Urutkan Peringkat"
-                  className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80"
+                  className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] w-full sm:w-auto"
                 >
                   {(
                     [
@@ -675,10 +679,10 @@ export const RankingView: React.FC<RankingViewProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setSortMode(opt.value)}
-                        className={`py-1 px-2.5 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap ${
+                        className={`min-h-[40px] px-3 rounded text-xs font-semibold transition-all whitespace-nowrap ${
                           active
-                            ? 'bg-white text-emerald-800 shadow-xs ring-1 ring-emerald-200'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-white text-[#065F46] border border-[#A7F3D0]'
+                            : 'text-[#475569] hover:text-[#0F172A] border border-transparent'
                         }`}
                       >
                         {opt.label}
@@ -687,8 +691,8 @@ export const RankingView: React.FC<RankingViewProps> = ({
                   })}
                 </div>
               )}
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg tabular-nums">
-                <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold text-[#475569] bg-[#F4F0EA] border border-[#D6D3CD] px-3 rounded-lg tabular-nums">
+                <Users className="w-3.5 h-3.5 text-[#475569]" />
                 {isSuperadmin
                   ? `${scoredEntries.length} / ${fullRankedList.length} berperingkat`
                   : 'Menampilkan 5 Besar'}
@@ -697,7 +701,7 @@ export const RankingView: React.FC<RankingViewProps> = ({
                 <button
                   type="button"
                   onClick={handleExportCSV}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh CSV
@@ -706,14 +710,14 @@ export const RankingView: React.FC<RankingViewProps> = ({
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {/* Baris 1: Segmented Pill Filters untuk Kelas & Kelompok + Search */}
             <div className="flex flex-wrap items-center gap-2.5">
               {isSuperadmin && (
                 <div
                   role="group"
                   aria-label="Filter Kelas Ranking"
-                  className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80"
+                  className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] w-full sm:w-auto"
                 >
                   {(
                     [
@@ -728,10 +732,10 @@ export const RankingView: React.FC<RankingViewProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => handleChangeKelas(opt.value)}
-                        className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                        className={`min-h-[40px] px-3 rounded text-xs font-semibold transition-all whitespace-nowrap ${
                           active
-                            ? 'bg-white text-emerald-800 shadow-xs ring-1 ring-emerald-200'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-white text-[#065F46] border border-[#A7F3D0]'
+                            : 'text-[#475569] hover:text-[#0F172A] border border-transparent'
                         }`}
                       >
                         {opt.label}
@@ -745,7 +749,7 @@ export const RankingView: React.FC<RankingViewProps> = ({
                 <div
                   role="group"
                   aria-label="Filter Kelompok Ranking"
-                  className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F4F0EA] border border-[#D6D3CD] w-full sm:w-auto"
                 >
                   {(
                     [
@@ -761,10 +765,10 @@ export const RankingView: React.FC<RankingViewProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setGenderFilter(opt.value)}
-                        className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                        className={`min-h-[40px] px-3 rounded text-xs font-semibold transition-all whitespace-nowrap ${
                           active
-                            ? 'bg-white text-emerald-800 shadow-xs ring-1 ring-emerald-200'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-white text-[#065F46] border border-[#A7F3D0]'
+                            : 'text-[#475569] hover:text-[#0F172A] border border-transparent'
                         }`}
                       >
                         {opt.label}
@@ -777,46 +781,46 @@ export const RankingView: React.FC<RankingViewProps> = ({
               {/* Custom Categorized Bab Picker Dropdown */}
               <div
                 ref={babDropdownRef}
-                className="relative flex-1 min-w-[240px] sm:max-w-[340px]"
+                className="relative w-full sm:flex-1 sm:min-w-[240px] sm:max-w-[340px]"
               >
                 <button
                   type="button"
                   aria-haspopup="listbox"
                   aria-expanded={babMenuOpen}
                   onClick={() => setBabMenuOpen((v) => !v)}
-                  className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl border text-left transition-all ${
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-2.5 px-3.5 rounded-lg border text-left transition-all ${
                     babMenuOpen
-                      ? 'bg-white border-emerald-600 ring-2 ring-emerald-500/15'
-                      : 'bg-[#F8FAFC] border-slate-200 hover:border-slate-300 hover:bg-white'
+                      ? 'bg-white border-[#065F46] ring-2 ring-[#065F46]/15'
+                      : 'bg-[#FAF8F4] border-[#D6D3CD] hover:border-[#065F46]/60 hover:bg-white'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <BookOpen className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <BookOpen className="w-3.5 h-3.5 text-[#065F46] shrink-0" />
                     {activeBabMeta ? (
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] shrink-0">
                           {activeBabMeta.kode}
                         </span>
                         <span
                           dir="rtl"
                           lang="ar"
-                          className="font-arabic text-base font-bold text-slate-900 shrink-0"
+                          className="font-arabic text-base font-semibold leading-[1.9] text-[#0F172A] shrink-0"
                         >
                           {activeBabMeta.wazanAr}
                         </span>
-                        <span className="text-[11px] text-slate-500 truncate hidden sm:inline">
+                        <span className="text-[11px] text-[#475569] truncate hidden sm:inline">
                           {activeBabMeta.wazanLatin}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs font-semibold text-slate-800 truncate">
+                      <span className="text-xs font-semibold text-[#0F172A] truncate">
                         Peringkat Keseluruhan (Semua Bab)
                       </span>
                     )}
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
-                      babMenuOpen ? 'rotate-180 text-emerald-700' : ''
+                    className={`w-4 h-4 text-[#475569] shrink-0 transition-transform ${
+                      babMenuOpen ? 'rotate-180 text-[#065F46]' : ''
                     }`}
                   />
                 </button>
@@ -825,7 +829,7 @@ export const RankingView: React.FC<RankingViewProps> = ({
                   <div
                     role="listbox"
                     aria-label="Pilih cakupan Bab peringkat"
-                    className="absolute left-0 mt-2 w-full sm:w-[420px] max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl z-30 p-2 space-y-2"
+                    className="absolute left-0 mt-1.5 w-full sm:w-[420px] max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto bg-white border border-[#D6D3CD] rounded-xl shadow-xl z-30 p-2 space-y-2"
                   >
                     <button
                       type="button"
@@ -835,33 +839,33 @@ export const RankingView: React.FC<RankingViewProps> = ({
                         setSelectedBabId('all');
                         setBabMenuOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
+                      className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
                         selectedBabId === 'all'
-                          ? 'bg-emerald-50 border border-emerald-200 text-emerald-950'
-                          : 'hover:bg-slate-50 border border-transparent text-slate-800'
+                          ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]'
+                          : 'hover:bg-[#F4F0EA] border border-transparent text-[#0F172A]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-[#065F46] text-white flex items-center justify-center shrink-0">
                           <Trophy className="w-3.5 h-3.5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold truncate">
+                          <div className="text-xs font-semibold truncate">
                             Peringkat Keseluruhan (Semua Bab)
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-[#475569]">
                             Akumulasi total skor seluruh Bab pada kelas terpilih
                           </div>
                         </div>
                       </div>
                       {selectedBabId === 'all' && (
-                        <Check className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <Check className="w-4 h-4 text-[#065F46] shrink-0" />
                       )}
                     </button>
 
                     {groupedAvailableBabs.map((group) => (
                       <div key={group.kategori} className="space-y-1">
-                        <div className="px-2.5 pt-1.5 pb-0.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <div className="px-2.5 pt-1.5 pb-0.5 flex items-center justify-between text-[11px] font-semibold text-[#475569]">
                           <span>{group.kategori}</span>
                           <span>{group.items.length} Bab</span>
                         </div>
@@ -877,18 +881,18 @@ export const RankingView: React.FC<RankingViewProps> = ({
                                 setSelectedBabId(bab.id);
                                 setBabMenuOpen(false);
                               }}
-                              className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
+                              className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-1.5 rounded-lg text-left transition-colors ${
                                 isSelected
-                                  ? 'bg-emerald-50 border border-emerald-200'
-                                  : 'hover:bg-slate-50 border border-transparent'
+                                  ? 'bg-[#ECFDF5] border border-[#A7F3D0]'
+                                  : 'hover:bg-[#F4F0EA] border border-transparent'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span
-                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${
+                                  className={`text-[11px] font-semibold px-2 py-0.5 rounded border shrink-0 ${
                                     isSelected
-                                      ? 'bg-emerald-700 text-white border-emerald-700'
-                                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                                      ? 'bg-[#065F46] text-white border-[#065F46]'
+                                      : 'bg-[#F4F0EA] text-[#0F172A] border-[#D6D3CD]'
                                   }`}
                                 >
                                   {bab.kode}
@@ -896,16 +900,16 @@ export const RankingView: React.FC<RankingViewProps> = ({
                                 <span
                                   dir="rtl"
                                   lang="ar"
-                                  className="font-arabic text-lg font-bold text-slate-900 shrink-0"
+                                  className="font-arabic text-lg font-semibold leading-[1.9] text-[#0F172A] shrink-0"
                                 >
                                   {bab.wazanAr}
                                 </span>
-                                <span className="text-[11px] text-slate-500 truncate">
+                                <span className="text-[11px] text-[#475569] truncate">
                                   {bab.wazanLatin}
                                 </span>
                               </div>
                               {isSelected && (
-                                <Check className="w-4 h-4 text-emerald-700 shrink-0" />
+                                <Check className="w-4 h-4 text-[#065F46] shrink-0" />
                               )}
                             </button>
                           );
@@ -918,22 +922,22 @@ export const RankingView: React.FC<RankingViewProps> = ({
 
               {/* Pencarian Siswa (Admin) */}
               {isSuperadmin && (
-                <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
+                  <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     aria-label="Cari nama siswa atau kota"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari nama siswa atau kota..."
-                    className="w-full pl-8 pr-8 py-2 text-xs bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15"
+                    className="w-full min-h-[44px] pl-9 pr-11 text-xs bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg text-[#0F172A] placeholder:text-[#64748B] focus-visible:bg-white focus-visible:border-[#065F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#065F46]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Hapus pencarian"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700"
+                      className="absolute right-0.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F4F0EA]"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -944,16 +948,22 @@ export const RankingView: React.FC<RankingViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="lg:hidden px-4 py-2 text-[11px] font-medium text-[#475569] bg-[#FAF8F4] border-b border-[#E7E4DE]">
+          Geser tabel ke kanan untuk melihat semua kolom →
+        </div>
+
+        <div className="overflow-x-auto rounded-b-xl">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-600">
-                <th className="py-3 px-4 w-20">Peringkat</th>
-                <th className="py-3 px-4 min-w-[210px] sticky left-0 z-10 bg-[#F8FAFC]">
+              <tr className="border-b border-[#D6D3CD] bg-[#F4F0EA] text-[11px] font-semibold text-[#475569]">
+                <th className="py-3 px-3 sm:px-4 w-[76px] min-w-[76px] max-w-[76px] md:sticky md:left-0 md:z-10 bg-[#F4F0EA]">
+                  Peringkat
+                </th>
+                <th className="py-3 px-3 sm:px-4 min-w-[168px] sm:min-w-[210px] md:sticky md:left-[76px] md:z-10 bg-[#F4F0EA] md:border-r md:border-[#D6D3CD] md:shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                   Nama Siswa
                 </th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Progres Bab</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">
+                <th className="py-3 px-3 sm:px-4 text-center whitespace-nowrap">Progres Bab</th>
+                <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
                   {showSemester1Cols ? 'Web (50%)' : 'Rata-rata'}
                 </th>
                 {showSemester1Cols && (
@@ -964,23 +974,23 @@ export const RankingView: React.FC<RankingViewProps> = ({
                     <th className="py-3 px-3 text-right whitespace-nowrap">
                       UAS Sem. 1 (40%)
                     </th>
-                    <th className="py-3 px-4 text-right whitespace-nowrap">
+                    <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
                       Nilai Akhir Sem. 1
                     </th>
                   </>
                 )}
-                <th className="py-3 px-4 text-right whitespace-nowrap">
+                <th className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
                   {selectedBabId === 'all' ? 'Total Skor' : 'Nilai Bab'}
                 </th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Status KKM</th>
+                <th className="py-3 px-3 sm:px-4 text-center whitespace-nowrap">Status KKM</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs">
+            <tbody className="divide-y divide-[#E7E4DE] text-xs">
               {visibleRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={showSemester1Cols ? 9 : 6}
-                    className="py-10 text-center text-slate-500"
+                    className="py-10 text-center text-[#475569]"
                   >
                     {isSuperadmin
                       ? 'Tidak ada siswa yang sesuai dengan filter pencarian.'
@@ -992,10 +1002,10 @@ export const RankingView: React.FC<RankingViewProps> = ({
               )}
               {pinnedMyRow && (
                 <>
-                  <tr className="bg-slate-50/90">
+                  <tr className="bg-[#F4F0EA]">
                     <td
                       colSpan={showSemester1Cols ? 9 : 6}
-                      className="py-2 px-4 text-[11px] font-semibold text-slate-500 text-center"
+                      className="py-2 px-4 text-[11px] font-semibold text-[#475569] text-center"
                     >
                       {visibleRows.length > 0
                         ? 'Peringkat Anda Saat Ini (di luar 5 besar)'

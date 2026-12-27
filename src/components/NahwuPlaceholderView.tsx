@@ -22,36 +22,36 @@ export const NahwuPlaceholderView: React.FC<NahwuPlaceholderViewProps> = ({
   onOpenSharedRoster,
 }) => {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-12 text-center max-w-2xl mx-auto">
-      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 mb-4">
+    <div className="bg-white border border-[#D6D3CD] rounded-xl p-6 sm:p-10 text-center max-w-2xl mx-auto">
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] mb-4">
         <Clock className="w-3.5 h-3.5" />
         Bagian Ilmu Nahwu · Reguler 2 Segera Hadir
       </div>
 
-      <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto mb-4">
+      <div className="w-14 h-14 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] flex items-center justify-center mx-auto mb-4">
         <BookOpen className="w-7 h-7" />
       </div>
 
-      <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+      <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#0F172A]">
         {sectionLabel} — Ilmu Nahwu
       </h2>
 
-      <p className="text-sm text-slate-600 mt-2.5 leading-relaxed">
-        Saat ini penilaian mata pelajaran <strong>Ilmu Nahwu</strong> (
-        <span className="font-arabic text-base" dir="rtl" lang="ar">
+      <p className="text-sm text-[#475569] mt-2.5 leading-relaxed">
+        Saat ini penilaian mata pelajaran <strong className="text-[#0F172A]">Ilmu Nahwu</strong> (
+        <span className="font-arabic text-lg leading-[2.0] text-[#92400E]" dir="rtl" lang="ar">
           عِلْمُ النَّحْوِ
         </span>
-        ) sudah aktif untuk kelas <strong>Reguler 1</strong>. Bagian untuk kelas{' '}
-        <strong>Reguler 2</strong> akan aktif setelah materi dan komponen penilaian Reguler 2 ditambahkan.
+        ) sudah aktif untuk kelas <strong className="text-[#0F172A]">Reguler 1</strong>. Bagian untuk kelas{' '}
+        <strong className="text-[#0F172A]">Reguler 2</strong> akan aktif setelah materi dan komponen penilaian Reguler 2 ditambahkan.
       </p>
 
-      <div className="mt-6 p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs text-slate-600 text-left space-y-1.5">
-        <div className="font-semibold text-slate-800 flex items-center gap-1.5">
-          <Layers className="w-3.5 h-3.5 text-emerald-700" />
+      <div className="mt-6 p-4 rounded-xl bg-[#F4F0EA] border border-[#D6D3CD] text-xs text-[#475569] text-left space-y-1.5">
+        <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
+          <Layers className="w-3.5 h-3.5 text-[#065F46]" />
           Pemisahan Data Terstruktur
         </div>
         <p>
-          • Seluruh soal tashrif &amp; nilai ujian tetap tersimpan terpisah di <strong>Bagian Shorof</strong>.
+          • Seluruh soal tashrif &amp; nilai ujian tetap tersimpan terpisah di <strong className="text-[#0F172A]">Bagian Shorof</strong>.
         </p>
         <p>
           • Data siswa dan password akun berlaku sama untuk Shorof maupun Nahwu tanpa perlu mendaftar ulang.
@@ -63,7 +63,7 @@ export const NahwuPlaceholderView: React.FC<NahwuPlaceholderViewProps> = ({
           <button
             type="button"
             onClick={onBackToSubjectSelect}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#D6D3CD] hover:bg-[#F4F0EA] rounded-lg transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Pilih Mata Pelajaran
@@ -74,7 +74,7 @@ export const NahwuPlaceholderView: React.FC<NahwuPlaceholderViewProps> = ({
           <button
             type="button"
             onClick={onOpenSharedRoster}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] hover:bg-[#FDE68A]/70 rounded-lg transition-colors"
           >
             Kelola Data Siswa (Terpadu)
           </button>
@@ -84,7 +84,7 @@ export const NahwuPlaceholderView: React.FC<NahwuPlaceholderViewProps> = ({
           <button
             type="button"
             onClick={onSwitchToShorof}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#064E3B] rounded-lg transition-colors"
           >
             Buka Bagian Shorof
             <ArrowRight className="w-3.5 h-3.5" />

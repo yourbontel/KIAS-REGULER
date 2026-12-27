@@ -104,6 +104,17 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
     setSubmitted(false);
   }, [target]);
 
+  useEffect(() => {
+    if (!target) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [target, isSubmitting, onClose]);
+
   if (!target) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -135,18 +146,24 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-issue-modal-title"
+      onClick={() => {
+        if (!isSubmitting) onClose();
+      }}
     >
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-md bg-white border border-[#D6D3CD] shadow-xl">
+      <div
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-[#D6D3CD] shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="px-5 py-3.5 bg-[#F4F0EA] border-b border-[#D6D3CD] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Flag className="w-4 h-4 text-[#B45309] shrink-0" />
+            <Flag className="w-4 h-4 text-[#92400E] shrink-0" />
             <h2
               id="report-issue-modal-title"
-              className="font-display text-sm sm:text-base font-bold text-[#0F172A]"
+              className="font-display text-sm sm:text-base font-semibold text-[#0F172A]"
             >
               Laporkan Masalah Soal
             </h2>
@@ -154,7 +171,8 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded hover:bg-[#E7E2D9] text-[#475569] transition-colors"
+            disabled={isSubmitting}
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg hover:bg-[#E7E4DE] text-[#475569] transition-colors disabled:opacity-50"
             aria-label="Tutup"
           >
             <X className="w-4 h-4" />
@@ -167,7 +185,7 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <div className="text-base font-bold text-[#0F172A]">Laporan Terkirim</div>
+              <div className="text-base font-semibold text-[#0F172A]">Laporan Terkirim</div>
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
                 Jazakallahu khairan. Laporan untuk soal ini sudah masuk ke panel pengajar untuk
                 segera diperiksa dan diperbaiki.
@@ -176,14 +194,14 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] w-full rounded bg-[#065F46] hover:bg-[#004532] text-white text-xs sm:text-sm font-bold transition-colors"
+              className="min-h-[44px] w-full rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-xs sm:text-sm font-semibold transition-colors"
             >
               Tutup &amp; Lanjutkan
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
-            <div className="rounded-md bg-[#FAF8F4] border border-[#D6D3CD] px-3.5 py-2.5 space-y-1">
+            <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3.5 py-2.5 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                 <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#065F46]">
                   {target.kind === 'lisan' ? 'Ujian Lisan' : 'Ujian Tulisan'}
@@ -195,27 +213,34 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
                   {target.scopeLabel || SCOPE_SHORT_LABEL[target.scope] || target.scope}
                 </span>
               </div>
-              <p className="text-xs text-[#0F172A] font-medium line-clamp-2 leading-relaxed">
+              <p dir="auto" className="text-xs text-[#0F172A] font-medium line-clamp-2 leading-relaxed">
                 {target.questionLabel || target.questionId}
               </p>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#0F172A]">Jenis Masalah</label>
-              <div className="flex flex-wrap gap-2">
+              <div className="block text-xs font-semibold text-[#0F172A]" id="report-category-label">
+                Jenis Masalah
+              </div>
+              <div
+                role="group"
+                aria-labelledby="report-category-label"
+                className="flex flex-wrap gap-2"
+              >
                 {CATEGORY_OPTIONS.map((opt) => {
                   const active = category === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         setCategory(opt.id);
                         setErrorMsg(null);
                       }}
-                      className={`min-h-[38px] px-3.5 py-2 rounded-md border text-xs font-semibold transition-colors ${
+                      className={`min-h-[40px] px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-[#FEF3C7] border-[#D97706] text-[#92400E]'
+                          ? 'bg-[#FEF3C7] border-[#B45309] text-[#92400E]'
                           : 'bg-white border-[#D6D3CD] text-[#475569] hover:border-[#065F46] hover:text-[#0F172A]'
                       }`}
                     >
@@ -224,15 +249,20 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
                   );
                 })}
               </div>
+              {CATEGORY_OPTIONS.find((opt) => opt.id === category)?.hint && (
+                <p className="text-[11px] text-[#475569] leading-relaxed">
+                  {CATEGORY_OPTIONS.find((opt) => opt.id === category)?.hint}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="report-issue-desc"
-                className="block text-xs font-bold text-[#0F172A]"
+                className="block text-xs font-semibold text-[#0F172A]"
               >
                 Keterangan Tambahan{' '}
-                <span className="font-normal text-[#64748B]">
+                <span className="font-normal text-[#475569]">
                   {category === 'lainnya' ? '(wajib)' : '(opsional)'}
                 </span>
               </label>
@@ -243,29 +273,32 @@ export const Reguler2ReportIssueModal: React.FC<Reguler2ReportIssueModalProps> =
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={1000}
                 placeholder="Contoh: harakat dhammah pada kata يَنْصُرُ tertulis fathah, atau audio soal no 3 terpotong..."
-                className="w-full rounded-md border border-[#D6D3CD] bg-white px-3 py-2 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#065F46] focus:ring-1 focus:ring-[#065F46]"
+                className="w-full min-h-[88px] rounded-lg border border-[#D6D3CD] bg-white px-3 py-2 text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#065F46] focus:ring-2 focus:ring-[#065F46]/20 focus-visible:outline-2 focus-visible:outline-[#065F46]"
               />
             </div>
 
             {errorMsg && (
-              <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+              <div
+                role="alert"
+                className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B]"
+              >
                 {errorMsg}
               </div>
             )}
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#E7E4DE]">
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={onClose}
-                className="min-h-[40px] px-4 py-2 rounded border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs font-bold transition-colors"
+                className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-[#B45309] hover:bg-[#92400E] disabled:bg-slate-300 text-white text-xs font-bold transition-colors"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#B45309] hover:bg-[#92400E] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white text-xs sm:text-sm font-semibold transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
                 {isSubmitting ? 'Mengirim...' : 'Kirim Laporan'}
@@ -344,19 +377,20 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
   };
 
   return (
-    <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+    <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
       <div className="px-4 sm:px-5 py-3.5 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Flag className="w-4 h-4 text-[#B45309] shrink-0" />
+          <Flag className="w-4 h-4 text-[#92400E] shrink-0" />
           <div>
-            <h3 className="text-sm font-bold text-[#0F172A]">Laporan Masalah Soal Reguler 2</h3>
+            <h3 className="text-sm font-semibold text-[#0F172A]">Laporan Masalah Soal Reguler 2</h3>
             <p className="text-xs text-[#475569]">
-              {openCount} menunggu pemeriksaan · {resolvedCount} selesai
+              <span className="tabular-nums">{openCount}</span> menunggu pemeriksaan ·{' '}
+              <span className="tabular-nums">{resolvedCount}</span> selesai
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded border border-[#D6D3CD] bg-white p-0.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-nowrap overflow-x-auto sm:inline-flex w-full sm:w-auto rounded-lg border border-[#D6D3CD] bg-white p-0.5 text-xs">
             {(
               [
                 { id: 'open', label: `Menunggu (${openCount})` },
@@ -367,8 +401,9 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={filter === tab.id}
                 onClick={() => setFilter(tab.id)}
-                className={`min-h-[36px] px-3 py-1.5 rounded font-semibold transition-colors ${
+                className={`min-h-[40px] flex-1 sm:flex-none whitespace-nowrap px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   filter === tab.id
                     ? 'bg-[#065F46] text-white'
                     : 'text-[#475569] hover:text-[#0F172A]'
@@ -382,7 +417,7 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
             type="button"
             onClick={() => void loadReports()}
             disabled={loading}
-            className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-xs font-semibold text-[#0F172A]"
+            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Muat Ulang
@@ -392,15 +427,21 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
 
       <div className="p-4 sm:p-5 space-y-3">
         {error && (
-          <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]">
+          <div
+            role="alert"
+            className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
+          >
             {error}
           </div>
         )}
 
         {loading && reports.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#64748B]">Memuat daftar laporan...</div>
+          <div className="py-8 flex items-center justify-center gap-2 text-xs text-[#475569]">
+            <RefreshCw className="w-4 h-4 animate-spin text-[#065F46]" />
+            <span>Memuat daftar laporan...</span>
+          </div>
         ) : visible.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#64748B]">
+          <div className="py-8 text-center text-xs text-[#475569]">
             {filter === 'open'
               ? 'Belum ada laporan masalah soal yang menunggu pemeriksaan.'
               : 'Belum ada data laporan pada filter ini.'}
@@ -411,24 +452,24 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
             return (
               <div
                 key={item.id}
-                className={`rounded-md border p-4 space-y-2.5 ${
+                className={`rounded-xl border p-4 space-y-2.5 ${
                   item.status === 'open'
-                    ? 'border-[#FDE68A] bg-[#FFFDF7]'
-                    : 'border-[#E2E8F0] bg-[#FAF8F4]'
+                    ? 'border-[#FDE68A] bg-[#FAF8F4]'
+                    : 'border-[#E7E4DE] bg-[#FAF8F4]/70'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                     <span
-                      className={`px-2 py-0.5 rounded-full border ${
+                      className={`px-2 py-0.5 rounded border ${
                         item.status === 'open'
-                          ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
+                          ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
                           : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
                       }`}
                     >
                       {item.status === 'open' ? 'Menunggu' : 'Selesai'}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#B45309]">
+                    <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#92400E]">
                       {REPORT_CATEGORY_LABEL[item.category] || item.category}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[#0F172A]">
@@ -442,25 +483,25 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
                       {SCOPE_SHORT_LABEL[item.scope] || item.scope}
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#64748B] tabular-nums">{item.createdAt}</span>
+                  <span className="text-[11px] text-[#475569] tabular-nums">{item.createdAt}</span>
                 </div>
 
-                <div className="rounded bg-white border border-[#E5E2DC] px-3 py-2 space-y-0.5">
-                  <div className="text-[11px] font-mono text-[#64748B]">ID: {item.questionId}</div>
+                <div className="rounded-lg bg-white border border-[#E7E4DE] px-3 py-2 space-y-0.5">
+                  <div className="text-[11px] font-mono text-[#475569]">ID: {item.questionId}</div>
                   {item.questionLabel && (
-                    <div className="text-xs font-medium text-[#0F172A] leading-relaxed">
+                    <div dir="auto" className="text-xs font-medium text-[#0F172A] leading-relaxed">
                       {item.questionLabel}
                     </div>
                   )}
                 </div>
 
                 {item.description && (
-                  <p className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
+                  <p dir="auto" className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
                     &ldquo;{item.description}&rdquo;
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E5E2DC]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E7E4DE]">
                   <div className="text-[11px] text-[#475569]">
                     Pelapor: <strong className="text-[#0F172A]">{item.studentName}</strong>
                     {item.studentKelas ? ` (${item.studentKelas})` : ''}
@@ -471,7 +512,7 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleToggleStatus(item)}
-                      className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-bold transition-colors ${
+                      className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-50 ${
                         item.status === 'open'
                           ? 'bg-[#065F46] border-[#065F46] text-white hover:bg-[#004532]'
                           : 'bg-white border-[#D6D3CD] text-[#475569] hover:text-[#0F172A]'
@@ -493,8 +534,9 @@ export const Reguler2AdminReportsPanel: React.FC<Reguler2AdminReportsPanelProps>
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleDelete(item)}
-                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded border border-[#FECACA] bg-white hover:bg-[#FEF2F2] text-[#B91C1C] text-xs font-semibold transition-colors"
+                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded-lg border border-[#FECACA] bg-white hover:bg-[#FEF2F2] text-[#991B1B] text-xs font-semibold transition-colors disabled:opacity-50"
                       title="Hapus laporan"
+                      aria-label={`Hapus laporan ${item.questionId}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

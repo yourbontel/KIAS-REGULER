@@ -41,9 +41,9 @@ type MonitorScopeTab = 'overview' | Reguler2ExamScope;
 type MonitorSubView = 'matrix' | 'history';
 type StatusFilter = 'all' | 'started' | 'not_started' | 'passed' | 'not_passed';
 
-const BAB_TABS: { id: Reguler2BabId; label: string }[] = [
-  { id: 'r2-bab-1', label: 'Bab 1 · فَعَلَ — يَفْعُلُ' },
-  { id: 'r2-bab-2', label: 'Bab 2 · فَعَّلَ — يُفَعِّلُ' },
+const BAB_TABS: { id: Reguler2BabId; label: string; wazanAr: string }[] = [
+  { id: 'r2-bab-1', label: 'Bab 1', wazanAr: 'فَعَلَ — يَفْعُلُ' },
+  { id: 'r2-bab-2', label: 'Bab 2', wazanAr: 'فَعَّلَ — يُفَعِّلُ' },
 ];
 
 const FALLBACK_SCOPE_LABELS: Record<string, string> = {
@@ -83,7 +83,7 @@ const EMPTY_SCORES: AdminReguler2StudentScores = {
 function scoreBadgeClass(score: number): string {
   return score >= PASSING_SCORE
     ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
+    : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]';
 }
 
 interface ReviewModalState {
@@ -600,70 +600,70 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
     <div className="space-y-5">
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white border border-[#D6D3CD] rounded-md p-4 space-y-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 space-y-1">
           <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
             <span>Santri Reguler 2</span>
             <Users className="w-4 h-4 text-[#065F46]" />
           </div>
-          <div className="font-display text-2xl font-bold text-[#0F172A] tabular-nums">
+          <div className="font-display text-2xl font-semibold text-[#0F172A] tabular-nums">
             {kpiStats.totalStudents}
           </div>
-          <div className="text-[11px] text-[#475569] tabular-nums">
+          <div className="text-[11px] text-[#475569] tabular-nums leading-snug">
             {kpiStats.ikhwanCount} Ikhwan · {kpiStats.akhwatCount} Akhwat
           </div>
         </div>
 
-        <div className="bg-white border border-[#D6D3CD] rounded-md p-4 space-y-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 space-y-1">
           <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
             <span>Sudah Mulai Ujian</span>
             <CheckCircle2 className="w-4 h-4 text-[#065F46]" />
           </div>
-          <div className="font-display text-2xl font-bold text-[#0F172A] tabular-nums">
+          <div className="font-display text-2xl font-semibold text-[#0F172A] tabular-nums">
             {kpiStats.startedStudents}{' '}
             <span className="text-sm font-sans font-semibold text-[#475569]">
               / {kpiStats.totalStudents}
             </span>
           </div>
-          <div className="text-[11px] text-[#065F46] font-semibold tabular-nums">
-            {kpiStats.startedPct}% partisipasi pada tampilan aktif
+          <div className="text-[11px] text-[#065F46] font-semibold leading-snug">
+            <span className="tabular-nums">{kpiStats.startedPct}%</span> partisipasi aktif
           </div>
         </div>
 
-        <div className="bg-white border border-[#D6D3CD] rounded-md p-4 space-y-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 space-y-1">
           <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
             <span>Rata-rata Tulisan</span>
             <BookOpen className="w-4 h-4 text-[#065F46]" />
           </div>
-          <div className="font-display text-2xl font-bold text-[#0F172A] tabular-nums">
+          <div className="font-display text-2xl font-semibold text-[#0F172A] tabular-nums">
             {kpiStats.avgTulis ?? '—'}
           </div>
-          <div className="text-[11px] text-[#475569] tabular-nums">
-            {kpiStats.totalTulisSubmitted} paket tulisan terkumpul
+          <div className="text-[11px] text-[#475569] leading-snug">
+            <span className="tabular-nums">{kpiStats.totalTulisSubmitted}</span> paket terkumpul
           </div>
         </div>
 
-        <div className="bg-white border border-[#D6D3CD] rounded-md p-4 space-y-1">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 space-y-1">
           <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
             <span>Rata-rata Lisan</span>
-            <Mic className="w-4 h-4 text-[#B45309]" />
+            <Mic className="w-4 h-4 text-[#92400E]" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-2xl font-bold text-[#0F172A] tabular-nums">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="font-display text-2xl font-semibold text-[#0F172A] tabular-nums">
               {kpiStats.avgLisan ?? '—'}
             </span>
             {kpiStats.pendingRecordingsTotal > 0 && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] tabular-nums">
-                {kpiStats.pendingRecordingsTotal} belum dinilai
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] tabular-nums">
+                {kpiStats.pendingRecordingsTotal} antri
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#475569] tabular-nums">
-            <span>{kpiStats.totalLisanGraded} mode dinilai</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] leading-snug">
+            <span><span className="tabular-nums">{kpiStats.totalLisanGraded}</span> mode dinilai</span>
             {onOpenLisanResults && (
               <button
                 type="button"
                 onClick={() => onOpenLisanResults(babTab)}
-                className="font-bold text-[#065F46] hover:underline"
+                className="font-semibold text-[#065F46] hover:underline"
               >
                 Nilai Lisan →
               </button>
@@ -676,13 +676,13 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B] flex items-center justify-between gap-3"
+          className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B] flex items-center justify-between gap-3"
         >
           <span>{error}</span>
           <button
             type="button"
             onClick={() => void loadOverview()}
-            className="px-3 py-1 rounded bg-white border border-[#FECACA] text-[#991B1B] font-bold hover:bg-rose-50 shrink-0"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-[#FECACA] text-[#991B1B] font-semibold hover:bg-[#FEF2F2] shrink-0"
           >
             Coba Lagi
           </button>
@@ -691,7 +691,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
 
       {notice && (
         <div
-          className={`rounded-md border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 ${
+          className={`rounded-xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 ${
             notice.type === 'success'
               ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
               : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
@@ -702,52 +702,52 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
             type="button"
             onClick={() => setNotice(null)}
             aria-label="Tutup pemberitahuan"
-            className="p-1 rounded hover:bg-black/5"
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 shrink-0"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Main Monitoring Card */}
-      <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
         {/* Header Bar: Sub-view tabs + Scope tabs */}
         <div className="px-4 sm:px-5 pt-4 pb-3 bg-[#F4F0EA] border-b border-[#D6D3CD] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-md border border-[#D6D3CD] bg-white p-0.5 text-xs">
+            <div className="flex flex-nowrap overflow-x-auto w-full sm:w-auto sm:inline-flex rounded-lg border border-[#D6D3CD] bg-white p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setSubView('matrix')}
-                className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded font-bold transition-colors ${
+                className={`min-h-[40px] flex-1 sm:flex-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   subView === 'matrix'
                     ? 'bg-[#065F46] text-white'
                     : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
-                <Award className="w-3.5 h-3.5" />
+                <Award className="w-3.5 h-3.5 shrink-0" />
                 Matriks Nilai Santri
               </button>
               <button
                 type="button"
                 onClick={() => setSubView('history')}
-                className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded font-bold transition-colors ${
+                className={`min-h-[40px] flex-1 sm:flex-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   subView === 'history'
                     ? 'bg-[#065F46] text-white'
                     : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
-                <History className="w-3.5 h-3.5" />
-                Riwayat Tulisan ({visibleRecentSessions.length})
+                <History className="w-3.5 h-3.5 shrink-0" />
+                Riwayat Tulisan (<span className="tabular-nums">{visibleRecentSessions.length}</span>)
               </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] bg-white border border-[#D6D3CD] rounded px-2.5 py-1.5 cursor-pointer select-none">
+              <label className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] bg-white border border-[#D6D3CD] rounded-lg px-3 py-1.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={showDemo}
                   onChange={(e) => setShowDemo(e.target.checked)}
-                  className="rounded border-slate-300 text-[#065F46] focus:ring-[#065F46]"
+                  className="rounded border-[#D6D3CD] text-[#065F46] focus:ring-[#065F46]"
                 />
                 Akun Demo
               </label>
@@ -756,7 +756,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                 type="button"
                 onClick={() => void loadOverview()}
                 disabled={loading}
-                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#FAF8F4] border border-[#D6D3CD] rounded transition-colors disabled:opacity-60"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#FAF8F4] border border-[#D6D3CD] rounded-lg transition-colors disabled:opacity-60"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 Muat Ulang
@@ -767,7 +767,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   type="button"
                   onClick={handleExportCsv}
                   disabled={visibleStudents.length === 0}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 rounded transition-colors"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#065F46] hover:bg-[#004532] disabled:bg-[#E7E4DE] disabled:text-[#475569] rounded-lg transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh CSV
@@ -777,7 +777,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
           </div>
 
           {/* Bab Switcher Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[#D6D3CD]/70">
+          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-1.5 pb-2 border-b border-[#D6D3CD]">
             {BAB_TABS.map((bt) => {
               const active = babTab === bt.id;
               return (
@@ -788,20 +788,24 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     setBabTab(bt.id);
                     setScopeTab('overview');
                   }}
-                  className={`min-h-[34px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
+                  className={`min-h-[40px] shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                     active
                       ? 'bg-[#065F46] text-white border-[#065F46]'
                       : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#0F172A]'
                   }`}
                 >
-                  {bt.label}
+                  <span>{bt.label}</span>
+                  <span aria-hidden="true">·</span>
+                  <span dir="rtl" lang="ar" className="font-arabic text-sm font-bold leading-[2.0]">
+                    {bt.wazanAr}
+                  </span>
                 </button>
               );
             })}
           </div>
 
           {/* Scope Bina' Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-1.5 pb-1">
             {(
               [
                 { id: 'overview' as MonitorScopeTab, label: "Ringkasan Semua Bina'" },
@@ -817,7 +821,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   key={tab.id}
                   type="button"
                   onClick={() => setScopeTab(tab.id)}
-                  className={`min-h-[34px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
+                  className={`min-h-[40px] shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                     active
                       ? 'bg-[#065F46] text-white border-[#065F46]'
                       : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#0F172A]'
@@ -831,13 +835,13 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
         </div>
 
         {/* Filter Row */}
-        <div className="px-4 sm:px-5 py-3 border-b border-[#E5E2DC] bg-[#FAF8F4] flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="px-4 sm:px-5 py-3 border-b border-[#E7E4DE] bg-[#FAF8F4] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <select
               aria-label="Filter Kelompok"
               value={genderFilter}
               onChange={(e) => setGenderFilter(e.target.value as 'Semua' | StudentGender)}
-              className="min-h-[36px] px-3 py-1.5 text-xs font-medium bg-white border border-[#D6D3CD] rounded text-[#0F172A]"
+              className="min-h-[40px] px-3 py-1.5 text-xs font-medium bg-white border border-[#D6D3CD] rounded-lg text-[#0F172A]"
             >
               <option value="Semua">Ikhwan &amp; Akhwat</option>
               <option value="Ikhwan">Ikhwan</option>
@@ -849,7 +853,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                 aria-label="Filter Status Pengerjaan"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                className="min-h-[36px] px-3 py-1.5 text-xs font-medium bg-white border border-[#D6D3CD] rounded text-[#0F172A]"
+                className="min-h-[40px] px-3 py-1.5 text-xs font-medium bg-white border border-[#D6D3CD] rounded-lg text-[#0F172A]"
               >
                 <option value="all">Semua Status</option>
                 <option value="started">Sudah Ada Nilai / Rekaman</option>
@@ -859,8 +863,8 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
               </select>
             )}
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full sm:w-56">
+              <Search className="w-3.5 h-3.5 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
@@ -868,7 +872,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                 placeholder={
                   subView === 'history' ? 'Cari nama / kode verifikasi...' : 'Cari nama / kota...'
                 }
-                className="min-h-[36px] pl-8 pr-3 py-1.5 text-xs bg-white border border-[#D6D3CD] rounded w-48 sm:w-56 text-[#0F172A] placeholder:text-[#94A3B8]"
+                className="min-h-[40px] pl-9 pr-3 py-1.5 text-xs bg-white border border-[#D6D3CD] rounded-lg w-full text-[#0F172A] placeholder:text-[#64748B]"
               />
             </div>
           </div>
@@ -876,13 +880,13 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
           <div className="text-[11px] text-[#475569]">
             {subView === 'matrix' ? (
               <span>
-                Menampilkan <strong className="text-[#0F172A]">{visibleStudents.length}</strong>{' '}
-                santri · KKM <strong className="text-[#065F46]">{PASSING_SCORE}</strong>
+                Menampilkan <strong className="text-[#0F172A] tabular-nums">{visibleStudents.length}</strong>{' '}
+                santri · KKM <strong className="text-[#065F46] tabular-nums">{PASSING_SCORE}</strong>
                 {scopeTab !== 'overview' && ' · Klik angka Tulis untuk tinjau jawaban'}
               </span>
             ) : (
               <span>
-                Menampilkan <strong className="text-[#0F172A]">{visibleRecentSessions.length}</strong>{' '}
+                Menampilkan <strong className="text-[#0F172A] tabular-nums">{visibleRecentSessions.length}</strong>{' '}
                 sesi tulisan terbaru
               </span>
             )}
@@ -891,27 +895,34 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
 
         {/* BODY: MATRIX VIEW */}
         {subView === 'matrix' && (
-          <div className="overflow-x-auto">
+          <div>
+            {!loading && visibleStudents.length > 0 && (
+              <div className="sm:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] text-[11px] font-medium text-[#065F46] text-center">
+                ← Geser tabel ke kiri/kanan untuk melihat semua kolom →
+              </div>
+            )}
+            <div className="overflow-x-auto">
             {loading && Object.keys(scoresByStudent).length === 0 ? (
-              <div className="py-14 text-center text-xs text-[#64748B]">
-                Memuat rekap nilai santri Reguler 2...
+              <div className="py-14 flex items-center justify-center gap-2 text-xs text-[#475569]">
+                <RefreshCw className="w-4 h-4 animate-spin text-[#065F46]" />
+                <span>Memuat rekap nilai santri Reguler 2...</span>
               </div>
             ) : visibleStudents.length === 0 ? (
-              <div className="py-14 text-center text-xs text-[#64748B]">
+              <div className="py-14 text-center text-xs text-[#475569]">
                 Tidak ada santri yang sesuai dengan filter saat ini.
               </div>
             ) : scopeTab === 'overview' ? (
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#D6D3CD] bg-[#FAF8F4] text-[11px] font-bold text-[#475569]">
-                    <th className="py-3 px-3.5 w-10 tabular-nums">No</th>
-                    <th className="py-3 px-3.5 min-w-[190px] sticky left-0 z-10 bg-[#FAF8F4] border-r border-[#E5E2DC]">
+                  <tr className="border-b border-[#D6D3CD] bg-[#FAF8F4] text-[11px] font-semibold text-[#475569]">
+                    <th className="py-3 px-3 w-10 tabular-nums">No</th>
+                    <th className="py-3 px-3 min-w-[140px] sm:min-w-[190px] sticky left-0 z-10 bg-[#FAF8F4] border-r border-[#D6D3CD] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                       Nama Santri
                     </th>
                     {activeScopes.map((sc) => (
                       <th key={sc} className="py-3 px-2.5 text-center whitespace-nowrap">
                         <div>{getScopeShortLabel(sc)}</div>
-                        <div className="text-[10px] font-normal text-[#64748B]">Tulis · Lisan</div>
+                        <div className="text-[11px] font-normal text-[#475569]">Tulis · Lisan</div>
                       </th>
                     ))}
                     <th className="py-3 px-3 text-center whitespace-nowrap">Progres</th>
@@ -920,18 +931,18 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     <th className="py-3 px-3.5 text-right whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E2DC] text-xs">
+                <tbody className="divide-y divide-[#E7E4DE] text-xs">
                   {visibleStudents.map((st, idx) => {
                     const data = getStudentScores(st.id);
                     const overall = computeOverallStudentStats(st.id);
                     return (
-                      <tr key={st.id} className="group hover:bg-[#FAF8F4]/80">
-                        <td className="py-2.5 px-3.5 text-[#64748B] tabular-nums">
+                      <tr key={st.id} className="group hover:bg-[#FAF8F4]">
+                        <td className="py-2.5 px-3 text-[#475569] tabular-nums">
                           {String(idx + 1).padStart(2, '0')}
                         </td>
-                        <td className="py-2.5 px-3.5 sticky left-0 z-10 bg-white group-hover:bg-[#FAF8F4] border-r border-[#E5E2DC]">
-                          <div className="font-bold text-[#0F172A]">{st.name}</div>
-                          <div className="text-[11px] text-[#64748B] flex items-center gap-1.5">
+                        <td className="py-2.5 px-3 min-w-[140px] sm:min-w-[190px] sticky left-0 z-10 bg-white group-hover:bg-[#FAF8F4] border-r border-[#D6D3CD] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                          <div className="font-semibold text-[#0F172A]">{st.name}</div>
+                          <div className="text-[11px] text-[#475569] flex flex-wrap items-center gap-1.5">
                             <span>{st.gender}</span>
                             {st.kota && st.kota !== '-' && (
                               <>
@@ -940,7 +951,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                               </>
                             )}
                             {overall.pendingRecordings > 0 && (
-                              <span className="px-1.5 py-0.2 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold">
                                 {overall.pendingRecordings} rekaman
                               </span>
                             )}
@@ -963,34 +974,34 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                 type="button"
                                 onClick={() => setScopeTab(sc)}
                                 title={`Lihat rincian ${getScopeLabel(sc)} untuk semua santri`}
-                                className="inline-flex items-center gap-1 hover:opacity-80 transition-opacity"
+                                className="min-h-[40px] px-1.5 rounded-lg inline-flex items-center gap-1 hover:bg-[#F4F0EA] transition-colors"
                               >
                                 {sum.tulisAvg !== null ? (
                                   <span
-                                    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-bold ${scoreBadgeClass(
+                                    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-semibold ${scoreBadgeClass(
                                       sum.tulisAvg
                                     )}`}
                                   >
                                     T:{sum.tulisAvg}
                                   </span>
                                 ) : (
-                                  <span className="text-[#CBD5E1] text-[11px]">—</span>
+                                  <span className="text-[#64748B] text-[11px]">—</span>
                                 )}
-                                <span className="text-[#CBD5E1]">/</span>
+                                <span className="text-[#64748B]">/</span>
                                 {sum.lisanAvg !== null ? (
                                   <span
-                                    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-bold ${scoreBadgeClass(
+                                    className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-semibold ${scoreBadgeClass(
                                       sum.lisanAvg
                                     )}`}
                                   >
                                     L:{sum.lisanAvg}
                                   </span>
                                 ) : hasPendingRec ? (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold">
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold">
                                     Rec
                                   </span>
                                 ) : (
-                                  <span className="text-[#CBD5E1] text-[11px]">—</span>
+                                  <span className="text-[#64748B] text-[11px]">—</span>
                                 )}
                               </button>
                             </td>
@@ -1000,41 +1011,41 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           <div className="text-[11px] font-semibold text-[#0F172A]">
                             T {overall.tulisCount}/{overall.tulisMax}
                           </div>
-                          <div className="text-[10px] text-[#64748B]">
+                          <div className="text-[11px] text-[#475569]">
                             L {overall.lisanCount}/{overall.lisanMax}
                           </div>
                         </td>
                         <td className="py-2.5 px-3 text-center tabular-nums">
                           {overall.tulisAvg !== null ? (
                             <span
-                              className={`inline-block min-w-[2.4rem] px-2 py-0.5 rounded border font-bold text-xs ${scoreBadgeClass(
+                              className={`inline-block min-w-[2.4rem] px-2 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
                                 overall.tulisAvg
                               )}`}
                             >
                               {overall.tulisAvg}
                             </span>
                           ) : (
-                            <span className="text-[#CBD5E1]">—</span>
+                            <span className="text-[#64748B]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-center tabular-nums">
                           {overall.lisanAvg !== null ? (
                             <span
-                              className={`inline-block min-w-[2.4rem] px-2 py-0.5 rounded border font-bold text-xs ${scoreBadgeClass(
+                              className={`inline-block min-w-[2.4rem] px-2 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
                                 overall.lisanAvg
                               )}`}
                             >
                               {overall.lisanAvg}
                             </span>
                           ) : (
-                            <span className="text-[#CBD5E1]">—</span>
+                            <span className="text-[#64748B]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => setDetailStudentId(st.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-[11px] font-bold text-[#0F172A] transition-colors"
+                            className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-xs font-semibold text-[#0F172A] transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             Detail
@@ -1049,9 +1060,9 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
               /* DETAILED PER-BINA' TABLE */
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#D6D3CD] bg-[#FAF8F4] text-[11px] font-bold text-[#475569]">
-                    <th className="py-3 px-3.5 w-10 tabular-nums">No</th>
-                    <th className="py-3 px-3.5 min-w-[190px] sticky left-0 z-10 bg-[#FAF8F4] border-r border-[#E5E2DC]">
+                  <tr className="border-b border-[#D6D3CD] bg-[#FAF8F4] text-[11px] font-semibold text-[#475569]">
+                    <th className="py-3 px-3 w-10 tabular-nums">No</th>
+                    <th className="py-3 px-3 min-w-[140px] sm:min-w-[190px] sticky left-0 z-10 bg-[#FAF8F4] border-r border-[#D6D3CD] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                       Nama Santri
                     </th>
                     {TULIS_FORMATS.map((f) => (
@@ -1063,7 +1074,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                         {f.short}
                       </th>
                     ))}
-                    <th className="py-3 px-2.5 text-center whitespace-nowrap bg-[#ECFDF5]/60 text-[#065F46] border-x border-[#E5E2DC]">
+                    <th className="py-3 px-2.5 text-center whitespace-nowrap bg-[#ECFDF5] text-[#065F46] border-x border-[#E7E4DE]">
                       Rata² Tulis
                     </th>
                     {LISAN_MODES.map((m) => (
@@ -1075,14 +1086,14 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                         {m.short}
                       </th>
                     ))}
-                    <th className="py-3 px-2.5 text-center whitespace-nowrap bg-[#FEF3C7]/45 text-[#B45309] border-x border-[#E5E2DC]">
+                    <th className="py-3 px-2.5 text-center whitespace-nowrap bg-[#FEF3C7] text-[#92400E] border-x border-[#E7E4DE]">
                       Rata² Lisan
                     </th>
                     <th className="py-3 px-3 text-center whitespace-nowrap">Nilai Akhir</th>
                     <th className="py-3 px-3.5 text-right whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E2DC] text-xs">
+                <tbody className="divide-y divide-[#E7E4DE] text-xs">
                   {visibleStudents.map((st, idx) => {
                     const data = getStudentScores(st.id);
                     const sum = computeReguler2Bab1Summary(
@@ -1092,13 +1103,13 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                       babTab
                     );
                     return (
-                      <tr key={st.id} className="group hover:bg-[#FAF8F4]/80">
-                        <td className="py-2.5 px-3.5 text-[#64748B] tabular-nums">
+                      <tr key={st.id} className="group hover:bg-[#FAF8F4]">
+                        <td className="py-2.5 px-3 text-[#475569] tabular-nums">
                           {String(idx + 1).padStart(2, '0')}
                         </td>
-                        <td className="py-2.5 px-3.5 sticky left-0 z-10 bg-white group-hover:bg-[#FAF8F4] border-r border-[#E5E2DC]">
-                          <div className="font-bold text-[#0F172A]">{st.name}</div>
-                          <div className="text-[11px] text-[#64748B]">
+                        <td className="py-2.5 px-3 min-w-[140px] sm:min-w-[190px] sticky left-0 z-10 bg-white group-hover:bg-[#FAF8F4] border-r border-[#D6D3CD] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                          <div className="font-semibold text-[#0F172A]">{st.name}</div>
+                          <div className="text-[11px] text-[#475569]">
                             {st.gender}
                             {st.kota && st.kota !== '-' ? ` · ${st.kota}` : ''}
                           </div>
@@ -1106,7 +1117,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                         {TULIS_FORMATS.map((fmt) => {
                           const entry = data.tulisScores[makeReguler2ScoreKey(babTab, scopeTab, fmt.id)];
                           return (
-                            <td key={fmt.id} className="py-2.5 px-2 text-center tabular-nums">
+                            <td key={fmt.id} className="py-2.5 px-1.5 text-center tabular-nums">
                               {entry ? (
                                 <button
                                   type="button"
@@ -1119,34 +1130,34 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                     )
                                   }
                                   title={`Klik untuk lihat jawaban ${fmt.label} (${entry.correct}/${entry.total} · ${entry.updatedAt})`}
-                                  className={`inline-block min-w-[2.3rem] px-1.5 py-0.5 rounded border font-bold text-[11px] hover:ring-2 hover:ring-[#065F46]/30 transition-all ${scoreBadgeClass(
+                                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center px-2 py-1 rounded-lg border font-semibold text-xs hover:ring-2 hover:ring-[#065F46]/30 transition-all ${scoreBadgeClass(
                                     entry.score
                                   )}`}
                                 >
                                   {entry.score}
                                 </button>
                               ) : (
-                                <span className="text-[#CBD5E1]">—</span>
+                                <span className="text-[#64748B]">—</span>
                               )}
                             </td>
                           );
                         })}
-                        <td className="py-2.5 px-2.5 text-center tabular-nums bg-[#ECFDF5]/35 border-x border-[#E5E2DC]">
+                        <td className="py-2.5 px-2.5 text-center tabular-nums bg-[#ECFDF5]/60 border-x border-[#E7E4DE]">
                           {sum.tulisAvg !== null ? (
                             <div className="space-y-0.5">
                               <span
-                                className={`inline-block min-w-[2.4rem] px-1.5 py-0.5 rounded border font-bold text-xs ${scoreBadgeClass(
+                                className={`inline-block min-w-[2.4rem] px-1.5 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
                                   sum.tulisAvg
                                 )}`}
                               >
                                 {sum.tulisAvg}
                               </span>
-                              <div className="text-[10px] text-[#64748B]">
+                              <div className="text-[11px] text-[#475569]">
                                 {sum.tulisCompleted}/{sum.tulisTotal}
                               </div>
                             </div>
                           ) : (
-                            <span className="text-[#CBD5E1]">—</span>
+                            <span className="text-[#64748B]">—</span>
                           )}
                         </td>
                         {LISAN_MODES.map((mode) => {
@@ -1154,11 +1165,11 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           const entry = data.lisanScores[key];
                           const hasRecording = data.lisanRecordingKeys.includes(key);
                           return (
-                            <td key={mode.id} className="py-2.5 px-2 text-center tabular-nums">
+                            <td key={mode.id} className="py-2.5 px-1.5 text-center tabular-nums">
                               {entry ? (
                                 <span
                                   title={entry.note || `Dinilai ${entry.updatedAt}`}
-                                  className={`inline-block min-w-[2.3rem] px-1.5 py-0.5 rounded border font-bold text-[11px] ${scoreBadgeClass(
+                                  className={`inline-block min-w-[2.3rem] px-1.5 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
                                     entry.score
                                   )}`}
                                 >
@@ -1169,52 +1180,52 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                   type="button"
                                   onClick={() => onOpenLisanResults?.(babTab)}
                                   title="Santri sudah mengirim rekaman audio — klik untuk menilai di Hasil Ujian Lisan"
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold hover:bg-amber-200/70 transition-colors"
+                                  className="min-h-[40px] inline-flex items-center px-2 py-1 rounded-lg bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold hover:bg-[#FDE68A] transition-colors"
                                 >
                                   Rekaman
                                 </button>
                               ) : (
-                                <span className="text-[#CBD5E1]">—</span>
+                                <span className="text-[#64748B]">—</span>
                               )}
                             </td>
                           );
                         })}
-                        <td className="py-2.5 px-2.5 text-center tabular-nums bg-[#FEF3C7]/25 border-x border-[#E5E2DC]">
+                        <td className="py-2.5 px-2.5 text-center tabular-nums bg-[#FEF3C7]/45 border-x border-[#E7E4DE]">
                           {sum.lisanAvg !== null ? (
                             <div className="space-y-0.5">
                               <span
-                                className={`inline-block min-w-[2.4rem] px-1.5 py-0.5 rounded border font-bold text-xs ${scoreBadgeClass(
+                                className={`inline-block min-w-[2.4rem] px-1.5 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
                                   sum.lisanAvg
                                 )}`}
                               >
                                 {sum.lisanAvg}
                               </span>
-                              <div className="text-[10px] text-[#64748B]">
+                              <div className="text-[11px] text-[#475569]">
                                 {sum.lisanCompleted}/{sum.lisanTotal}
                               </div>
                             </div>
                           ) : (
-                            <span className="text-[#CBD5E1]">—</span>
+                            <span className="text-[#64748B]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-center tabular-nums">
                           {sum.finalScore !== null ? (
                             <span
-                              className={`inline-block min-w-[2.6rem] px-2 py-0.5 rounded border font-extrabold text-xs ${scoreBadgeClass(
+                              className={`inline-block min-w-[2.6rem] px-2 py-0.5 rounded border font-semibold text-xs ${scoreBadgeClass(
                                 sum.finalScore
                               )}`}
                             >
                               {sum.finalScore}
                             </span>
                           ) : (
-                            <span className="text-[11px] text-[#94A3B8]">—</span>
+                            <span className="text-xs text-[#64748B]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => setDetailStudentId(st.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-[11px] font-bold text-[#0F172A] transition-colors"
+                            className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-xs font-semibold text-[#0F172A] transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             Detail
@@ -1226,66 +1237,87 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                 </tbody>
               </table>
             )}
+            </div>
           </div>
         )}
 
         {/* BODY: RECENT TULIS SESSIONS HISTORY */}
         {subView === 'history' && (
-          <div className="overflow-x-auto">
+          <div>
+            {visibleRecentSessions.length > 0 && (
+              <div className="sm:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] text-[11px] font-medium text-[#065F46] text-center">
+                ← Geser tabel ke kiri/kanan untuk melihat semua kolom →
+              </div>
+            )}
+            <div className="overflow-x-auto">
             {visibleRecentSessions.length === 0 ? (
-              <div className="py-14 text-center text-xs text-[#64748B]">
+              <div className="py-14 text-center text-xs text-[#475569]">
                 Belum ada riwayat pengerjaan Ujian Tulisan pada filter ini.
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#D6D3CD] bg-[#FAF8F4] text-[11px] font-bold text-[#475569]">
+                  <tr className="border-b border-[#D6D3CD] bg-[#FAF8F4] text-[11px] font-semibold text-[#475569]">
                     <th className="py-3 px-4">Waktu</th>
                     <th className="py-3 px-4">Nama Santri</th>
-                    <th className="py-3 px-4">Cakupan Bina&apos;</th>
+                    <th className="py-3 px-4">Bab &amp; Bina&apos;</th>
                     <th className="py-3 px-4">Format Soal</th>
                     <th className="py-3 px-4 text-center">Skor</th>
                     <th className="py-3 px-4">Kode Verifikasi</th>
                     <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E2DC] text-xs">
+                <tbody className="divide-y divide-[#E7E4DE] text-xs">
                   {visibleRecentSessions.map((sess, i) => {
                     const st = studentsById.get(sess.studentId);
                     const name = st?.name || sess.studentId;
+                    const sessBabId = sess.babId || 'r2-bab-1';
                     return (
                       <tr
-                        key={`${sess.babId || 'r2-bab-1'}-${sess.studentId}-${sess.scope}-${sess.format}-${sess.submittedIso}-${i}`}
-                        className="hover:bg-[#FAF8F4]/80"
+                        key={`${sessBabId}-${sess.studentId}-${sess.scope}-${sess.format}-${sess.submittedIso}-${i}`}
+                        className="hover:bg-[#FAF8F4]"
                       >
                         <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap tabular-nums">
                           <span className="inline-flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-[#94A3B8]" />
+                            <Clock className="w-3 h-3 text-[#475569]" />
                             {sess.submittedAt}
                           </span>
                         </td>
                         <td className="py-2.5 px-4">
-                          <div className="font-bold text-[#0F172A]">{name}</div>
+                          <div className="font-semibold text-[#0F172A]">{name}</div>
                           {st && (
-                            <div className="text-[11px] text-[#64748B]">
+                            <div className="text-[11px] text-[#475569]">
                               {st.kelas} · {st.gender}
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
-                          {FALLBACK_SCOPE_LABELS[sess.scope] || sess.scope}
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[11px] font-semibold border ${
+                                sessBabId === 'r2-bab-2'
+                                  ? 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                                  : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
+                              }`}
+                            >
+                              {sessBabId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}
+                            </span>
+                            <span className="font-semibold text-[#0F172A]">
+                              {FALLBACK_SCOPE_LABELS[sess.scope] || sess.scope}
+                            </span>
+                          </div>
                         </td>
                         <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap">
                           {REGULER2_EXAM_FORMAT_META[sess.format]?.label || sess.format}
                         </td>
                         <td className="py-2.5 px-4 text-center whitespace-nowrap tabular-nums">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-bold ${scoreBadgeClass(
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold ${scoreBadgeClass(
                               sess.score
                             )}`}
                           >
                             {sess.score}
-                            <span className="text-[10px] font-medium opacity-80">
+                            <span className="text-[11px] font-medium">
                               ({sess.correctCount}/{sess.totalQuestions})
                             </span>
                           </span>
@@ -1302,10 +1334,10 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                 name,
                                 sess.scope,
                                 sess.format,
-                                sess.babId || babTab
+                                sessBabId
                               )
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-[11px] font-bold text-[#0F172A] transition-colors"
+                            className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-xs font-semibold text-[#0F172A] transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             Lihat Jawaban
@@ -1317,6 +1349,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                 </tbody>
               </table>
             )}
+            </div>
           </div>
         )}
       </div>
@@ -1324,21 +1357,21 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       {/* MODAL 1: DETAIL NILAI PER SANTRI (SEMUA CAKUPAN BINA' BAB AKTIF) */}
       {detailStudent && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="r2-student-detail-title"
           onClick={() => setDetailStudentId(null)}
         >
           <div
-            className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-md bg-white border border-[#D6D3CD] shadow-xl overflow-hidden"
+            className="w-full max-w-4xl max-h-[90dvh] flex flex-col rounded-xl bg-white border border-[#D6D3CD] shadow-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2
                   id="r2-student-detail-title"
-                  className="font-display text-base sm:text-lg font-bold text-[#0F172A]"
+                  className="font-display text-base sm:text-lg font-semibold text-[#0F172A]"
                 >
                   Rincian Nilai {activeBabMeta.title} · {detailStudent.name}
                 </h2>
@@ -1364,7 +1397,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                         studentName: detailStudent.name,
                       })
                     }
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#FECACA] bg-[#FEF2F2] hover:bg-rose-100 text-[#991B1B] text-xs font-bold transition-colors disabled:opacity-50"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold transition-colors disabled:opacity-50"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Reset Semua Tulis
@@ -1374,24 +1407,24 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   type="button"
                   onClick={() => setDetailStudentId(null)}
                   aria-label="Tutup detail"
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded hover:bg-[#E7E2D9] text-[#475569]"
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg hover:bg-[#E7E4DE] text-[#475569]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4">
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
               {activeScopes.map((sc) => {
                 const data = getStudentScores(detailStudent.id);
                 const sum = computeReguler2Bab1Summary(sc, data.tulisScores, data.lisanScores, babTab);
                 return (
                   <div
                     key={sc}
-                    className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4]/60 overflow-hidden"
+                    className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden"
                   >
                     <div className="px-4 py-2.5 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
+                      <span className="text-xs sm:text-sm font-semibold text-[#0F172A]">
                         {getScopeLabel(sc)}
                       </span>
                       <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -1404,9 +1437,9 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                           {sum.lisanCompleted}/3)
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded border font-bold ${
+                          className={`px-2 py-0.5 rounded border font-semibold ${
                             sum.finalScore === null
-                              ? 'bg-white border-[#D6D3CD] text-[#64748B]'
+                              ? 'bg-white border-[#D6D3CD] text-[#475569]'
                               : scoreBadgeClass(sum.finalScore)
                           }`}
                         >
@@ -1418,7 +1451,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     <div className="p-3.5 grid grid-cols-1 md:grid-cols-2 gap-3 bg-white">
                       {/* Ujian Tulisan (4 Format) */}
                       <div className="space-y-2">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#065F46]">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
                           Ujian Tulisan (4 Format)
                         </div>
                         <div className="space-y-1.5">
@@ -1429,12 +1462,12 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                             return (
                               <div
                                 key={fmt.id}
-                                className="flex items-center justify-between gap-2 rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs"
+                                className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E4DE] bg-[#FAF8F4] px-3 py-2 text-xs"
                               >
                                 <div className="min-w-0">
                                   <div className="font-semibold text-[#0F172A]">{fmt.label}</div>
                                   {entry && (
-                                    <div className="text-[10px] text-[#64748B] tabular-nums">
+                                    <div className="text-[11px] text-[#475569] tabular-nums">
                                       Benar {entry.correct}/{entry.total} · {entry.updatedAt}
                                     </div>
                                   )}
@@ -1442,7 +1475,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                 {entry ? (
                                   <div className="flex items-center gap-1.5 shrink-0">
                                     <span
-                                      className={`px-2 py-0.5 rounded border font-bold tabular-nums ${scoreBadgeClass(
+                                      className={`px-2 py-0.5 rounded border font-semibold tabular-nums ${scoreBadgeClass(
                                         entry.score
                                       )}`}
                                     >
@@ -1459,7 +1492,8 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                         )
                                       }
                                       title="Lihat rincian jawaban"
-                                      className="p-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-[#475569]"
+                                      aria-label={`Lihat rincian jawaban ${fmt.label}`}
+                                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] text-[#475569]"
                                     >
                                       <Eye className="w-3.5 h-3.5" />
                                     </button>
@@ -1475,13 +1509,14 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                         })
                                       }
                                       title="Reset format ini agar santri bisa mengulang"
-                                      className="p-1.5 rounded border border-[#FECACA] bg-white hover:bg-[#FEF2F2] text-[#B91C1C] disabled:opacity-50"
+                                      aria-label={`Reset ${fmt.label}`}
+                                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-[#FECACA] bg-white hover:bg-[#FEF2F2] text-[#991B1B] disabled:opacity-50"
                                     >
                                       <RotateCcw className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
                                 ) : (
-                                  <span className="text-[11px] text-[#94A3B8]">Belum</span>
+                                  <span className="text-[11px] text-[#475569]">Belum</span>
                                 )}
                               </div>
                             );
@@ -1491,7 +1526,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
 
                       {/* Ujian Lisan (3 Mode) */}
                       <div className="space-y-2">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#92400E]">
                           Ujian Lisan (3 Mode)
                         </div>
                         <div className="space-y-1.5">
@@ -1502,27 +1537,27 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                             return (
                               <div
                                 key={mode.id}
-                                className="flex items-center justify-between gap-2 rounded border border-[#E5E2DC] bg-[#FAF8F4] px-3 py-2 text-xs"
+                                className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E4DE] bg-[#FAF8F4] px-3 py-2 text-xs"
                               >
                                 <div className="min-w-0">
                                   <div className="font-semibold text-[#0F172A]">{mode.label}</div>
                                   {entry?.note ? (
-                                    <div className="text-[10px] text-[#475569] truncate max-w-[220px]">
+                                    <div className="text-[11px] text-[#475569] truncate max-w-[220px]">
                                       Catatan: {entry.note}
                                     </div>
                                   ) : entry ? (
-                                    <div className="text-[10px] text-[#64748B]">
+                                    <div className="text-[11px] text-[#475569]">
                                       Dinilai · {entry.updatedAt}
                                     </div>
                                   ) : hasRec ? (
-                                    <div className="text-[10px] text-[#B45309] font-medium">
+                                    <div className="text-[11px] text-[#92400E] font-medium">
                                       Rekaman sudah masuk, menunggu nilai pengajar
                                     </div>
                                   ) : null}
                                 </div>
                                 {entry ? (
                                   <span
-                                    className={`px-2 py-0.5 rounded border font-bold tabular-nums shrink-0 ${scoreBadgeClass(
+                                    className={`px-2 py-0.5 rounded border font-semibold tabular-nums shrink-0 ${scoreBadgeClass(
                                       entry.score
                                     )}`}
                                   >
@@ -1535,12 +1570,12 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                                       setDetailStudentId(null);
                                       onOpenLisanResults?.(babTab);
                                     }}
-                                    className="px-2 py-1 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold hover:bg-amber-200/70 shrink-0"
+                                    className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold hover:bg-[#FDE68A] shrink-0"
                                   >
                                     Nilai Audio →
                                   </button>
                                 ) : (
-                                  <span className="text-[11px] text-[#94A3B8]">Belum</span>
+                                  <span className="text-[11px] text-[#475569]">Belum</span>
                                 )}
                               </div>
                             );
@@ -1559,21 +1594,21 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
       {/* MODAL 2: TINJAU JAWABAN UJIAN TULISAN PER SANTRI */}
       {reviewModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="r2-tulis-review-title"
           onClick={() => setReviewModal(null)}
         >
           <div
-            className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-md bg-white border border-[#D6D3CD] shadow-xl overflow-hidden"
+            className="w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-xl bg-white border border-[#D6D3CD] shadow-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2
                   id="r2-tulis-review-title"
-                  className="font-display text-base font-bold text-[#0F172A]"
+                  className="font-display text-base font-semibold text-[#0F172A]"
                 >
                   Rincian Jawaban · {reviewModal.studentName}
                 </h2>
@@ -1598,7 +1633,7 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                       format: reviewModal.format,
                     })
                   }
-                  className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#FECACA] bg-[#FEF2F2] hover:bg-rose-100 text-[#991B1B] text-xs font-bold transition-colors disabled:opacity-50"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold transition-colors disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset Paket Ini
@@ -1607,44 +1642,49 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                   type="button"
                   onClick={() => setReviewModal(null)}
                   aria-label="Tutup rincian jawaban"
-                  className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded hover:bg-[#E7E2D9] text-[#475569]"
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg hover:bg-[#E7E4DE] text-[#475569]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4">
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
               {reviewModal.loading ? (
-                <div className="py-10 text-center text-xs text-[#64748B]">
-                  Memuat rincian jawaban dari server...
+                <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#475569]">
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#065F46]" />
+                  <span>Memuat rincian jawaban dari server...</span>
                 </div>
               ) : reviewModal.error ? (
-                <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+                <div
+                  role="alert"
+                  className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]"
+                >
                   {reviewModal.error}
                 </div>
               ) : reviewModal.data ? (
                 <>
-                  <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1 text-xs">
-                      <div className="font-bold text-[#0F172A]">
-                        Benar {reviewModal.data.correctCount} dari {reviewModal.data.total} soal ·
-                        Dikirim pukul {reviewModal.data.updatedAt}
+                      <div className="font-semibold text-[#0F172A]">
+                        Benar <span className="tabular-nums">{reviewModal.data.correctCount}</span> dari{' '}
+                        <span className="tabular-nums">{reviewModal.data.total}</span> soal ·
+                        Dikirim pukul <span className="tabular-nums">{reviewModal.data.updatedAt}</span>
                       </div>
                       {reviewModal.data.verificationCode && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#065F46] text-white font-mono text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#065F46] text-white font-mono text-[11px] font-semibold">
                           <ShieldCheck className="w-3 h-3 text-[#A7F3D0]" />
                           {reviewModal.data.verificationCode}
                         </span>
                       )}
                     </div>
                     <div
-                      className={`px-4 py-2 rounded border text-center tabular-nums ${scoreBadgeClass(
+                      className={`px-4 py-2 rounded-lg border text-center tabular-nums ${scoreBadgeClass(
                         reviewModal.data.score
                       )}`}
                     >
-                      <div className="text-[10px] font-bold uppercase">Skor</div>
-                      <div className="font-display text-2xl font-extrabold">
+                      <div className="text-[11px] font-semibold uppercase">Skor</div>
+                      <div className="font-display text-2xl font-semibold">
                         {reviewModal.data.score}
                       </div>
                     </div>
@@ -1654,51 +1694,53 @@ export const Reguler2ScoresMonitorView: React.FC<Reguler2ScoresMonitorViewProps>
                     {reviewModal.data.records.map((rec, idx) => (
                       <div
                         key={`${rec.questionId}-${idx}`}
-                        className={`rounded-md border p-3.5 space-y-2 bg-white ${
-                          rec.isCorrect ? 'border-[#A7F3D0]' : 'border-[#FECACA]'
+                        className={`rounded-xl border border-l-4 p-3.5 space-y-2 bg-white ${
+                          rec.isCorrect
+                            ? 'border-[#A7F3D0] border-l-[#065F46]'
+                            : 'border-[#FECACA] border-l-[#991B1B]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-bold text-[#0F172A]">Soal {idx + 1}</span>
+                            <span className="font-semibold text-[#0F172A] tabular-nums">Soal {idx + 1}</span>
                             <span className="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] font-medium">
                               {rec.binaBadge}
                             </span>
-                            <span className="text-[11px] font-mono text-[#64748B]">
+                            <span className="text-[11px] font-mono text-[#475569]">
                               {rec.questionId}
                             </span>
                           </div>
                           {rec.isCorrect ? (
-                            <span className="inline-flex items-center gap-1 font-bold text-[#065F46]">
+                            <span className="inline-flex items-center gap-1 font-semibold text-[#065F46]">
                               <CheckCircle2 className="w-4 h-4" />
                               Benar
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 font-bold text-[#B91C1C]">
+                            <span className="inline-flex items-center gap-1 font-semibold text-[#991B1B]">
                               <XCircle className="w-4 h-4" />
                               Kurang Tepat
                             </span>
                           )}
                         </div>
 
-                        <p className="text-xs sm:text-sm font-medium text-[#0F172A]">{rec.prompt}</p>
+                        <p dir="auto" className="text-xs sm:text-sm font-medium text-[#0F172A] leading-relaxed">{rec.prompt}</p>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                          <div className="rounded bg-[#FAF8F4] border border-[#D6D3CD] px-3 py-2">
+                          <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] px-3 py-2">
                             <span className="text-[#475569]">Jawaban Santri: </span>
-                            <span className="font-semibold text-[#0F172A]">
+                            <span dir="auto" className="font-semibold text-[#0F172A]">
                               {rec.userAnswerSummary}
                             </span>
                           </div>
-                          <div className="rounded bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2">
+                          <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2">
                             <span className="text-[#065F46]">Kunci Jawaban: </span>
-                            <span className="font-semibold text-[#0F172A]">
+                            <span dir="auto" className="font-semibold text-[#0F172A]">
                               {rec.correctAnswerSummary}
                             </span>
                           </div>
                         </div>
 
-                        <p className="text-xs text-[#475569] leading-relaxed">{rec.explanation}</p>
+                        <p dir="auto" className="text-xs text-[#475569] leading-relaxed">{rec.explanation}</p>
                       </div>
                     ))}
                   </div>

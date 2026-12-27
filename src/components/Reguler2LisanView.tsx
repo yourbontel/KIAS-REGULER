@@ -1857,6 +1857,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
 
+  useEffect(() => {
+    if (!showExitConfirmModal && !showSubmitConfirmModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showSubmitConfirmModal) setShowSubmitConfirmModal(false);
+        else setShowExitConfirmModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showExitConfirmModal, showSubmitConfirmModal]);
+
   const handleConfirmSubmitRecording = () => {
     setShowSubmitConfirmModal(false);
     const rec = recordings[scoreKey];
@@ -2020,15 +2032,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           }));
 
     return (
-      <div className="rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden text-left">
+      <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden text-left">
         <div className="px-4 py-3 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[#065F46]">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#065F46]">
             <BookOpen className="w-4 h-4 shrink-0" />
             <span>
               Kunci Jawaban · {MODE_META[modeId].label} ({BINA_SCOPE_META[selectedBina].title})
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#D6D3CD] text-[11px] font-semibold text-[#475569]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-[#D6D3CD] text-[11px] font-semibold text-[#475569]">
             <Check className="w-3 h-3 text-[#065F46]" />
             Terbuka setelah submit
           </span>
@@ -2040,19 +2052,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               {flashcardRows.map((row) => (
                 <div
                   key={row.num}
-                  className="rounded-md border border-[#D6D3CD] bg-white p-3.5 flex items-center justify-between gap-3"
+                  className="rounded-lg border border-[#D6D3CD] bg-white p-3.5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#F4F0EA] border border-[#D6D3CD] text-xs font-bold text-[#0F172A] shrink-0 mt-0.5 tabular-nums">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#F4F0EA] border border-[#D6D3CD] text-xs font-semibold text-[#0F172A] shrink-0 mt-0.5 tabular-nums">
                       {row.num}
                     </span>
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-semibold text-[#64748B]">Fi&apos;il Madhi:</span>
+                        <span className="text-[11px] font-semibold text-[#475569]">Fi&apos;il Madhi:</span>
                         <span
                           dir="rtl"
                           lang="ar"
-                          className="font-arabic text-lg font-bold text-[#0F172A] leading-none"
+                          className="font-arabic text-lg font-bold text-[#0F172A] leading-[2.0]"
                         >
                           {row.promptAr}
                         </span>
@@ -2061,14 +2073,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <div className="rounded-md bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 text-right">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                    <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 text-right">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
                         Kunci
                       </div>
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-xl font-bold text-[#065F46] leading-snug"
+                        className="font-arabic text-xl font-bold text-[#065F46] leading-[2.0]"
                       >
                         {row.answerAr}
                       </div>
@@ -2087,7 +2099,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           modeLabel: MODE_META.flashcard.label,
                         })
                       }
-                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-[#64748B] hover:text-[#92400E] transition-colors"
+                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] hover:border-[#B45309] hover:bg-[#FEF3C7] text-[#475569] hover:text-[#92400E] transition-colors"
                       title="Laporkan masalah soal ini"
                       aria-label={`Laporkan masalah soal flashcard ${row.num}`}
                     >
@@ -2104,14 +2116,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               {sambungRows.map((row) => (
                 <div
                   key={row.num}
-                  className="rounded-md border border-[#D6D3CD] bg-white overflow-hidden"
+                  className="rounded-lg border border-[#D6D3CD] bg-white overflow-hidden"
                 >
-                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E5E2DC] flex items-center justify-between gap-2">
+                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-bold shrink-0 tabular-nums">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-semibold shrink-0 tabular-nums">
                         {row.num}
                       </span>
-                      <span className="text-xs font-bold text-[#0F172A] truncate">{row.title}</span>
+                      <span className="text-xs font-semibold text-[#0F172A] truncate">{row.title}</span>
                     </div>
                     <button
                       type="button"
@@ -2127,21 +2139,21 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           modeLabel: MODE_META.sambung.label,
                         })
                       }
-                      className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-xs font-semibold text-[#475569] hover:text-[#92400E] shrink-0 transition-colors"
+                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#B45309] hover:bg-[#FEF3C7] text-xs font-semibold text-[#475569] hover:text-[#92400E] shrink-0 transition-colors"
                     >
                       <Flag className="w-3.5 h-3.5" />
                       Laporkan
                     </button>
                   </div>
                   <div className="p-3.5 space-y-2.5">
-                    <div className="rounded bg-[#FAF8F4] border border-[#E5E2DC] px-3 py-2 space-y-1">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                    <div className="rounded-lg bg-[#FAF8F4] border border-[#E7E4DE] px-3 py-2 space-y-1">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
                         Bacaan Awal Audio ({row.promptItems.length} shighat)
                       </div>
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-lg text-[#0F172A] leading-[2] text-right flex flex-wrap gap-1.5"
+                        className="font-arabic text-lg text-[#0F172A] leading-[2.0] text-right flex flex-wrap gap-1.5"
                       >
                         {row.promptItems.map((w, wi) => (
                           <span
@@ -2153,14 +2165,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         ))}
                       </div>
                     </div>
-                    <div className="rounded bg-[#ECFDF5]/80 border border-[#A7F3D0] px-3 py-2 space-y-1">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#065F46]">
+                    <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2 space-y-1">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
                         Kunci Sambungan ({row.expectedReply.length} shighat)
                       </div>
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="font-arabic text-lg font-bold text-[#065F46] leading-[2] text-right flex flex-wrap gap-1.5"
+                        className="font-arabic text-lg font-bold text-[#065F46] leading-[2.0] text-right flex flex-wrap gap-1.5"
                       >
                         {row.expectedReply.map((w, wi) => (
                           <span
@@ -2183,18 +2195,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               {koreksiRows.map((row) => (
                 <div
                   key={row.num}
-                  className="rounded-md border border-[#D6D3CD] bg-white overflow-hidden"
+                  className="rounded-lg border border-[#D6D3CD] bg-white overflow-hidden"
                 >
-                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E5E2DC] flex items-center justify-between gap-2">
+                  <div className="px-3.5 py-2 bg-[#FAF8F4] border-b border-[#E7E4DE] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-bold shrink-0 tabular-nums">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#065F46] text-white text-[11px] font-semibold shrink-0 tabular-nums">
                         {row.num}
                       </span>
-                      <span className="text-xs font-bold text-[#0F172A] truncate">{row.label}</span>
+                      <span className="text-xs font-semibold text-[#0F172A] truncate">{row.label}</span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {row.errors.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[10px] font-bold text-[#B45309]">
+                        <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[11px] font-semibold text-[#92400E]">
                           {row.errors.length} Koreksi
                         </span>
                       )}
@@ -2212,7 +2224,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                             modeLabel: MODE_META.gundul.label,
                           })
                         }
-                        className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#D97706] hover:bg-[#FEF3C7]/60 text-xs font-semibold text-[#475569] hover:text-[#92400E] transition-colors"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#B45309] hover:bg-[#FEF3C7] text-xs font-semibold text-[#475569] hover:text-[#92400E] transition-colors"
                       >
                         <Flag className="w-3.5 h-3.5" />
                         Laporkan
@@ -2222,8 +2234,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
                   <div className="p-3.5 space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                      <div className="rounded-md bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 space-y-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#B45309]">
+                      <div className="rounded-lg bg-[#FEF3C7] border border-[#FDE68A] px-3.5 py-2.5 space-y-1">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#92400E]">
                           Audio Soal (Terdapat Kesalahan)
                         </div>
                         <div
@@ -2234,8 +2246,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           {row.spokenSentence}
                         </div>
                       </div>
-                      <div className="rounded-md bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 space-y-1">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#065F46]">
+                      <div className="rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 space-y-1">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
                           Kalimat Benar (Kunci)
                         </div>
                         <div
@@ -2249,27 +2261,37 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     </div>
 
                     {row.errors.length > 0 && (
-                      <div className="pt-2 border-t border-[#E5E2DC] flex flex-wrap gap-2">
+                      <div className="pt-2 border-t border-[#E7E4DE] flex flex-wrap gap-2">
                         {row.errors.map((err, ei) => (
                           <div
                             key={ei}
-                            className="inline-flex items-center gap-2 rounded-md border border-[#E5E2DC] bg-[#FAF8F4] px-2.5 py-1.5 text-xs"
+                            className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-[#E7E4DE] bg-[#FAF8F4] px-2.5 py-1.5 text-xs"
                           >
                             <span className="font-semibold text-[#475569]">{err.shighatLabel}:</span>
-                            <span
-                              dir="rtl"
-                              lang="ar"
-                              className="font-arabic text-base text-[#B91C1C] line-through bg-[#FEF2F2] border border-[#FECACA] px-1.5 py-0.5 rounded"
-                            >
-                              {err.wrongWord}
+                            <span className="inline-flex items-center gap-1 bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 rounded">
+                              <span className="text-[11px] font-sans font-semibold text-[#991B1B]">
+                                Salah
+                              </span>
+                              <span
+                                dir="rtl"
+                                lang="ar"
+                                className="font-arabic text-base text-[#991B1B] leading-[2.0]"
+                              >
+                                {err.wrongWord}
+                              </span>
                             </span>
-                            <span className="text-[#64748B] font-bold">→</span>
-                            <span
-                              dir="rtl"
-                              lang="ar"
-                              className="font-arabic text-base font-bold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.5 rounded"
-                            >
-                              {err.correctWord}
+                            <span className="text-[#475569] font-bold" aria-hidden="true">→</span>
+                            <span className="inline-flex items-center gap-1 bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 rounded">
+                              <span className="text-[11px] font-sans font-semibold text-[#065F46]">
+                                Benar
+                              </span>
+                              <span
+                                dir="rtl"
+                                lang="ar"
+                                className="font-arabic text-base font-bold text-[#065F46] leading-[2.0]"
+                              >
+                                {err.correctWord}
+                              </span>
                             </span>
                           </div>
                         ))}
@@ -2288,15 +2310,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const renderSubmittedLockStage = () => {
     const saved = lisanScores[scoreKey];
     return (
-      <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-6 text-center space-y-3">
+      <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-6 text-center space-y-3">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white border border-[#A7F3D0] text-[#065F46]">
           <Lock className="w-6 h-6" />
         </div>
         <div className="space-y-1">
-          <div className="text-sm sm:text-base font-bold text-[#065F46]">
+          <div className="text-sm sm:text-base font-semibold text-[#065F46]">
             {saved ? 'Ujian Lisan Sudah Dinilai' : 'Jawaban Ujian Lisan Sudah Dikirim'}
           </div>
-          <p className="text-xs sm:text-sm text-[#047857] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#065F46] max-w-md mx-auto leading-relaxed">
             Rekaman audio untuk paket{' '}
             <strong>
               {MODE_META[activeMode].label} · {BINA_SCOPE_META[selectedBina].title}
@@ -2306,22 +2328,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </p>
         </div>
         {saved && (
-          <div className="max-w-md mx-auto rounded-md border border-[#A7F3D0] bg-white px-4 py-3 text-left space-y-1.5">
+          <div className="max-w-md mx-auto rounded-lg border border-[#A7F3D0] bg-white px-4 py-3 text-left space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#475569]">Nilai Ujian Lisan</span>
+              <span className="text-xs font-semibold text-[#475569]">Nilai Ujian Lisan</span>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums border ${
+                className={`px-2.5 py-0.5 rounded text-xs font-semibold tabular-nums border ${
                   saved.score >= PASSING_SCORE
                     ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                    : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                 }`}
               >
                 {saved.score}/100 · {saved.score >= PASSING_SCORE ? 'Lulus' : 'Perlu Penguatan'}
               </span>
             </div>
             {saved.note && (
-              <div className="pt-1.5 border-t border-[#E2E8F0] text-xs text-[#334155] leading-relaxed">
-                <span className="font-bold text-[#0F172A]">Catatan Pengajar: </span>
+              <div className="pt-1.5 border-t border-[#E7E4DE] text-xs text-[#475569] leading-relaxed">
+                <span className="font-semibold text-[#0F172A]">Catatan Pengajar: </span>
                 {saved.note}
               </div>
             )}
@@ -2331,7 +2353,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           <button
             type="button"
             onClick={() => setShowSubmittedKey((v) => !v)}
-            className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded border border-[#065F46] bg-white hover:bg-[#D1FAE5] text-[#065F46] text-xs font-bold transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#065F46] bg-white hover:bg-[#ECFDF5] text-[#065F46] text-xs font-semibold transition-colors"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span>{showSubmittedKey ? 'Sembunyikan Kunci Jawaban' : 'Lihat Kunci Jawaban'}</span>
@@ -2360,10 +2382,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
       {/* Kolom Kiri (7/12): Daftar Rekaman Santri Tersimpan di Database */}
-      <div className="xl:col-span-7 rounded border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden">
+      <div className="xl:col-span-7 rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden">
         <div className="px-4 py-3 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
               <Database className="w-3.5 h-3.5 text-[#065F46]" />
               Rekaman Santri di Database ({visibleRecs.length})
             </div>
@@ -2372,7 +2394,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="inline-flex rounded border border-[#D6D3CD] bg-white p-0.5 text-[11px]">
+            <div className="inline-flex rounded-lg border border-[#D6D3CD] bg-white p-0.5 text-[11px]">
               {(
                 [
                   { id: 'all', label: 'Semua Bab' },
@@ -2384,7 +2406,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => setAdminRecBabFilter(opt.id)}
-                  className={`min-h-[30px] px-2 py-1 rounded font-semibold transition-colors ${
+                  className={`min-h-[40px] px-2.5 py-1 rounded-lg font-semibold transition-colors whitespace-nowrap ${
                     adminRecBabFilter === opt.id
                       ? 'bg-[#065F46] text-white'
                       : 'text-[#475569] hover:text-[#0F172A]'
@@ -2397,7 +2419,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={() => setAdminRecFilterAll((v) => !v)}
-              className="min-h-[34px] px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+              className="min-h-[40px] px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
             >
               {adminRecFilterAll ? 'Semua Mode' : MODE_LABEL_MAP[activeMode]}
             </button>
@@ -2405,7 +2427,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               type="button"
               onClick={() => void loadAdminRecordings()}
               disabled={adminRecLoading}
-              className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5] disabled:opacity-50 transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5] disabled:opacity-50 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${adminRecLoading ? 'animate-spin' : ''}`} />
               Muat Ulang
@@ -2415,22 +2437,29 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
         <div className="p-3.5 space-y-2.5">
           {adminRecError && (
-            <div className="rounded border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+            <div
+              role="alert"
+              className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]"
+            >
               {adminRecError}
             </div>
           )}
 
           {visibleRecs.length === 0 ? (
-            <div className="rounded border border-dashed border-[#D6D3CD] bg-white px-4 py-6 text-center text-xs text-[#475569]">
+            <div className="rounded-lg border border-dashed border-[#D6D3CD] bg-white px-4 py-6 text-center text-xs text-[#475569]">
               {adminRecLoading
                 ? 'Memuat rekaman dari database...'
                 : 'Belum ada rekaman santri tersimpan di database untuk filter ini.'}
             </div>
           ) : (
-            <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 xl:max-h-[540px] xl:overflow-y-auto xl:pr-1">
               {visibleRecs.map((rec) => {
                 const recBabId = getRecBabId(rec);
                 const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
+                const binaDisplayLabel =
+                  REGULER2_BAB_META[recBabId]?.binaLabels[rec.bina] ??
+                  BINA_SCOPE_META[rec.bina as LisanBinaScope]?.title ??
+                  rec.bina;
                 const isSelected =
                   gradingTarget?.studentId === rec.studentId &&
                   rec.scoreKey ===
@@ -2438,20 +2467,20 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 return (
                   <div
                     key={recUniqueKey}
-                    className={`rounded border p-3 bg-white flex flex-col gap-2.5 transition-colors ${
+                    className={`rounded-xl border p-3.5 bg-white flex flex-col gap-2.5 transition-colors ${
                       isSelected
-                        ? 'border-[#065F46] bg-[#ECFDF5]/40'
-                        : 'border-[#D6D3CD] hover:border-[#065F46]/50'
+                        ? 'border-[#065F46] bg-[#ECFDF5]'
+                        : 'border-[#D6D3CD] hover:border-[#065F46]'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
                           <span className="truncate">{rec.studentName}</span>
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                            className={`px-1.5 py-0.5 rounded text-[11px] font-semibold border ${
                               recBabId === 'r2-bab-2'
-                                ? 'bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]'
+                                ? 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                                 : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
                             }`}
                           >
@@ -2463,17 +2492,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                             </span>
                           ) : null}
                         </div>
-                        <div className="text-[11px] text-[#475569] tabular-nums mt-0.5">
-                          {MODE_LABEL_MAP[rec.mode] ?? rec.mode} · {rec.bina} ·{' '}
-                          {formatTimer(rec.durationSec)} · {rec.updatedAt}
+                        <div className="text-[11px] text-[#475569] mt-0.5">
+                          {MODE_LABEL_MAP[rec.mode] ?? rec.mode} · {binaDisplayLabel} ·{' '}
+                          <span className="tabular-nums">{formatTimer(rec.durationSec)}</span> ·{' '}
+                          <span className="tabular-nums">{rec.updatedAt}</span>
                         </div>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-xs text-[11px] font-bold tabular-nums shrink-0 border ${
+                        className={`px-2 py-0.5 rounded text-[11px] font-semibold tabular-nums shrink-0 border ${
                           rec.score !== null
                             ? rec.score >= PASSING_SCORE
                               ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                              : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                              : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                             : 'bg-[#F4F0EA] text-[#475569] border-[#D6D3CD]'
                         }`}
                       >
@@ -2481,8 +2511,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </span>
                     </div>
                     {rec.note && (
-                      <div className="rounded bg-[#FAF8F4] border border-[#E5E2DC] px-2.5 py-1.5 text-[11px] text-[#334155] leading-relaxed">
-                        <span className="font-bold text-[#0F172A]">Catatan: </span>
+                      <div className="rounded-lg bg-[#FAF8F4] border border-[#E7E4DE] px-2.5 py-1.5 text-[11px] text-[#475569] leading-relaxed">
+                        <span className="font-semibold text-[#0F172A]">Catatan: </span>
                         {rec.note}
                       </div>
                     )}
@@ -2491,12 +2521,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         controls
                         preload="none"
                         src={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId)}
-                        className="h-9 max-w-[220px]"
+                        className="h-11 w-full sm:w-[240px]"
                       />
                       <a
                         href={getLisanRecordingAudioUrl(rec.scoreKey, rec.studentId, true)}
                         download={rec.fileName}
-                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+                        aria-label={`Unduh rekaman ${rec.studentName}`}
+                        className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Unduh
@@ -2513,7 +2544,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                               // ignore
                             }
                           }}
-                          className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5] transition-colors"
+                          className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5] transition-colors"
                         >
                           {copiedRecKey === recUniqueKey ? (
                             <>
@@ -2541,7 +2572,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           setScoreInput(rec.score !== null ? String(rec.score) : '');
                           setNoteInput(rec.note || '');
                         }}
-                        className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                        className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                           isSelected
                             ? 'bg-[#0F172A] text-white'
                             : 'bg-[#065F46] text-white hover:bg-[#004532]'
@@ -2561,19 +2592,20 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       {/* Kolom Kanan (5/12): Panel Input Skor & Paket Penilaian Gemini Web (Sticky di Desktop) */}
       <div className="xl:col-span-5 xl:sticky xl:top-28 space-y-3">
         {/* Input & Simpan Skor Hasil Penilaian */}
-        <div className="rounded border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden">
+        <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden">
           <div className="px-4 py-3 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#0F172A]">
+            <span className="text-xs font-semibold text-[#0F172A]">
               Input Skor · {activeItemSummary}
             </span>
             {gradingTarget ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold">
                 {gradingTarget.studentName}
                 <button
                   type="button"
                   onClick={() => setGradingTarget(null)}
-                  className="ml-1 text-[#065F46] hover:text-[#B91C1C]"
+                  className="min-h-[40px] min-w-[40px] -my-2 -mr-1 inline-flex items-center justify-center rounded-lg text-[#065F46] hover:text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
                   title="Reset target santri"
+                  aria-label="Reset target santri"
                 >
                   ×
                 </button>
@@ -2587,7 +2619,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
           <div className="p-3.5 space-y-2.5">
             {scoreSyncError && (
-              <div className="rounded border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B]">
+              <div
+                role="alert"
+                className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B]"
+              >
                 {scoreSyncError}
               </div>
             )}
@@ -2597,11 +2632,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   type="number"
                   min={0}
                   max={100}
+                  inputMode="numeric"
                   value={scoreInput}
                   onChange={(e) => setScoreInput(e.target.value)}
                   placeholder="Skor 0–100"
                   aria-label="Skor Ujian Lisan (0 sampai 100)"
-                  className="w-full min-h-[40px] px-3 py-2 rounded border border-[#D6D3CD] bg-white text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#D6D3CD] bg-white text-sm font-semibold text-[#0F172A] placeholder:text-[#64748B] tabular-nums focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
               </div>
               <div className="sm:col-span-8">
@@ -2611,7 +2647,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Catatan singkat (opsional)..."
                   aria-label="Catatan hasil penilaian"
-                  className="w-full min-h-[40px] px-3 py-2 rounded border border-[#D6D3CD] bg-white text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#D6D3CD] bg-white text-xs text-[#0F172A] placeholder:text-[#64748B] focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
               </div>
             </div>
@@ -2622,7 +2658,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 disabled={
                   scoreInput.trim() === '' || Number(scoreInput) < 0 || Number(scoreInput) > 100
                 }
-                className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-[#065F46] hover:bg-[#004532] disabled:bg-slate-300 text-white text-xs font-bold transition-colors"
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#065F46] hover:bg-[#004532] disabled:bg-[#E7E4DE] disabled:text-[#475569] text-white text-xs font-semibold transition-colors"
               >
                 {scoreSavedToast ? (
                   <>
@@ -2642,9 +2678,9 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   onClick={handleClearModeScore}
                   title="Hapus nilai mode ini"
                   aria-label="Hapus nilai mode ini"
-                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-lg border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#991B1B] hover:border-[#FECACA] hover:bg-[#FEF2F2] transition-colors"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -2652,13 +2688,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
 
         {/* Paket Penilaian Gemini Web */}
-        <div className="rounded border border-[#A7F3D0] bg-[#ECFDF5] p-3.5 space-y-2.5">
+        <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3.5 space-y-2.5">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#065F46]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46]">
               <Sparkles className="w-3.5 h-3.5 text-[#065F46]" />
               Bantuan Penilaian Gemini Web
             </div>
-            <p className="text-[11px] text-[#065F46]/90 mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-[#065F46] mt-0.5 leading-relaxed">
               Unduh audio santri di kiri, salin prompt kunci penilaian, lalu upload ke Gemini Web.
             </p>
           </div>
@@ -2666,7 +2702,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={handleCopyPrompt}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#004532] transition-colors"
             >
               {promptCopied ? (
                 <>
@@ -2684,7 +2720,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               href="https://gemini.google.com/app"
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#A7F3D0] bg-white text-[#065F46] text-xs font-bold hover:bg-[#FAF8F4] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#A7F3D0] bg-white text-[#065F46] text-xs font-semibold hover:bg-[#FAF8F4] transition-colors"
             >
               <span>Gemini Web</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -2692,7 +2728,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={() => setShowPromptPreview((v) => !v)}
-              className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D6D3CD] bg-white text-[#475569] text-xs font-semibold hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-[#475569] text-xs font-semibold hover:border-[#065F46] hover:text-[#065F46] transition-colors"
             >
               {showPromptPreview ? 'Tutup' : 'Lihat'}
               {showPromptPreview ? (
@@ -2704,7 +2740,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
 
           {showPromptPreview && (
-            <pre className="whitespace-pre-wrap rounded border border-[#A7F3D0] bg-white p-3 text-xs text-[#0F172A] font-sans leading-relaxed max-h-52 overflow-y-auto">
+            <pre className="whitespace-pre-wrap rounded-lg border border-[#A7F3D0] bg-white p-3 text-xs text-[#0F172A] font-sans leading-relaxed max-h-52 overflow-y-auto">
               {geminiGradingPrompt}
             </pre>
           )}
@@ -2719,7 +2755,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const isPendingConfirm = step1Done && activeRecording?.uploadStatus === 'pending';
     const isSavedInDb = step1Done && activeRecording?.uploadStatus === 'saved';
     return (
-      <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
+      <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-4 space-y-3">
         {/* Micro-stepper alur 3 langkah */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold border-b border-[#D6D3CD] pb-2.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -2759,7 +2795,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               3. Dinilai Pengajar
             </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold">
             <Mic className="w-3 h-3" />
             <span>Rekam Full Otomatis</span>
           </span>
@@ -2768,13 +2804,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded flex items-center justify-center shrink-0 ${
+              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
                 isRecording && !isRecordingPaused
-                  ? 'bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] animate-pulse'
+                  ? 'bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] animate-pulse'
                   : isRecording && isRecordingPaused
-                    ? 'bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309]'
+                    ? 'bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E]'
                     : isPendingConfirm
-                      ? 'bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309]'
+                      ? 'bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E]'
                       : activeRecording
                         ? 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]'
                         : 'bg-white border border-[#D6D3CD] text-[#475569]'
@@ -2784,10 +2820,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-[#0F172A]">
+                <span className="text-xs font-semibold text-[#0F172A]">
                   Rekam Audio · {MODE_LABEL_MAP[activeMode]}
                 </span>
-                <span className="text-xs font-bold text-[#065F46] tabular-nums">
+                <span className="text-xs font-semibold text-[#065F46] tabular-nums">
                   {isRecording
                     ? formatTimer(recSeconds)
                     : activeRecording
@@ -2795,32 +2831,32 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       : '00:00'}
                 </span>
                 {isRecording && !isRecordingPaused && (
-                  <span className="px-2 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold">
                     ● Merekam Otomatis
                   </span>
                 )}
                 {isRecording && isRecordingPaused && (
-                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold">
                     Jeda · AI Berbicara
                   </span>
                 )}
                 {isPendingConfirm && (
-                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold">
                     Menunggu Konfirmasi Kirim
                   </span>
                 )}
                 {activeRecording && !isRecording && activeRecording.uploadStatus === 'uploading' && (
-                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold">
                     Mengirim ke Database...
                   </span>
                 )}
                 {activeRecording && !isRecording && activeRecording.uploadStatus === 'error' && (
-                  <span className="px-2 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold">
                     Gagal Simpan ke Database
                   </span>
                 )}
                 {activeRecording && !isRecording && activeRecording.uploadStatus === 'saved' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
                     <Database className="w-3 h-3" />
                     Tersimpan di Database · {activeRecording.recordedAt}
                   </span>
@@ -2829,7 +2865,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <p
                 className={`text-xs mt-0.5 ${
                   recError || activeRecording?.uploadStatus === 'error'
-                    ? 'text-[#B91C1C] font-medium'
+                    ? 'text-[#991B1B] font-medium'
                     : 'text-[#475569]'
                 }`}
               >
@@ -2853,12 +2889,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {recError && !isRecording && (
               <button
                 type="button"
                 onClick={() => void prepareAutoMicStream()}
-                className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] transition-colors"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#991B1B] text-white text-xs font-semibold hover:bg-[#7F1D1D] transition-colors"
               >
                 <Mic className="w-3.5 h-3.5" />
                 Izinkan Mikrofon
@@ -2866,12 +2902,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             )}
             {activeRecording && !isRecording && (
               <>
-                <audio controls src={activeRecording.url} className="h-10 max-w-[220px]" />
+                <audio controls src={activeRecording.url} className="h-11 w-full sm:w-[240px]" />
                 {activeRecording.uploadStatus === 'error' && activeRecording.blob && (
                   <button
                     type="button"
                     onClick={handleConfirmSubmitRecording}
-                    className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] transition-colors"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#991B1B] text-white text-xs font-semibold hover:bg-[#7F1D1D] transition-colors"
                   >
                     <Database className="w-3.5 h-3.5" />
                     Simpan Ulang
@@ -2883,7 +2919,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     onClick={() => handleDeleteRecording(scoreKey)}
                     title={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
                     aria-label={`Hapus rekaman ${MODE_LABEL_MAP[activeMode]}`}
-                    className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-lg border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#991B1B] hover:border-[#FECACA] hover:bg-[#FEF2F2] transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -2895,12 +2931,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
         {/* Konfirmasi kirim rekaman untuk dinilai atau ulangi */}
         {isPendingConfirm && activeRecording?.blob && (
-          <div className="rounded-md border-2 border-[#F59E0B] bg-[#FFFBEB] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-xl border-2 border-[#B45309] bg-[#FEF3C7] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="text-xs font-bold text-[#92400E]">
+              <div className="text-xs font-semibold text-[#92400E]">
                 Konfirmasi Pengiriman Rekaman
               </div>
-              <p className="text-xs text-[#78350F] leading-relaxed">
+              <p className="text-xs text-[#92400E] leading-relaxed">
                 Apakah rekaman <strong>{MODE_LABEL_MAP[activeMode]}</strong> ini lanjut dikirim ke
                 database untuk dinilai pengajar, atau mau mengulang rekaman?
               </p>
@@ -2909,7 +2945,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <button
                 type="button"
                 onClick={handleRetryRecording}
-                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded border border-[#D6D3CD] bg-white hover:border-[#B45309] hover:text-[#B45309] text-xs font-bold text-[#0F172A] transition-colors"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#B45309] hover:text-[#92400E] text-xs font-semibold text-[#0F172A] transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Ulangi Rekaman
@@ -2917,7 +2953,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSubmitConfirmModal(true)}
-                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-[#065F46] hover:bg-[#004532] text-white text-xs font-bold transition-colors"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-xs font-semibold transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
                 Lanjut Kirim untuk Dinilai
@@ -3079,32 +3115,32 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
   const renderRefTable = () => (
     <div className="space-y-1.5">
-      <div className="sm:hidden text-xs font-medium text-emerald-800 bg-emerald-50/80 border border-emerald-200 rounded-md px-2.5 py-1.5 text-center">
+      <div className="sm:hidden text-xs font-medium text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-2.5 py-1.5 text-center">
         ← Geser tabel ke kiri/kanan untuk melihat semua {activeShighatColumns.length} kolom →
       </div>
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+      <div className="overflow-x-auto rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-2.5">
         <table className="w-full text-right border-collapse" dir="rtl" lang="ar">
           <thead>
-            <tr className="border-b border-slate-200 text-xs text-slate-700">
-              <th className="sticky right-0 z-10 bg-slate-100 py-2 px-2.5 font-bold border-l border-slate-200">
+            <tr className="border-b border-[#D6D3CD] text-xs text-[#0F172A]">
+              <th className="sticky right-0 z-10 bg-[#F4F0EA] py-2 px-2.5 font-bold border-l border-[#D6D3CD] shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                 البناء
               </th>
               {activeShighatColumns.map((col) => (
-                <th key={col.key} className="py-2 px-2.5 font-bold whitespace-nowrap">
+                <th key={col.key} className="py-2 px-2.5 font-bold whitespace-nowrap leading-[2.0] bg-[#F4F0EA]">
                   {col.labelAr}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200/80 text-sm font-arabic">
+          <tbody className="divide-y divide-[#E7E4DE] text-sm font-arabic">
             {activeRefRows.map((row) => (
               <tr
                 key={row.id}
-                className={row.id === 'wazan' ? 'bg-emerald-50/80 font-bold' : 'bg-white'}
+                className={row.id === 'wazan' ? 'bg-[#ECFDF5] font-bold' : 'bg-white'}
               >
                 <td
-                  className={`sticky right-0 z-10 py-2 px-2.5 text-xs font-sans font-semibold text-slate-700 whitespace-nowrap border-l border-slate-200 ${
-                    row.id === 'wazan' ? 'bg-emerald-50' : 'bg-white'
+                  className={`sticky right-0 z-10 py-2 px-2.5 text-xs font-sans font-semibold text-[#0F172A] whitespace-nowrap border-l border-[#D6D3CD] shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)] ${
+                    row.id === 'wazan' ? 'bg-[#ECFDF5]' : 'bg-white'
                   }`}
                 >
                   {row.id === 'wazan' ? 'الميزان (Wazan)' : row.binaAr}
@@ -3112,7 +3148,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {activeShighatColumns.map((col) => (
                   <td
                     key={col.key}
-                    className="py-2 px-2.5 text-base sm:text-lg text-slate-900 whitespace-nowrap"
+                    className="py-2 px-2.5 text-base sm:text-lg text-[#0F172A] whitespace-nowrap leading-[2.0]"
                   >
                     {row[col.key]}
                   </td>
@@ -3133,34 +3169,34 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     const ungradedCount = adminRecordings.length - gradedCount;
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded border border-[#D6D3CD] bg-white px-4 py-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="rounded-xl border border-[#D6D3CD] bg-white px-4 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
               Total Rekaman
             </div>
-            <div className="text-xl font-bold text-[#0F172A] tabular-nums mt-0.5">
+            <div className="text-xl font-semibold text-[#0F172A] tabular-nums mt-0.5">
               {adminRecordings.length}
             </div>
           </div>
-          <div className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#065F46]">
+          <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#065F46]">
               Sudah Dinilai
             </div>
-            <div className="text-xl font-bold text-[#065F46] tabular-nums mt-0.5">
+            <div className="text-xl font-semibold text-[#065F46] tabular-nums mt-0.5">
               {gradedCount}
             </div>
           </div>
-          <div className="rounded border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#92400E]">
               Belum Dinilai
             </div>
-            <div className="text-xl font-bold text-[#B45309] tabular-nums mt-0.5">
+            <div className="text-xl font-semibold text-[#92400E] tabular-nums mt-0.5">
               {ungradedCount}
             </div>
           </div>
         </div>
 
-        <div className="bg-white border border-[#D6D3CD] rounded p-4 sm:p-5">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 sm:p-5">
           {renderAdminGradingPanel()}
         </div>
       </div>
@@ -3181,31 +3217,31 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   Evaluasi Pelafalan &amp; Hafalan
                 </span>
                 {canGradeLisan ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 text-[11px] font-bold text-[#B45309]">
+                  <span className="inline-flex items-center gap-1 rounded bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E]">
                     <Lock className="w-3 h-3" />
                     Mode Admin
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 text-[11px] font-bold text-[#065F46]">
+                  <span className="inline-flex items-center gap-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 text-[11px] font-semibold text-[#065F46]">
                     Ujian Resmi Reguler 2
                   </span>
                 )}
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+              <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F172A] tracking-tight">
                 Ujian Lisan {babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}
               </h1>
               <p className="text-sm text-[#475569]">
                 Pilih kelompok Bina&apos;, tentukan mode latihan lisan, dan rekam bacaan tashrif untuk dinilai admin. Nilai otomatis masuk ke {babMeta.title}.
               </p>
             </div>
-            <aside className="bg-white border border-[#D6D3CD] rounded-md px-5 py-4 sm:px-7 sm:py-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 shrink-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded-full shrink-0">
+            <aside className="bg-white border border-[#D6D3CD] rounded-xl px-5 py-4 sm:px-7 sm:py-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 shrink-0">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded shrink-0">
                 Wazan Pokok
               </span>
               <div
                 dir="rtl"
                 lang="ar"
-                className="font-arabic text-3xl sm:text-4xl font-bold text-[#0F172A] leading-[1.9]"
+                className="font-arabic text-3xl sm:text-4xl font-bold text-[#0F172A] leading-[2.1]"
               >
                 {babMeta.wazanAr}
               </div>
@@ -3213,31 +3249,33 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
         )}
 
-        {/* Bab 1 Main Ujian Lisan Workspace (Selaras dengan Stitch Kitab Cetak) */}
+        {/* Main Ujian Lisan Workspace (Kitab-Cetak) */}
         <div className="space-y-5">
-          {showRefTable && renderRefTable()}
+          {!embedded && showRefTable && renderRefTable()}
 
           {/* Scope & Jenis Soal Picker (12-col split identical to Ujian Tulisan) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* 1. Pilih Cakupan Bina' (7 cols) */}
             <div className="lg:col-span-7 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#0F172A]">
                   1. Pilih Cakupan Bina&apos; (Ujian Lisan)
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowRefTable((v) => !v)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors"
-                >
-                  <BookOpen className="w-3.5 h-3.5 text-[#065F46]" />
-                  <span>Tabel Kitab</span>
-                  {showRefTable ? (
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  )}
-                </button>
+                {!embedded && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRefTable((v) => !v)}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-[#D6D3CD] bg-white hover:border-[#065F46] hover:text-[#065F46] px-3 py-1.5 text-xs font-semibold text-[#475569] transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[#065F46]" />
+                    <span>Tabel Kitab</span>
+                    {showRefTable ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {babMeta.binaIds.map((binaId) => {
@@ -3249,15 +3287,15 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       key={binaId}
                       type="button"
                       onClick={() => handleSelectBina(binaId)}
-                      className={`h-full rounded-md bg-white p-4 text-left flex flex-col justify-between gap-2.5 transition-colors ${
+                      className={`h-full rounded-xl p-4 text-left flex flex-col justify-between gap-2.5 transition-colors ${
                         active
-                          ? 'border-2 border-[#065F46]'
-                          : 'border border-[#D6D3CD] hover:border-[#065F46]'
+                          ? 'border-2 border-[#065F46] bg-[#ECFDF5]'
+                          : 'border border-[#D6D3CD] bg-white hover:border-[#065F46]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-sm font-bold text-[#0F172A] block">{title}</span>
+                          <span className="text-sm font-semibold text-[#0F172A] block">{title}</span>
                           <span className="text-xs font-medium text-[#475569] tabular-nums">
                             15 Soal Lisan
                           </span>
@@ -3275,7 +3313,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       <div
                         dir="rtl"
                         lang="ar"
-                        className="pt-2 border-t border-[#E2E8F0] font-arabic text-lg sm:text-xl text-[#0F172A] text-right leading-[2]"
+                        className="pt-2 border-t border-[#E7E4DE] font-arabic text-lg sm:text-xl text-[#0F172A] text-right leading-[2.0]"
                       >
                         {verbs}
                       </div>
@@ -3286,22 +3324,22 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectBina('all')}
-                  className={`sm:col-span-2 rounded-md bg-white p-4 text-left flex items-center justify-between gap-4 transition-colors ${
+                  className={`sm:col-span-2 rounded-xl p-4 text-left flex items-center justify-between gap-4 transition-colors ${
                     selectedBina === 'all'
-                      ? 'border-2 border-[#065F46] bg-emerald-50/30'
-                      : 'border border-[#D6D3CD] hover:border-[#065F46]'
+                      ? 'border-2 border-[#065F46] bg-[#ECFDF5]'
+                      : 'border border-[#D6D3CD] bg-white hover:border-[#065F46]'
                   }`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">
+                      <span className="text-sm font-semibold text-[#0F172A]">
                         {babMeta.allScopeTitle}
                       </span>
-                      <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-slate-700 tabular-nums">
+                      <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#D6D3CD] text-[#475569] tabular-nums">
                         15 Soal
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="text-xs text-[#475569] mt-1">
                       {babMeta.allScopeSubtitle}
                     </p>
                   </div>
@@ -3313,8 +3351,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             {/* 2. Pilih Jenis Soal (5 cols) */}
             <div className="lg:col-span-5 space-y-3.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">2. Pilih Jenis Ujian Lisan</h3>
-                <span className="text-xs font-medium text-slate-500">
+                <h3 className="text-sm font-semibold text-[#0F172A]">2. Pilih Jenis Ujian Lisan</h3>
+                <span className="text-xs font-medium text-[#475569]">
                   {totalLisanBankSize} bank soal
                 </span>
               </div>
@@ -3329,10 +3367,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       key={modeId}
                       type="button"
                       onClick={() => handleSelectMode(modeId)}
-                      className={`w-full min-h-[56px] rounded-md bg-white px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
+                      className={`w-full min-h-[56px] rounded-xl px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
                         active
-                          ? 'border-2 border-[#065F46] bg-emerald-50/30'
-                          : 'border border-[#D6D3CD] hover:border-[#065F46]'
+                          ? 'border-2 border-[#065F46] bg-[#ECFDF5]'
+                          : 'border border-[#D6D3CD] bg-white hover:border-[#065F46]'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -3346,10 +3384,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                           {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                         <div>
-                          <div className="text-sm font-bold text-slate-900">
+                          <div className="text-sm font-semibold text-[#0F172A]">
                             {MODE_META[modeId].label}
                           </div>
-                          <div className="text-xs text-slate-600 tabular-nums">
+                          <div className="text-xs text-[#475569] tabular-nums">
                             {MODE_META[modeId].countLabel}
                             {savedEntry ? ` · Skor ${savedEntry.score}` : ''}
                           </div>
@@ -3357,23 +3395,23 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {modeRec && (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#065F46] border border-emerald-200 tabular-nums">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] tabular-nums">
                             <Mic className="w-3 h-3" />
                             {formatTimer(modeRec.durationSec)}
                           </span>
                         )}
                         {savedEntry ? (
                           <span
-                            className={`text-xs font-bold px-2 py-0.5 rounded ${
+                            className={`text-xs font-semibold px-2 py-0.5 rounded border ${
                               savedEntry.score >= PASSING_SCORE
-                                ? 'bg-emerald-50 text-[#065F46] border border-emerald-200'
-                                : 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
+                                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                             }`}
                           >
                             {savedEntry.score >= PASSING_SCORE ? 'Dinilai' : 'Ulangi'}
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
                             Belum
                           </span>
                         )}
@@ -3383,38 +3421,38 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 })}
               </div>
 
-              <div className="rounded-md bg-[#FAF8F4] border border-[#D6D3CD] p-3.5 space-y-1">
-                <div className="text-xs font-bold text-slate-600">Deskripsi Jenis Terpilih</div>
-                <p className="text-xs text-slate-800 leading-relaxed">
+              <div className="rounded-lg bg-[#FAF8F4] border border-[#D6D3CD] p-3.5 space-y-1">
+                <div className="text-xs font-semibold text-[#475569]">Deskripsi Jenis Terpilih</div>
+                <p className="text-xs text-[#0F172A] leading-relaxed">
                   {MODE_META[activeMode].description}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Rekap Nilai & Rekaman Audio Ujian Lisan (Stitch Agent Warm Parchment Header) */}
-          <div className="rounded-md border border-[#D6D3CD] bg-white overflow-hidden">
+          {/* Rekap Nilai & Rekaman Audio Ujian Lisan */}
+          <div className="rounded-xl border border-[#D6D3CD] bg-white overflow-hidden">
             <div className="px-5 py-3 border-b border-[#D6D3CD] bg-[#F4F0EA] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-[#065F46]" />
-                <span className="text-xs font-bold text-slate-900">
+                <span className="text-xs font-semibold text-[#0F172A]">
                   Rekap Nilai &amp; Audio Ujian Lisan · {BINA_SCOPE_META[selectedBina].title} (KKM{' '}
                   {PASSING_SCORE})
                 </span>
               </div>
               {lisanSummary.avg !== null ? (
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-bold border ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold border ${
                     lisanSummary.passed
-                      ? 'bg-emerald-50 text-[#065F46] border-emerald-200'
-                      : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                      : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                   }`}
                 >
                   Rata-rata: {lisanSummary.avg} ({lisanSummary.passed ? 'Lulus KKM' : 'Belum Lulus'}
                   ) · Masuk Ujian Utama
                 </span>
               ) : (
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-[#475569]">
                   {canGradeLisan
                     ? `Nilai yang disimpan otomatis masuk ke Nilai Akhir ${babMeta.title}`
                     : 'Rekam audio tiap jenis soal lalu konfirmasi kirim ke database untuk dinilai Admin Shorof'}
@@ -3431,32 +3469,32 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 return (
                   <div
                     key={modeId}
-                    className="rounded-lg bg-[#FAF8F4]/70 border border-[#D6D3CD] px-3.5 py-3 space-y-2"
+                    className="rounded-xl bg-[#FAF8F4] border border-[#D6D3CD] px-3.5 py-3 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs font-bold text-slate-800">
+                        <div className="text-xs font-semibold text-[#0F172A]">
                           {MODE_META[modeId].label}
                         </div>
-                        <div className="text-xs text-slate-600">
+                        <div className="text-xs text-[#475569]">
                           {rec ? `Audio ${formatTimer(rec.durationSec)}` : 'Belum direkam'}
                         </div>
                       </div>
                       <span
-                        className={`text-base font-extrabold tabular-nums ${
+                        className={`text-base font-semibold tabular-nums ${
                           entry
                             ? passed
                               ? 'text-[#065F46]'
-                              : 'text-[#B45309]'
-                            : 'text-slate-500'
+                              : 'text-[#92400E]'
+                            : 'text-[#475569]'
                         }`}
                       >
                         {entry ? entry.score : '—'}
                       </span>
                     </div>
                     {entry?.note && (
-                      <div className="rounded bg-white border border-[#E5E2DC] px-2.5 py-2 text-[11px] text-slate-700 leading-relaxed">
-                        <span className="font-bold text-slate-900">Catatan: </span>
+                      <div className="rounded-lg bg-white border border-[#E7E4DE] px-2.5 py-2 text-[11px] text-[#475569] leading-relaxed">
+                        <span className="font-semibold text-[#0F172A]">Catatan: </span>
                         {entry.note}
                       </div>
                     )}
@@ -3466,7 +3504,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         onClick={() =>
                           setExpandedLobbyKeyMode((prev) => (prev === modeId ? null : modeId))
                         }
-                        className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[#065F46] bg-white hover:bg-[#ECFDF5] text-[#065F46] text-xs font-bold transition-colors"
+                        className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#065F46] bg-white hover:bg-[#ECFDF5] text-[#065F46] text-xs font-semibold transition-colors"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>
@@ -3477,11 +3515,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       </button>
                     )}
                     {rec && (
-                      <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]/70">
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-[#D6D3CD]">
                         <span
-                          className={`min-h-[36px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border ${
+                          className={`min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${
                             rec.uploadStatus === 'pending'
-                              ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
+                              ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
                               : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
                           }`}
                         >
@@ -3496,7 +3534,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                             onClick={() => handleDeleteRecording(key)}
                             title={`Hapus rekaman ${MODE_META[modeId].label}`}
                             aria-label={`Hapus rekaman ${MODE_META[modeId].label}`}
-                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded border border-[#D6D3CD] bg-white text-slate-600 hover:text-rose-600 hover:border-rose-300 transition-colors"
+                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-2 rounded-lg border border-[#D6D3CD] bg-white text-[#475569] hover:text-[#991B1B] hover:border-[#FECACA] hover:bg-[#FEF2F2] transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -3515,12 +3553,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
 
           {/* Launch Bar (Identical to Ujian Tulisan) */}
-          <div className="bg-white border border-[#D6D3CD] rounded-lg px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
+          <div className="bg-white border border-[#D6D3CD] rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] tabular-nums">
               <span>
                 Jenis terpilih:{' '}
-                <strong className="text-slate-900">{MODE_META[activeMode].label}</strong>{' '}
-                <span className="text-slate-500">
+                <strong className="text-[#0F172A]">{MODE_META[activeMode].label}</strong>{' '}
+                <span className="text-[#475569]">
                   (acak dari {lisanBankSizes[activeMode]} bank)
                 </span>
               </span>
@@ -3531,14 +3569,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               <span aria-hidden="true">·</span>
               <span>
                 Audio terekam:{' '}
-                <strong className="text-slate-900">{recordedCountForBina} / 3</strong>
+                <strong className="text-[#0F172A]">{recordedCountForBina} / 3</strong>
               </span>
             </div>
 
             <button
               type="button"
               onClick={handleStartSession}
-              className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded px-5 py-2.5 text-sm font-bold transition-colors shrink-0 ${
+              className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors shrink-0 ${
                 isActiveModeSubmitted
                   ? 'bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0]'
                   : 'bg-[#065F46] hover:bg-[#004532] text-white'
@@ -3560,7 +3598,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
           {/* Panel Cek Rekaman & Penilaian Langsung di Lobi — Khusus Superadmin & Admin Shorof */}
           {canGradeLisan && (
-            <div className="bg-white border border-[#D6D3CD] rounded-lg p-4 sm:p-5 space-y-4">
+            <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 sm:p-5 space-y-4">
               {renderAdminGradingPanel()}
             </div>
           )}
@@ -3577,19 +3615,19 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     return (
       <div className="space-y-5">
         {/* Top Session Bar */}
-        <div className="bg-white border border-[#D6D3CD] rounded-md px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl px-4 py-3 sm:px-5 sm:py-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleExitToLobby}
-              className="min-h-[38px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#065F46] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#475569] hover:text-[#065F46] hover:bg-[#FAF8F4] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Kembali ke Lobi
             </button>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#065F46] text-white font-bold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#065F46] text-white font-semibold">
                 <Mic className="w-3 h-3" />
                 {MODE_META[activeMode].label}
               </span>
@@ -3603,21 +3641,21 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
         </div>
 
-        {/* Readiness Warning Card (Printed-Kitab) */}
-        <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+        {/* Readiness Warning Card (Kitab-Cetak) */}
+        <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
           <div className="px-5 py-4 sm:px-6 sm:py-5 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-[11px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[11px] font-semibold uppercase tracking-wider">
                 <Volume2 className="w-3.5 h-3.5" />
                 Persiapan Sebelum Mulai
               </span>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
+              <h1 className="font-display text-xl sm:text-2xl font-semibold text-[#0F172A]">
                 Sudah Siap Memulai Ujian Lisan?
               </h1>
               <p className="text-xs sm:text-sm text-[#475569]">
                 Paket: <strong className="text-[#0F172A]">{MODE_META[activeMode].label}</strong> ·{' '}
                 <strong className="text-[#0F172A]">{BINA_SCOPE_META[selectedBina].title}</strong> ({babId === 'r2-bab-2' ? 'Bab 2' : 'Bab 1'}:{' '}
-                <span dir="rtl" lang="ar" className="font-arabic text-base font-bold text-[#0F172A]">
+                <span dir="rtl" lang="ar" className="font-arabic text-base font-bold leading-[2.0] text-[#0F172A]">
                   {babMeta.wazanAr}
                 </span>
                 )
@@ -3629,7 +3667,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 if (sfxMuted) setSfxMuted(false);
                 playTing();
               }}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-[#D6D3CD] bg-white text-xs font-bold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D6D3CD] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
             >
               <Volume2 className="w-4 h-4 text-[#065F46]" />
               Uji Bunyi Speaker
@@ -3638,12 +3676,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
           <div className="p-5 sm:p-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
-                <span className="w-8 h-8 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center shrink-0 mt-0.5">
                   <Volume2 className="w-4 h-4" />
                 </span>
                 <div>
-                  <div className="text-sm font-bold text-[#0F172A]">
+                  <div className="text-sm font-semibold text-[#0F172A]">
                     Pastikan Volume Aktif &amp; Tidak Di-mute
                   </div>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed">
@@ -3653,12 +3691,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
-                <span className="w-8 h-8 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center shrink-0 mt-0.5">
                   <Mic className="w-4 h-4" />
                 </span>
                 <div>
-                  <div className="text-sm font-bold text-[#0F172A]">
+                  <div className="text-sm font-semibold text-[#0F172A]">
                     Siapkan Mikrofon &amp; Tempat Tenang
                   </div>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed">
@@ -3668,12 +3706,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
-                <span className="w-8 h-8 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] flex items-center justify-center shrink-0 mt-0.5">
                   <BookOpen className="w-4 h-4" />
                 </span>
                 <div>
-                  <div className="text-sm font-bold text-[#0F172A]">
+                  <div className="text-sm font-semibold text-[#0F172A]">
                     Fokus pada Harakat &amp; Kelancaran
                   </div>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed">
@@ -3683,12 +3721,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
-                <span className="w-8 h-8 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-4 flex items-start gap-3">
+                <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0 mt-0.5">
                   <Download className="w-4 h-4" />
                 </span>
                 <div>
-                  <div className="text-sm font-bold text-[#0F172A]">
+                  <div className="text-sm font-semibold text-[#0F172A]">
                     Rekaman Full Otomatis
                   </div>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed">
@@ -3707,14 +3745,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 <button
                   type="button"
                   onClick={handleExitToLobby}
-                  className="min-h-[44px] px-4 py-2.5 rounded border border-[#D6D3CD] bg-white text-xs sm:text-sm font-bold text-[#475569] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+                  className="min-h-[44px] px-4 py-2.5 rounded-lg border border-[#D6D3CD] bg-white text-xs sm:text-sm font-semibold text-[#475569] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmReady}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded bg-[#065F46] hover:bg-[#004532] text-white text-sm font-bold transition-colors"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-sm font-semibold transition-colors"
                 >
                   <Check className="w-4 h-4" />
                   Saya Siap, Buka Soal
@@ -3732,20 +3770,20 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   // =========================================================================
   return (
     <div className="space-y-5">
-      {/* Top Session Bar (Printed-Kitab) */}
-      <div className="bg-white border border-[#D6D3CD] rounded-md px-4 py-3 sm:px-5 sm:py-3.5">
+      {/* Top Session Bar (Kitab-Cetak) */}
+      <div className="bg-white border border-[#D6D3CD] rounded-xl px-4 py-3 sm:px-5 sm:py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={handleExitToLobby}
-            className="min-h-[38px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#065F46] transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#475569] hover:text-[#065F46] hover:bg-[#FAF8F4] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Keluar Ujian
           </button>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#065F46] text-white font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#065F46] text-white font-semibold">
               <Mic className="w-3 h-3" />
               {MODE_META[activeMode].label}
             </span>
@@ -3757,7 +3795,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() =>
@@ -3791,7 +3829,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   return next;
                 })
               }
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
             >
               {sfxMuted ? (
                 <VolumeX className="w-3.5 h-3.5 text-[#475569]" />
@@ -3803,7 +3841,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={openActiveLisanReportModal}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#475569] hover:border-[#D97706] hover:bg-[#FEF3C7]/60 hover:text-[#92400E] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#475569] hover:border-[#B45309] hover:bg-[#FEF3C7] hover:text-[#92400E] transition-colors"
             >
               <Flag className="w-3.5 h-3.5" />
               <span>Laporkan Soal</span>
@@ -3811,7 +3849,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             <button
               type="button"
               onClick={() => setShowRefTable((v) => !v)}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] text-xs font-semibold text-[#0F172A] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#065F46]" />
               <span>Tabel Kitab</span>
@@ -3829,10 +3867,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
       {/* ==================== MODE 1: FLASHCARD KILAT ==================== */}
       {activeMode === 'flashcard' && (
-        <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
           <div className="px-5 py-4 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0F172A]">
+              <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0F172A]">
                 02 · Flashcard Kilat · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
@@ -3840,7 +3878,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold">
                 <Volume2 className="w-3.5 h-3.5" />
                 Suara Gemini · Laki-laki
               </span>
@@ -3854,7 +3892,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       setFcSpeedSec(sec);
                       setFcSecLeft(sec);
                     }}
-                    className={`min-h-[38px] px-3 py-1.5 rounded text-xs font-bold border transition-colors disabled:opacity-50 ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors disabled:opacity-50 ${
                       fcSpeedSec === sec
                         ? 'bg-[#065F46] text-white border-[#065F46]'
                         : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#065F46]'
@@ -3872,10 +3910,10 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
             {isActiveModeSubmitted ? (
               renderSubmittedLockStage()
             ) : (
-            <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-6 text-center space-y-4">
+            <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-6 text-center space-y-4">
               {fcFinished ? (
                 <div className="space-y-4">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
                     <Check className="w-3.5 h-3.5" />
                     Sesi Flashcard Selesai ({fcDeck.length} Kartu)
                   </div>
@@ -3888,7 +3926,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                         setFcIndex(0);
                         setFcSecLeft(fcSpeedSec);
                       }}
-                      className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#065F46] text-white text-xs font-bold hover:bg-[#004532] transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#004532] transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Ulangi Sesi
@@ -3905,14 +3943,14 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       {currentCard.binaLabel}
                     </span>
                     {fcSpeaking ? (
-                      <span className="inline-flex items-center gap-1 text-[#065F46] font-bold animate-pulse">
+                      <span className="inline-flex items-center gap-1 text-[#065F46] font-semibold animate-pulse">
                         <Volume2 className="w-3.5 h-3.5" />
                         Membacakan...
                       </span>
                     ) : (
                       <span
-                        className={`tabular-nums font-bold ${
-                          fcRunning && fcSecLeft <= 1 ? 'text-[#B91C1C]' : 'text-[#065F46]'
+                        className={`tabular-nums font-semibold ${
+                          fcRunning && fcSecLeft <= 1 ? 'text-[#991B1B]' : 'text-[#065F46]'
                         }`}
                       >
                         {fcSecLeft} dtk
@@ -3920,7 +3958,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     )}
                   </div>
 
-                  <div className="w-full h-2 rounded-full bg-[#E2E8F0] overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-[#E7E4DE] overflow-hidden">
                     <div
                       className={`h-full transition-all duration-300 ${
                         fcSpeaking ? 'bg-[#B45309]' : 'bg-[#065F46]'
@@ -3935,7 +3973,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white border border-[#D6D3CD] text-[#065F46]">
                       <Volume2 className={`w-7 h-7 ${fcSpeaking ? 'animate-pulse text-[#B45309]' : ''}`} />
                     </div>
-                    <div className="text-sm font-bold text-[#0F172A]">
+                    <div className="text-sm font-semibold text-[#0F172A]">
                       Soal Audio #{fcIndex + 1}
                     </div>
                     <p className="text-xs text-[#475569] max-w-md mx-auto">
@@ -3947,8 +3985,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <button
                       type="button"
                       onClick={handleToggleFlashcard}
-                      className={`min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded text-sm font-bold text-white transition-colors ${
-                        fcRunning ? 'bg-[#0F172A] hover:bg-slate-800' : 'bg-[#065F46] hover:bg-[#004532]'
+                      className={`min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-colors ${
+                        fcRunning ? 'bg-[#0F172A] hover:bg-[#1E293B]' : 'bg-[#065F46] hover:bg-[#004532]'
                       }`}
                     >
                       {fcRunning ? (
@@ -3967,7 +4005,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       type="button"
                       disabled={sfxMuted}
                       onClick={handleReplayFlashcardAudio}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-[#D6D3CD] bg-white text-[#0F172A] text-sm font-bold hover:border-[#065F46] hover:text-[#065F46] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#D6D3CD] bg-white text-[#0F172A] text-sm font-semibold hover:border-[#065F46] hover:text-[#065F46] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       title={sfxMuted ? 'Aktifkan bunyi terlebih dahulu' : 'Putar ulang suara kartu ini'}
                     >
                       <Volume2 className="w-4 h-4 text-[#065F46]" />
@@ -3986,17 +4024,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
       {/* ==================== MODE 2: SAMBUNG SUARA ==================== */}
       {activeMode === 'sambung' && (
-        <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
           <div className="px-5 py-4 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0F172A]">
+              <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0F172A]">
                 01 · Sambung Suara · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
                 Dengarkan bacaan awal yang dibacakan suara AI (berhenti bervariasi: Madhi, Mudhari&apos;, Mashdar, atau Isim Fa&apos;il), lalu setelah aba-aba &ldquo;Silakan lengkapi sampai selesai&rdquo; dan bunyi BEEP sambung sisa shighat sampai selesai.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold">
               <Volume2 className="w-3.5 h-3.5" />
               Suara Gemini · Laki-laki
             </span>
@@ -4020,7 +4058,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     setCrSecLeft(item.replySeconds);
                   }}
                   aria-label={`Soal ${idx + 1}`}
-                  className={`min-h-[38px] min-w-[42px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
+                  className={`min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                     activeCrItem.id === item.id
                       ? 'bg-[#065F46] text-white border-[#065F46]'
                       : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#065F46]'
@@ -4031,35 +4069,35 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               ))}
             </div>
 
-            <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-5 sm:p-6 space-y-4 text-center">
+            <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-5 sm:p-6 space-y-4 text-center">
               <div>
                 {crPhase === 'idle' && (
-                  <span className="px-3 py-1 rounded-full bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-bold">
+                  <span className="px-3 py-1 rounded bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-semibold">
                     Siap Mendengarkan Bacaan Awal ({activeCrItem.binaLabel})
                   </span>
                 )}
                 {crPhase === 'prompting' && (
-                  <span className="px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
+                  <span className="px-3 py-1 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold">
                     Audio Bacaan Awal Sedang Diputar...
                   </span>
                 )}
                 {crPhase === 'replying' && (
-                  <span className="px-3 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold tabular-nums">
+                  <span className="px-3 py-1 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold tabular-nums">
                     {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Menyambung Sisa Shighat ({crSecLeft} dtk)
                   </span>
                 )}
                 {crPhase === 'done' && (
-                  <span className="px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
+                  <span className="px-3 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
                     Sesi Sambung Suara Selesai!
                   </span>
                 )}
               </div>
 
-              <div className="rounded-md bg-white border border-[#D6D3CD] p-5 space-y-2">
+              <div className="rounded-xl bg-white border border-[#D6D3CD] p-5 space-y-2">
                 <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F4] border border-[#D6D3CD] text-[#065F46]">
                   <Volume2 className={`w-6 h-6 ${crPhase === 'prompting' ? 'animate-pulse text-[#B45309]' : ''}`} />
                 </div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#065F46]">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#065F46]">
                   Soal Audio · Mode Menyimak
                 </div>
                 <p className="text-xs text-[#475569] max-w-md mx-auto">
@@ -4073,7 +4111,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <button
                       type="button"
                       onClick={handleAdvanceSambung}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-[#065F46] text-white text-sm font-bold hover:bg-[#004532] transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
                     >
                       <Check className="w-4 h-4" />
                       {crActiveIdxRef.current < filteredSambungItems.length - 1
@@ -4083,7 +4121,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <button
                       type="button"
                       onClick={handleStopSambung}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded bg-[#0F172A] text-white text-sm font-bold hover:bg-slate-800 transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
                     >
                       <Square className="w-4 h-4" />
                       Hentikan Sesi
@@ -4093,7 +4131,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <button
                     type="button"
                     onClick={handleStopSambung}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-[#0F172A] text-white text-sm font-bold hover:bg-slate-800 transition-colors"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
                   >
                     <Square className="w-4 h-4" />
                     Hentikan Sesi
@@ -4102,7 +4140,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleStartSambung(0)}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-[#065F46] text-white text-sm font-bold hover:bg-[#004532] transition-colors"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
                   >
                     {crPhase === 'done' ? <RotateCcw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                     {crPhase === 'done'
@@ -4122,17 +4160,17 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
 
       {/* ==================== MODE 3: KOREKSI TASHRIF (AUDIO) ==================== */}
       {activeMode === 'gundul' && (
-        <div className="bg-white border border-[#D6D3CD] rounded-md overflow-hidden">
+        <div className="bg-white border border-[#D6D3CD] rounded-xl overflow-hidden">
           <div className="px-5 py-4 bg-[#F4F0EA] border-b border-[#D6D3CD] flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0F172A]">
+              <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0F172A]">
                 03 · Koreksi Tashrif · {BINA_SCOPE_META[selectedBina].title}
               </h1>
               <p className="text-xs text-[#475569] mt-0.5">
                 Siapkan kertas atau catatan untuk menandai kata yang salah. Setiap kalimat Arab diputar 3×, lalu setelah bunyi BEEP sebutkan kata yang salah beserta pembetulannya.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold">
               <Volume2 className="w-3.5 h-3.5" />
               Suara Gemini · Laki-laki
             </span>
@@ -4157,7 +4195,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       setKtSecLeft(item.replySeconds);
                     }}
                     aria-label={`Soal ${idx + 1}`}
-                    className={`min-h-[38px] min-w-[42px] px-3 py-1.5 rounded text-xs font-bold border transition-colors ${
+                    className={`min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                       activeKtItem.id === item.id
                         ? 'bg-[#065F46] text-white border-[#065F46]'
                         : 'bg-white text-[#475569] border-[#D6D3CD] hover:border-[#065F46] hover:text-[#065F46]'
@@ -4169,36 +4207,36 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               </div>
             )}
 
-            <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] p-5 sm:p-6 space-y-4 text-center">
+            <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] p-5 sm:p-6 space-y-4 text-center">
               <div>
                 {ktPhase === 'idle' && (
-                  <span className="px-3 py-1 rounded-full bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-bold">
+                  <span className="px-3 py-1 rounded bg-[#F4F0EA] border border-[#D6D3CD] text-[#475569] text-xs font-semibold">
                     Siap Mendengarkan Audio Tashrif ({activeKtItem.binaLabel})
                   </span>
                 )}
                 {ktPhase === 'speaking' && (
-                  <span className="px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs font-bold">
+                  <span className="px-3 py-1 rounded bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-semibold">
                     Audio Tashrif Sedang Dibacakan
                     {ktPlayCount > 0 ? ` (Pemutaran ${ktPlayCount}/3)` : ''}... Simak Bagian yang Salah!
                   </span>
                 )}
                 {ktPhase === 'replying' && (
-                  <span className="px-3 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold tabular-nums">
+                  <span className="px-3 py-1 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold tabular-nums">
                     {isRecording ? '● MEREKAM · ' : ''}BEEP! Giliran Membenarkan Tashrif ({ktSecLeft} dtk)
                   </span>
                 )}
                 {ktPhase === 'done' && (
-                  <span className="px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-bold">
+                  <span className="px-3 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
                     Sesi Koreksi Tashrif Selesai!
                   </span>
                 )}
               </div>
 
-              <div className="rounded-md bg-white border border-[#D6D3CD] p-5 space-y-2">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F4] border border-[#D6D3CD] text-[#B45309]">
+              <div className="rounded-xl bg-white border border-[#D6D3CD] p-5 space-y-2">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F4] border border-[#D6D3CD] text-[#92400E]">
                   <Volume2 className={`w-6 h-6 ${ktPhase === 'speaking' ? 'animate-pulse' : ''}`} />
                 </div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#92400E]">
                   Audio Soal ({activeKtItem.errors.length} Kesalahan Tersembunyi)
                 </div>
                 <p className="text-xs text-[#475569] max-w-md mx-auto">
@@ -4212,7 +4250,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <button
                       type="button"
                       onClick={handleAdvanceKoreksi}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-[#065F46] text-white text-sm font-bold hover:bg-[#004532] transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
                     >
                       <Check className="w-4 h-4" />
                       {ktActiveIdxRef.current < filteredKoreksiItems.length - 1
@@ -4222,7 +4260,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <button
                       type="button"
                       onClick={handleStopKoreksi}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded bg-[#0F172A] text-white text-sm font-bold hover:bg-slate-800 transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
                     >
                       <Square className="w-4 h-4" />
                       Hentikan Sesi
@@ -4232,7 +4270,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <button
                     type="button"
                     onClick={handleStopKoreksi}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-[#0F172A] text-white text-sm font-bold hover:bg-slate-800 transition-colors"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] transition-colors"
                   >
                     <Square className="w-4 h-4" />
                     Hentikan Sesi
@@ -4241,7 +4279,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleStartKoreksi(0)}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-[#065F46] text-white text-sm font-bold hover:bg-[#004532] transition-colors"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#065F46] text-white text-sm font-semibold hover:bg-[#004532] transition-colors"
                   >
                     {ktPhase === 'done' ? <RotateCcw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                     {ktPhase === 'done'
@@ -4260,20 +4298,20 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       )}
 
       {/* Panel Penilaian Gemini Web (Admin) / Panduan Setoran Audio (Siswa) */}
-      <div className="bg-white border border-[#D6D3CD] rounded-md p-4 sm:p-5 space-y-4">
+      <div className="bg-white border border-[#D6D3CD] rounded-xl p-4 sm:p-5 space-y-4">
 
         {/* Panel Penilaian Gemini Web & Input Skor — HANYA Superadmin & Admin Shorof */}
         {canGradeLisan ? (
           renderAdminGradingPanel()
         ) : (
-          <div className="rounded-md border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3 text-xs text-[#475569] leading-relaxed">
+          <div className="rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] px-4 py-3 text-xs text-[#475569] leading-relaxed">
             Setelah selesai merekam suara, dengarkan hasil rekaman lalu konfirmasi{' '}
             <strong className="text-[#0F172A]">Lanjut Kirim untuk Dinilai</strong> agar tersimpan ke{' '}
             <strong className="text-[#0F172A]">database</strong> (atau pilih{' '}
             <strong className="text-[#0F172A]">Ulangi Rekaman</strong> jika ingin mengulang) —
             santri tidak perlu mengunduh atau mengirimkan file ke pengajar. Penilaian Ujian Lisan
             dilakukan oleh <strong className="text-[#0F172A]">Superadmin</strong> dan{' '}
-            <strong className="text-[#0F172A]">Admin Shorof</strong>, dan nilainya otomatis masuk ke
+            <strong className="text-[#0F172A]">Admin Shorof</strong>, dan nilainya otomatis masuk ke{' '}
             {babMeta.title}.
           </div>
         )}
@@ -4282,21 +4320,25 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       {/* Popup Peringatan Keluar Ujian Sebelum Kirim Rekaman */}
       {showExitConfirmModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F172A]/50 backdrop-blur-[2px] p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="exit-lisan-modal-title"
+          onClick={() => setShowExitConfirmModal(false)}
         >
-          <div className="w-full max-w-md rounded-lg bg-white border border-[#D6D3CD] shadow-xl overflow-hidden">
+          <div
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-[#D6D3CD] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="p-5 sm:p-6 space-y-4">
               <div className="flex items-start gap-3">
-                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] flex items-center justify-center">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="space-y-1.5">
                   <h2
                     id="exit-lisan-modal-title"
-                    className="font-display text-base sm:text-lg font-bold text-[#0F172A]"
+                    className="font-display text-base sm:text-lg font-semibold text-[#0F172A]"
                   >
                     Keluar Sebelum Mengirim Rekaman?
                   </h2>
@@ -4306,31 +4348,31 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       <>
                         Rekaman audio Anda <strong>belum dikirim ke database</strong> untuk dinilai.
                         Jika keluar sekarang, rekaman sementara akan dihapus dan ujian lisan ini{' '}
-                        <strong className="text-[#B91C1C]">harus diulang dari awal</strong>.
+                        <strong className="text-[#991B1B]">harus diulang dari awal</strong>.
                       </>
                     ) : (
                       <>
                         Anda <strong>belum mengirimkan file rekaman</strong> ujian lisan ini. Jika
                         keluar sekarang, progres sesi akan direset dan ujian{' '}
-                        <strong className="text-[#B91C1C]">harus diulang dari awal</strong>.
+                        <strong className="text-[#991B1B]">harus diulang dari awal</strong>.
                       </>
                     )}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#E7E4DE]">
                 <button
                   type="button"
                   onClick={() => setShowExitConfirmModal(false)}
-                  className="min-h-[42px] px-4 py-2 rounded border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-bold transition-colors"
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Batal, Tetap di Ujian
                 </button>
                 <button
                   type="button"
                   onClick={confirmExitToLobby}
-                  className="min-h-[42px] px-4 py-2 rounded bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-bold transition-colors"
+                  className="min-h-[44px] px-4 py-2 rounded-lg bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Ya, Keluar &amp; Ulang dari Awal
                 </button>
@@ -4341,21 +4383,25 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
       )}
       {showSubmitConfirmModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="submit-lisan-modal-title"
+          onClick={() => setShowSubmitConfirmModal(false)}
         >
-          <div className="w-full max-w-md rounded-lg bg-white border border-[#D6D3CD] shadow-xl overflow-hidden">
+          <div
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-[#D6D3CD] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="p-5 sm:p-6 space-y-4">
               <div className="flex items-start gap-3">
-                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] flex items-center justify-center">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] flex items-center justify-center">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="space-y-1.5">
                   <h2
                     id="submit-lisan-modal-title"
-                    className="font-display text-base sm:text-lg font-bold text-[#0F172A]"
+                    className="font-display text-base sm:text-lg font-semibold text-[#0F172A]"
                   >
                     Kirim Jawaban Sekarang?
                   </h2>
@@ -4364,30 +4410,30 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                     <strong>
                       {MODE_LABEL_MAP[activeMode]} · {BINA_SCOPE_META[selectedBina].title}
                     </strong>{' '}
-                    hanya dapat dikerjakan <strong className="text-[#B45309]">1 kali</strong>.
+                    hanya dapat dikerjakan <strong className="text-[#92400E]">1 kali</strong>.
                     Setelah rekaman dikirim ke database untuk dinilai pengajar, jawaban akan langsung
                     terkunci dan{' '}
-                    <strong className="text-[#B91C1C]">tidak bisa diulang kembali</strong>.
+                    <strong className="text-[#991B1B]">tidak bisa diulang kembali</strong>.
                   </p>
-                  <p className="text-xs text-[#64748B] leading-relaxed">
+                  <p className="text-xs text-[#475569] leading-relaxed">
                     Pastikan Anda sudah mendengarkan kembali hasil rekaman dengan baik sebelum
                     mengirim.
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#E7E4DE]">
                 <button
                   type="button"
                   onClick={() => setShowSubmitConfirmModal(false)}
-                  className="min-h-[42px] px-4 py-2 rounded border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-bold transition-colors"
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D6D3CD] bg-white hover:bg-[#FAF8F4] text-[#0F172A] text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Batal, Cek Lagi
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmSubmitRecording}
-                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-[#065F46] hover:bg-[#004532] text-white text-xs sm:text-sm font-bold transition-colors"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#065F46] hover:bg-[#004532] text-white text-xs sm:text-sm font-semibold transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" />
                   Ya, Kirim untuk Dinilai
