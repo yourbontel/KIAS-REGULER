@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Flag,
   Flame,
+  Loader2,
   Lock,
   Mic,
   Play,
@@ -67,9 +68,11 @@ import {
   fetchAdminLisanRecordings,
   fetchReguler2ScoresFromServer,
   getLisanRecordingAudioUrl,
+  gradeReguler2LisanWithAi,
   saveReguler2LisanRecordingToServer,
   saveReguler2LisanScoreToServer,
   type AdminLisanRecordingItem,
+  type GradeLisanAiResponse,
   type LisanMode,
   type LisanScoreEntry,
   type LisanScoreMap,
@@ -311,6 +314,18 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     studentName: string;
   } | null>(null);
   const [copiedRecKey, setCopiedRecKey] = useState<string | null>(null);
+  const [aiGradingKey, setAiGradingKey] = useState<string | null>(null);
+  const [aiGradeResult, setAiGradeResult] = useState<
+    | (GradeLisanAiResponse & {
+        studentId: string;
+        studentName: string;
+        scoreKey: string;
+        itemSummary: string;
+      })
+    | null
+  >(null);
+  const [aiGradeError, setAiGradeError] = useState<string | null>(null);
+  const [showManualGeminiWeb, setShowManualGeminiWeb] = useState(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const promptAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -445,6 +460,8 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
     setShowSubmittedKey(false);
     setExpandedLobbyKeyMode(null);
     setGradingTarget(null);
+    setAiGradeResult(null);
+    setAiGradeError(null);
     setSelectedBina('shahih');
     setFcIndex(0);
     setFcFinished(false);
@@ -2497,12 +2514,122 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
   const renderAdminGradingPanel = () => {
     const getRecBabId = (r: AdminLisanRecordingItem): Reguler2BabId =>
       r.babId ?? (r.scoreKey.startsWith('r2-bab-2:') ? 'r2-bab-2' : 'r2-bab-1');
+    const getRecBinaLabel = (r: AdminLisanRecordingItem, recBabId: Reguler2BabId): string =>
+      REGULER2_BAB_META[recBabId]?.binaLabels[r.bina] ??
+      BINA_SCOPE_META[r.bina as LisanBinaScope]?.title ??
+      r.bina;
+
+    const selectRecordingForGrading = (
+      rec: AdminLisanRecordingItem,
+      preserveInputs = false
+    ) => {
+      if (aiGradingKey !== null) return;
+      const recBabId = getRecBabId(rec);
+      if (phase === 'session') {
+        stopAllTimers();
+        if (isRecordingRef.current) {
+          stopRecording(true);
+        }
+        setFcRunning(false);
+        setFcSpeaking(false);
+        setCrPhase('idle');
+        setKtPhase('idle');
+      }
+      setSelectedBina(rec.bina as LisanBinaScope);
+      setActiveMode(rec.mode);
+      setGradingTarget({
+        babId: recBabId,
+        studentId: rec.studentId,
+        studentName: rec.studentName,
+      });
+      if (!preserveInputs) {
+        setScoreInput(rec.score !== null ? String(rec.score) : '');
+        setNoteInput(rec.note || '');
+      }
+      setAiGradeError(null);
+    };
+
+    const handleGradeWithAi = async (rec: AdminLisanRecordingItem) => {
+      if (!canGradeLisan || aiGradingKey !== null) return;
+      const recBabId = getRecBabId(rec);
+      const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
+      const isAlreadySelected =
+        gradingTarget?.studentId === rec.studentId &&
+        rec.scoreKey ===
+          makeReguler2ScoreKey(gradingTarget.babId, selectedBina, activeMode);
+
+      selectRecordingForGrading(rec, isAlreadySelected);
+      setAiGradingKey(recUniqueKey);
+      setAiGradeError(null);
+      try {
+        const result = await gradeReguler2LisanWithAi({
+          studentId: rec.studentId,
+          scoreKey: rec.scoreKey,
+        });
+        setScoreInput(String(result.score));
+        setNoteInput(result.summaryNote);
+        setAiGradeResult({
+          ...result,
+          studentId: rec.studentId,
+          studentName: rec.studentName,
+          scoreKey: rec.scoreKey,
+          itemSummary: `${MODE_LABEL_MAP[rec.mode] ?? rec.mode} · ${getRecBinaLabel(rec, recBabId)}`,
+        });
+      } catch (err) {
+        setAiGradeError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal menganalisis audio dengan Gemini AI. Silakan coba lagi.'
+        );
+      } finally {
+        setAiGradingKey(null);
+      }
+    };
+
     const visibleRecs = adminRecordings.filter((r) => {
       const recBab = getRecBabId(r);
       if (adminRecBabFilter !== 'all' && recBab !== adminRecBabFilter) return false;
       if (!adminRecFilterAll && r.scoreKey !== scoreKey) return false;
       return true;
     });
+
+    const selectedTargetScoreKey = gradingTarget
+      ? makeReguler2ScoreKey(gradingTarget.babId, selectedBina, activeMode)
+      : null;
+    const selectedAdminRec =
+      gradingTarget && selectedTargetScoreKey
+        ? adminRecordings.find(
+            (r) =>
+              r.studentId === gradingTarget.studentId &&
+              r.scoreKey === selectedTargetScoreKey
+          ) ?? null
+        : null;
+    const isAiBusy = aiGradingKey !== null;
+    const activeAiResult =
+      aiGradeResult &&
+      (!gradingTarget ||
+        (aiGradeResult.studentId === gradingTarget.studentId &&
+          aiGradeResult.scoreKey === selectedTargetScoreKey))
+        ? aiGradeResult
+        : null;
+
+    const confidenceBadgeMeta: Record<
+      GradeLisanAiResponse['confidence'],
+      { label: string; className: string }
+    > = {
+      high: {
+        label: 'Keyakinan Tinggi',
+        className: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+      },
+      medium: {
+        label: 'Keyakinan Sedang',
+        className: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
+      },
+      low: {
+        label: 'Keyakinan Rendah',
+        className: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+      },
+    };
 
     return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
@@ -2515,7 +2642,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               Rekaman Santri di Database ({visibleRecs.length})
             </div>
             <p className="text-[11px] text-[#475569] mt-0.5">
-              Putar langsung, unduh, salin prompt kunci, atau pilih santri untuk dinilai.
+              Putar langsung, koreksi otomatis dengan Gemini AI, atau pilih santri untuk dinilai manual.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -2581,14 +2708,12 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
               {visibleRecs.map((rec) => {
                 const recBabId = getRecBabId(rec);
                 const recUniqueKey = `${rec.studentId}:${rec.scoreKey}`;
-                const binaDisplayLabel =
-                  REGULER2_BAB_META[recBabId]?.binaLabels[rec.bina] ??
-                  BINA_SCOPE_META[rec.bina as LisanBinaScope]?.title ??
-                  rec.bina;
+                const binaDisplayLabel = getRecBinaLabel(rec, recBabId);
                 const isSelected =
                   gradingTarget?.studentId === rec.studentId &&
                   rec.scoreKey ===
                     makeReguler2ScoreKey(gradingTarget.babId, selectedBina, activeMode);
+                const isThisGrading = aiGradingKey === recUniqueKey;
                 return (
                   <div
                     key={recUniqueKey}
@@ -2669,11 +2794,11 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                               // ignore
                             }
                           }}
-                          className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5] transition-colors"
+                          className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-xs font-semibold text-[#475569] hover:border-[#065F46] hover:text-[#065F46] transition-colors"
                         >
                           {copiedRecKey === recUniqueKey ? (
                             <>
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="w-3.5 h-3.5 text-[#065F46]" />
                               Tersalin
                             </>
                           ) : (
@@ -2686,34 +2811,33 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                       )}
                       <button
                         type="button"
-                        onClick={() => {
-                          if (phase === 'session') {
-                            stopAllTimers();
-                            if (isRecordingRef.current) {
-                              stopRecording(true);
-                            }
-                            setFcRunning(false);
-                            setFcSpeaking(false);
-                            setCrPhase('idle');
-                            setKtPhase('idle');
-                          }
-                          setSelectedBina(rec.bina as LisanBinaScope);
-                          setActiveMode(rec.mode);
-                          setGradingTarget({
-                            babId: recBabId,
-                            studentId: rec.studentId,
-                            studentName: rec.studentName,
-                          });
-                          setScoreInput(rec.score !== null ? String(rec.score) : '');
-                          setNoteInput(rec.note || '');
-                        }}
-                        className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                        onClick={() => void handleGradeWithAi(rec)}
+                        disabled={isAiBusy}
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#065F46] hover:bg-[#064E3B] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors"
+                      >
+                        {isThisGrading ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Menganalisis...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-3.5 h-3.5" />
+                            Koreksi Gemini AI
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectRecordingForGrading(rec, false)}
+                        disabled={isAiBusy}
+                        className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
                           isSelected
                             ? 'bg-[#0F172A] text-white'
-                            : 'bg-[#065F46] text-white hover:bg-[#064E3B]'
+                            : 'border border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
                         }`}
                       >
-                        {isSelected ? 'Sedang Dinilai' : 'Nilai Santri Ini'}
+                        {isSelected ? 'Sedang Dinilai' : 'Nilai Manual'}
                       </button>
                     </div>
                   </div>
@@ -2724,7 +2848,7 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
         </div>
       </div>
 
-      {/* Kolom Kanan (5/12): Panel Input Skor & Paket Penilaian Gemini Web (Sticky di Desktop) */}
+      {/* Kolom Kanan (5/12): Panel Input Skor & Bantuan Penilaian (Sticky di Desktop) */}
       <div className="xl:col-span-5 xl:sticky xl:top-28 space-y-3">
         {/* Input & Simpan Skor Hasil Penilaian */}
         <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden">
@@ -2737,8 +2861,13 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {gradingTarget.studentName}
                 <button
                   type="button"
-                  onClick={() => setGradingTarget(null)}
-                  className="min-h-[40px] min-w-[40px] -my-2 -mr-1 inline-flex items-center justify-center rounded-lg text-[#065F46] hover:text-[#991B1B] hover:bg-[#FEF2F2] transition-colors"
+                  disabled={isAiBusy}
+                  onClick={() => {
+                    if (isAiBusy) return;
+                    setGradingTarget(null);
+                    setAiGradeError(null);
+                  }}
+                  className="min-h-[40px] min-w-[40px] -my-2 -mr-1 inline-flex items-center justify-center rounded-lg text-[#065F46] hover:text-[#991B1B] hover:bg-[#FEF2F2] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                   title="Reset target santri"
                   aria-label="Reset target santri"
                 >
@@ -2761,6 +2890,59 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
                 {scoreSyncError}
               </div>
             )}
+
+            {isAiBusy && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2.5 flex items-center gap-2 text-xs font-semibold text-[#065F46]"
+              >
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Menganalisis audio dengan Gemini AI...</span>
+              </div>
+            )}
+
+            {aiGradeError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 flex items-start justify-between gap-2 text-xs text-[#991B1B]"
+              >
+                <div className="flex items-start gap-2 leading-relaxed">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{aiGradeError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAiGradeError(null)}
+                  aria-label="Tutup pesan error AI"
+                  className="shrink-0 px-1.5 py-0.5 rounded hover:bg-[#FEE2E2] font-semibold"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+
+            {selectedAdminRec && (
+              <button
+                type="button"
+                onClick={() => void handleGradeWithAi(selectedAdminRec)}
+                disabled={isAiBusy}
+                className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] hover:bg-[#D1FAE5] disabled:opacity-60 disabled:cursor-not-allowed text-[#065F46] text-xs font-semibold transition-colors"
+              >
+                {isAiBusy ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Menganalisis audio dengan Gemini AI...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {activeAiResult ? 'Koreksi Ulang dengan Gemini AI' : 'Koreksi Gemini AI'}
+                  </>
+                )}
+              </button>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
               <div className="sm:col-span-4">
                 <input
@@ -2822,62 +3004,125 @@ export const Reguler2LisanView: React.FC<Reguler2LisanViewProps> = ({
           </div>
         </div>
 
-        {/* Paket Penilaian Gemini Web */}
-        <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3.5 space-y-2.5">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46]">
-              <Sparkles className="w-3.5 h-3.5 text-[#065F46]" />
-              Bantuan Penilaian Gemini Web
+        {/* Kartu Hasil Evaluasi Lengkap Gemini AI */}
+        {activeAiResult && (
+          <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#A7F3D0] flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46]">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Hasil Evaluasi Gemini AI</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`px-2 py-0.5 rounded text-[11px] font-semibold tabular-nums border ${
+                    activeAiResult.passed
+                      ? 'bg-white text-[#065F46] border-[#A7F3D0]'
+                      : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                  }`}
+                >
+                  Skor {activeAiResult.score} · {activeAiResult.passed ? 'Lulus' : 'Belum Lulus'}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                    confidenceBadgeMeta[activeAiResult.confidence].className
+                  }`}
+                >
+                  {confidenceBadgeMeta[activeAiResult.confidence].label}
+                </span>
+              </div>
             </div>
-            <p className="text-[11px] text-[#065F46] mt-0.5 leading-relaxed">
-              Unduh audio santri di kiri, salin prompt kunci penilaian, lalu upload ke Gemini Web.
-            </p>
+            <div className="p-3.5 space-y-2.5 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#475569]">
+                <span className="font-semibold text-[#0F172A]">
+                  {activeAiResult.studentName} · {activeAiResult.itemSummary}
+                </span>
+                <span className="tabular-nums">
+                  {activeAiResult.model} ({activeAiResult.thinkingLevel})
+                </span>
+              </div>
+              <div className="rounded-lg border border-[#D6D3CD] bg-[#FAF8F4] p-3 text-xs text-[#0F172A] leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto">
+                {renderArabicAwareLabel(activeAiResult.detailedFeedback)}
+              </div>
+              <p className="text-[11px] text-[#065F46]">
+                Skor dan catatan ringkas telah diisikan otomatis ke form di atas. Tinjau kembali lalu
+                klik <strong>Simpan Nilai</strong> untuk menyimpan ke database.
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyPrompt}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#064E3B] transition-colors"
-            >
-              {promptCopied ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  Tersalin!
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  Salin Prompt
-                </>
-              )}
-            </button>
-            <a
-              href="https://gemini.google.com/app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#A7F3D0] bg-white text-[#065F46] text-xs font-semibold hover:bg-[#FAF8F4] transition-colors"
-            >
-              <span>Gemini Web</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-            <button
-              type="button"
-              onClick={() => setShowPromptPreview((v) => !v)}
-              className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-[#475569] text-xs font-semibold hover:border-[#065F46] hover:text-[#065F46] transition-colors"
-            >
-              {showPromptPreview ? 'Tutup' : 'Lihat'}
-              {showPromptPreview ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
+        )}
 
-          {showPromptPreview && (
-            <pre className="whitespace-pre-wrap rounded-lg border border-[#A7F3D0] bg-white p-3 text-xs text-[#0F172A] font-sans leading-relaxed max-h-52 overflow-y-auto">
-              {geminiGradingPrompt}
-            </pre>
+        {/* Fallback Manual: Bantuan Penilaian Gemini Web (Ringkas / Collapsible) */}
+        <div className="rounded-xl border border-[#D6D3CD] bg-[#FAF8F4] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowManualGeminiWeb((v) => !v)}
+            aria-expanded={showManualGeminiWeb}
+            className="w-full px-4 py-2.5 bg-[#F4F0EA] hover:bg-[#ECE7DF] flex items-center justify-between gap-2 text-left transition-colors"
+          >
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569]">
+              <ExternalLink className="w-3.5 h-3.5 text-[#065F46]" />
+              <span>Alternatif Manual: Gemini Web &amp; Salin Prompt</span>
+            </div>
+            {showManualGeminiWeb ? (
+              <ChevronUp className="w-4 h-4 text-[#475569]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#475569]" />
+            )}
+          </button>
+
+          {showManualGeminiWeb && (
+            <div className="p-3.5 space-y-2.5 border-t border-[#D6D3CD]">
+              <p className="text-[11px] text-[#475569] leading-relaxed">
+                Jika ingin mengoreksi manual, unduh audio santri di kiri, salin prompt kunci
+                penilaian, lalu upload ke Gemini Web.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyPrompt}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#065F46] text-white text-xs font-semibold hover:bg-[#064E3B] transition-colors"
+                >
+                  {promptCopied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      Tersalin!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      Salin Prompt
+                    </>
+                  )}
+                </button>
+                <a
+                  href="https://gemini.google.com/app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#A7F3D0] bg-white text-[#065F46] text-xs font-semibold hover:bg-[#ECFDF5] transition-colors"
+                >
+                  <span>Gemini Web</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setShowPromptPreview((v) => !v)}
+                  className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D6D3CD] bg-white text-[#475569] text-xs font-semibold hover:border-[#065F46] hover:text-[#065F46] transition-colors"
+                >
+                  {showPromptPreview ? 'Tutup Prompt' : 'Lihat Prompt'}
+                  {showPromptPreview ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+
+              {showPromptPreview && (
+                <pre className="whitespace-pre-wrap rounded-lg border border-[#D6D3CD] bg-white p-3 text-xs text-[#0F172A] font-sans leading-relaxed max-h-52 overflow-y-auto">
+                  {geminiGradingPrompt}
+                </pre>
+              )}
+            </div>
           )}
         </div>
       </div>

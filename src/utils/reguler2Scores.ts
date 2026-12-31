@@ -62,6 +62,18 @@ export interface AdminLisanRecordingItem {
   note: string;
 }
 
+export type LisanAiConfidence = 'high' | 'medium' | 'low';
+
+export interface GradeLisanAiResponse {
+  score: number;
+  passed: boolean;
+  summaryNote: string;
+  detailedFeedback: string;
+  confidence: LisanAiConfidence;
+  model: string;
+  thinkingLevel: string;
+}
+
 export interface ServerReguler2ScoresResponse {
   tulisScores: TulisScoreMap;
   lisanScores: LisanScoreMap;
@@ -291,6 +303,27 @@ export async function saveReguler2LisanScoreToServer(params: {
     throw new Error(data?.error || `Gagal menyimpan nilai lisan (HTTP ${res.status}).`);
   }
   return data as { scoreKey: string; entry: LisanScoreEntry };
+}
+
+export async function gradeReguler2LisanWithAi(params: {
+  studentId: string;
+  scoreKey: string;
+}): Promise<GradeLisanAiResponse> {
+  const res = await fetch('/api/reguler2-exam', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'grade-lisan-ai',
+      studentId: params.studentId,
+      scoreKey: params.scoreKey,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Gagal mengoreksi rekaman dengan Gemini AI (HTTP ${res.status}).`);
+  }
+  return data as GradeLisanAiResponse;
 }
 
 export function getLisanRecordingAudioUrl(

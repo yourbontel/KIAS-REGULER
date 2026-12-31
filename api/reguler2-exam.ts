@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { Pool } from 'pg';
 import { createHmac, randomUUID } from 'node:crypto';
 import {
@@ -123,6 +124,70 @@ const VALID_REPORT_CATEGORIES = new Set([
 ]);
 const VALID_AUDIO_EXTS = new Set(['webm', 'm4a', 'ogg', 'mp3', 'wav']);
 const MAX_LISAN_AUDIO_BYTES = 3 * 1024 * 1024; // 3 MB (~15 menit audio 24kbps)
+
+const LISAN_MODE_LABELS: Record<string, string> = {
+  flashcard: 'Flashcard Kilat',
+  sambung: 'Sambung Suara',
+  gundul: 'Koreksi Tashrif',
+};
+
+function resolveGeminiThinkingLevel(raw: string | undefined): ThinkingLevel {
+  const normalized = (raw || 'MEDIUM').trim().toUpperCase();
+  if (normalized === 'MINIMAL') return ThinkingLevel.MINIMAL;
+  if (normalized === 'LOW') return ThinkingLevel.LOW;
+  if (normalized === 'HIGH') return ThinkingLevel.HIGH;
+  return ThinkingLevel.MEDIUM;
+}
+
+function normalizeAudioMimeType(raw: unknown): string {
+  const str = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  const base = str.split(';')[0].trim();
+  if (base.startsWith('audio/')) return base;
+  return 'audio/webm';
+}
+
+function buildFallbackLisanRubricPrompt(meta: {
+  itemLabel: string;
+  bina: string;
+  mode: string;
+  durationSec: number;
+}): string {
+  const modeLabel = LISAN_MODE_LABELS[meta.mode] || meta.mode || 'Ujian Lisan';
+  const itemText = meta.itemLabel ? `Paket / Materi: ${meta.itemLabel}\n` : '';
+  return [
+    'Anda adalah penguji Ujian Lisan Ilmu Shorof Reguler 2 Madrasah Shorof Al-Barkah.',
+    `Mode Ujian: ${modeLabel}`,
+    `Bina': ${meta.bina || '-'}`,
+    itemText.trim(),
+    `Durasi Rekaman: ${meta.durationSec || 0} detik`,
+    '',
+    'Tugas Anda:',
+    '1. Dengarkan rekaman audio jawaban lisan santri dengan cermat.',
+    '2. Evaluasi ketepatan shighat tashrif, harakat (fathah/kasrah/dhammah/sukun/tasydid), makhraj/pelafalan huruf Arab, serta kelancaran bacaan.',
+    `3. Berikan skor numerik 0 sampai 100 (batas lulus/KKM adalah ${PASSING_SCORE}).`,
+    '4. Jika audio tidak terdengar, kosong, atau hanya berisi suara latar tanpa jawaban yang jelas, beri skor rendah dan nyatakan confidence = "low".',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function parseJsonResponseText(rawText: string): Record<string, unknown> | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+  const cleaned = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 const QUESTION_BY_ID = new Map<string, Reguler2ExamQuestion>([
   ...ALL_REGULER2_BAB1_EXAM_QUESTIONS.map((q) => [q.id, q] as const),
@@ -1322,6 +1387,205 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       [targetStudentId, makeReguler2ScoreKey(babId, bina, mode)]
     );
     return res.status(200).json({ ok: true });
+  }
+
+  if (action === 'grade-lisan-ai') {
+    if (!canAdminShorof) {
+      return res.status(403).json({
+        error: 'Hanya Superadmin atau Admin Shorof yang dapat menjalankan koreksi Gemini AI.',
+      });
+    }
+    if (!checkRateLimit(req, 'r2-grade-lisan-ai', 15, 5 * 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Terlalu banyak permintaan koreksi AI dalam waktu singkat. Tunggu beberapa menit lalu coba lagi.',
+      });
+    }
+
+    const studentId =
+      typeof req.body?.studentId === 'string' ? req.body.studentId.trim().slice(0, 128) : '';
+    const scoreKey =
+      typeof req.body?.scoreKey === 'string' ? req.body.scoreKey.trim().slice(0, 160) : '';
+    if (!studentId || !scoreKey) {
+      return res.status(400).json({ error: 'studentId dan scoreKey wajib diisi.' });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      return res.status(500).json({
+        error:
+          'GEMINI_API_KEY belum dikonfigurasi di server. Setel variabel lingkungan GEMINI_API_KEY terlebih dahulu.',
+      });
+    }
+
+    const { rows } = await db.query(
+      `SELECT audio_data, mime_type, grading_prompt, item_label, bina, mode, duration_sec
+       FROM reguler2_lisan_recordings
+       WHERE student_id = $1 AND score_key = $2
+       LIMIT 1`,
+      [studentId, scoreKey]
+    );
+    const row = rows[0];
+    if (!row || !row.audio_data) {
+      return res.status(404).json({
+        error: 'Rekaman audio santri untuk paket ini tidak ditemukan di database.',
+      });
+    }
+
+    const audioBuf = Buffer.isBuffer(row.audio_data)
+      ? row.audio_data
+      : Buffer.from(row.audio_data);
+    if (audioBuf.length === 0) {
+      return res.status(404).json({ error: 'Data rekaman audio santri kosong.' });
+    }
+
+    const mimeType = normalizeAudioMimeType(row.mime_type);
+    const itemLabel = String(row.item_label || '').trim();
+    const bina = String(row.bina || '').trim();
+    const mode = String(row.mode || '').trim();
+    const durationSec = Number(row.duration_sec ?? 0);
+    const storedPrompt = String(row.grading_prompt || '').trim();
+
+    const baseRubric =
+      storedPrompt || buildFallbackLisanRubricPrompt({ itemLabel, bina, mode, durationSec });
+
+    const finalPrompt = [
+      baseRubric,
+      '',
+      '---',
+      'INSTRUKSI FORMAT KELUARAN (WAJIB JSON VALID SESUAI SCHEMA):',
+      `- Batas lulus (KKM) adalah ${PASSING_SCORE}. Setel "passed" = true jika score >= ${PASSING_SCORE}, else false.`,
+      '- "score": bilangan bulat 0 sampai 100.',
+      '- "summaryNote": ringkasan penilaian dalam bahasa Indonesia maksimal 450 karakter (padat, jelas, siap disimpan sebagai catatan nilai santri).',
+      '- "detailedFeedback": evaluasi terstruktur dalam bahasa Indonesia yang memuat: (1) Skor & status kelulusan, (2) Evaluasi per item/harakat/pelafalan berdasarkan audio, dan (3) 2-3 poin saran perbaikan singkat.',
+      '- "confidence": pilih salah satu dari "high", "medium", atau "low" berdasarkan kejernihan audio dan kelengkapan jawaban.',
+    ].join('\n');
+
+    const model = process.env.GEMINI_LISAN_MODEL?.trim() || 'gemini-helium';
+    const thinkingLevel = resolveGeminiThinkingLevel(process.env.GEMINI_THINKING_LEVEL);
+
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.generateContent({
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inlineData: {
+                  mimeType,
+                  data: audioBuf.toString('base64'),
+                },
+              },
+              { text: finalPrompt },
+            ],
+          },
+        ],
+        config: {
+          thinkingConfig: {
+            thinkingLevel,
+          },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              score: {
+                type: Type.INTEGER,
+                description: 'Skor penilaian lisan bilangan bulat 0 hingga 100.',
+              },
+              passed: {
+                type: Type.BOOLEAN,
+                description: `Status kelulusan (true jika score >= ${PASSING_SCORE}).`,
+              },
+              summaryNote: {
+                type: Type.STRING,
+                description:
+                  'Ringkasan penilaian singkat dalam bahasa Indonesia maksimal 450 karakter.',
+              },
+              detailedFeedback: {
+                type: Type.STRING,
+                description:
+                  'Evaluasi terstruktur dalam bahasa Indonesia: skor & status, evaluasi per item/harakat/pelafalan, dan 2-3 poin saran perbaikan singkat.',
+              },
+              confidence: {
+                type: Type.STRING,
+                enum: ['high', 'medium', 'low'],
+                description: 'Tingkat keyakinan evaluasi berdasarkan kejernihan audio.',
+              },
+            },
+            required: ['score', 'passed', 'summaryNote', 'detailedFeedback', 'confidence'],
+          },
+        },
+      });
+
+      const rawText = typeof response.text === 'string' ? response.text : '';
+      const parsed = parseJsonResponseText(rawText);
+      if (!parsed) {
+        console.error('grade-lisan-ai invalid JSON response from Gemini');
+        return res.status(502).json({
+          error: 'Respons Gemini AI tidak berformat JSON yang valid. Silakan coba lagi.',
+        });
+      }
+
+      const rawScore = Number(parsed.score);
+      if (!Number.isFinite(rawScore)) {
+        return res.status(502).json({
+          error: 'Respons Gemini AI tidak menyertakan skor angka yang valid. Silakan coba lagi.',
+        });
+      }
+
+      const clampedScore = Math.max(0, Math.min(100, Math.round(rawScore)));
+      const passed = clampedScore >= PASSING_SCORE;
+      const rawSummary =
+        typeof parsed.summaryNote === 'string' ? parsed.summaryNote.trim() : '';
+      const summaryNote = (
+        rawSummary ||
+        `Nilai AI ${clampedScore}/100 (${passed ? 'Lulus' : 'Belum Lulus'}).`
+      ).slice(0, 450);
+      const rawDetailed =
+        typeof parsed.detailedFeedback === 'string' ? parsed.detailedFeedback.trim() : '';
+      const detailedFeedback = rawDetailed || summaryNote;
+      const rawConfidence =
+        typeof parsed.confidence === 'string' ? parsed.confidence.trim().toLowerCase() : '';
+      const confidence: 'high' | 'medium' | 'low' =
+        rawConfidence === 'high' || rawConfidence === 'medium' || rawConfidence === 'low'
+          ? rawConfidence
+          : 'medium';
+
+      return res.status(200).json({
+        score: clampedScore,
+        passed,
+        summaryNote,
+        detailedFeedback,
+        confidence,
+        model,
+        thinkingLevel,
+      });
+    } catch (err) {
+      const errObj = err as { status?: number; code?: number; message?: string };
+      const status = Number(errObj?.status ?? errObj?.code ?? 0);
+      const msg = String(errObj?.message || '');
+      console.error('grade-lisan-ai Gemini API error:', status || 'unknown', msg.slice(0, 240));
+
+      if (status === 429 || /quota|rate.?limit|resource_exhausted/i.test(msg)) {
+        return res.status(429).json({
+          error: 'Kuota atau batas kecepatan Gemini API sedang penuh. Tunggu sebentar lalu coba lagi.',
+        });
+      }
+      if (status === 401 || status === 403 || /api.?key|permission/i.test(msg)) {
+        return res.status(500).json({
+          error: 'Kunci API Gemini tidak valid atau tidak memiliki izin akses model yang diminta.',
+        });
+      }
+      if (/timeout|deadline|aborted/i.test(msg)) {
+        return res.status(504).json({
+          error: 'Analisis Gemini AI melebihi batas waktu. Coba lagi dalam beberapa saat.',
+        });
+      }
+      return res.status(502).json({
+        error: 'Gagal menganalisis rekaman dengan Gemini AI. Silakan coba lagi atau gunakan penilaian manual.',
+      });
+    }
   }
 
   if (action === 'save-lisan-score') {

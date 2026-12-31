@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/reguler2-exam.ts": {
+      "maxDuration": 60
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
